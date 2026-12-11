@@ -6,21 +6,24 @@ const validRegistration = {
   name: 'Asha Rao',
   email: 'asha.rao@example.com',
   password: 'secret123',
+  confirmPassword: 'secret123',
 };
+
+const withPassword = (password: string) => ({
+  ...validRegistration,
+  password,
+  confirmPassword: password,
+});
 
 describe('registerSchema', () => {
   it('accepts a valid registration, trimming the name and lowercasing the email', () => {
     const result = registerSchema.parse({
+      ...validRegistration,
       name: '  Asha Rao  ',
       email: '  Asha.Rao@Example.COM ',
-      password: 'secret123',
     });
 
-    expect(result).toEqual({
-      name: 'Asha Rao',
-      email: 'asha.rao@example.com',
-      password: 'secret123',
-    });
+    expect(result).toEqual(validRegistration);
   });
 
   it('rejects an invalid email', () => {
@@ -31,32 +34,33 @@ describe('registerSchema', () => {
 
   describe('password', () => {
     it('rejects a password shorter than 8 characters', () => {
-      const result = registerSchema.safeParse({ ...validRegistration, password: '1234567' });
-
-      expect(result.success).toBe(false);
+      expect(registerSchema.safeParse(withPassword('1234567')).success).toBe(false);
     });
 
     it('rejects a password longer than 72 characters (bcrypt ignores the rest)', () => {
-      const result = registerSchema.safeParse({ ...validRegistration, password: 'a'.repeat(73) });
-
-      expect(result.success).toBe(false);
+      expect(registerSchema.safeParse(withPassword('a'.repeat(73))).success).toBe(false);
     });
 
     it('accepts passwords of exactly 8 and exactly 72 characters', () => {
-      expect(
-        registerSchema.safeParse({ ...validRegistration, password: 'a'.repeat(8) }).success,
-      ).toBe(true);
-      expect(
-        registerSchema.safeParse({ ...validRegistration, password: 'a'.repeat(72) }).success,
-      ).toBe(true);
+      expect(registerSchema.safeParse(withPassword('a'.repeat(8))).success).toBe(true);
+      expect(registerSchema.safeParse(withPassword('a'.repeat(72))).success).toBe(true);
+    });
+
+    it('rejects passwords that do not match', () => {
+      const result = registerSchema.safeParse({
+        ...validRegistration,
+        confirmPassword: 'other123',
+      });
+
+      expect(result.success).toBe(false);
     });
   });
 
   describe('name', () => {
     it('rejects a missing name', () => {
-      const { email, password } = validRegistration;
+      const result = registerSchema.safeParse({ ...validRegistration, name: undefined });
 
-      expect(registerSchema.safeParse({ email, password }).success).toBe(false);
+      expect(result.success).toBe(false);
     });
 
     it('rejects a name that is only spaces', () => {
