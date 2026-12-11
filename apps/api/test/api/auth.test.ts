@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createApp } from '../../src/app.js';
 import { prisma } from '../../src/config/db.js';
+import { createDeps } from '../../src/config/deps.js';
 
 const app = createApp();
 
@@ -84,6 +85,23 @@ describe('POST /api/auth/register', () => {
     await register().expect(201);
 
     const res = await register({ ...account, email: 'ASHA@example.com' }).expect(409);
+
+    expect(res.body.errors[0].message).toBe('Email is already registered');
+  });
+
+  it('returns 409, not 500, when the same email registers twice at the same moment', async () => {
+    // Two requests at once both pass the "email taken?" check before either
+    // inserts. Racing real requests is timing-dependent, so the lookup here
+    // always says "free" and only the database's unique index can catch it.
+    const deps = createDeps();
+    const racingApp = createApp({
+      ...deps,
+      users: { ...deps.users, findByEmail: async () => null },
+    });
+    const racingRegister = () => request(racingApp).post('/api/auth/register').send(account);
+
+    await racingRegister().expect(201);
+    const res = await racingRegister().expect(409);
 
     expect(res.body.errors[0].message).toBe('Email is already registered');
   });
