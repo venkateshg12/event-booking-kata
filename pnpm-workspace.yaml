@@ -10,3 +10,6 @@ saveExact: true
 # esbuild (used by tsx, Vitest and Vite) installs its native binary this way.
 allowBuilds:
   esbuild: true
+  bcrypt: true
+  prisma: true
+  '@prisma/engines': true

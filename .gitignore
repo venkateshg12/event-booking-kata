@@ -15,3 +15,6 @@ coverage/
 # Logs and OS files
 *.log
 .DS_Store
+
+# Prisma client, generated from prisma/schema.prisma
+**/generated/

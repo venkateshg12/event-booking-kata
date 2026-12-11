@@ -41,3 +41,12 @@ export const loginInSchema = credentialSchema.extend({
   password: z.string().min(1, { message: 'Password is required' }).max(255),
 });
 export type LoginInSchema = z.infer<typeof loginInSchema>;
+
+// What the API sends back about a user. Never includes the password or its hash.
+export type PublicUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: 'USER' | 'ADMIN';
+  createdAt: string; // ISO 8601: JSON sends dates as text
+};

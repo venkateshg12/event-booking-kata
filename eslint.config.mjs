@@ -10,7 +10,7 @@ import tseslint from 'typescript-eslint';
 export default defineConfig(
   {
     // prompts/ holds AI chat history that must stay exactly as exported.
-    ignores: ['**/dist/**', '**/coverage/**', '**/.turbo/**', 'prompts/**'],
+    ignores: ['**/dist/**', '**/coverage/**', '**/.turbo/**', '**/generated/**', 'prompts/**'],
   },
   {
     files: ['**/*.{js,mjs,cjs,ts,tsx}'],
