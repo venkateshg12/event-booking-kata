@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Used by both Node (api) and the browser (web), so no Node globals.
+    "types": []
+  },
+  "include": ["src"]
+}
