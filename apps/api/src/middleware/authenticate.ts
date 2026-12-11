@@ -1,13 +1,15 @@
+import type { RequestHandler } from 'express';
+
 import { appErrorCode } from '../constants/appErrorCode.js';
 import { UNAUTHORIZED } from '../constants/http.js';
 import type { SessionRepository } from '../repositories/session.repository.js';
 import { verifyAccessToken } from '../utils/auth/jwt.js';
 import type { Clock } from '../utils/date/date.js';
 import { appAssert } from '../utils/errors/appAssert.js';
-import { catchError } from '../utils/errors/catchError.js';
 
-export const authenticate = (sessions: SessionRepository, clock: Clock) =>
-  catchError(async (req, _res, next) => {
+export const authenticate =
+  (sessions: SessionRepository, clock: Clock): RequestHandler =>
+  async (req, _res, next) => {
     const token: unknown = req.cookies?.accessToken;
     appAssert(
       typeof token === 'string',
@@ -38,4 +40,4 @@ export const authenticate = (sessions: SessionRepository, clock: Clock) =>
     req.sessionId = payload.sessionId;
     req.role = payload.role;
     next();
-  });
+  };

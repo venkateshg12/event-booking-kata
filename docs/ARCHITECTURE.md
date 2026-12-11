@@ -34,12 +34,12 @@ event-booking-kata/
 route  →  controller  →  service  →  repository  →  Prisma / PostgreSQL
 ```
 
-| Layer          | Responsibility                                                                                        | Must not                                      |
-| -------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| **Route**      | Connects a URL and method to a controller and its middleware.                                         | Contain logic.                                |
-| **Controller** | Wrapped in `catchError`. Validates with a shared Zod schema, calls one service, responds with `ok()`. | Contain business rules or use Prisma.         |
-| **Service**    | Holds the business rules, checked with `appAssert(condition, status, message, code?)`.                | Touch `req` or `res`, or use Prisma directly. |
-| **Repository** | The only layer that uses Prisma. An interface plus its Prisma implementation.                         | Contain business rules.                       |
+| Layer          | Responsibility                                                                         | Must not                                      |
+| -------------- | -------------------------------------------------------------------------------------- | --------------------------------------------- |
+| **Route**      | Connects a URL and method to a controller and its middleware.                          | Contain logic.                                |
+| **Controller** | Validates with a shared Zod schema, calls one service, responds with `ok()`.           | Contain business rules or use Prisma.         |
+| **Service**    | Holds the business rules, checked with `appAssert(condition, status, message, code?)`. | Touch `req` or `res`, or use Prisma directly. |
+| **Repository** | The only layer that uses Prisma. An interface plus its Prisma implementation.          | Contain business rules.                       |
 
 ### Folder structure
 
@@ -70,7 +70,7 @@ apps/api/
 │   │   ├── auth/                password, jwt, cookies, token, google
 │   │   ├── date/                durations and a clock tests can control
 │   │   ├── email/               the mailer (console now, real provider later)
-│   │   ├── errors/              AppError, appAssert, catchError
+│   │   ├── errors/              AppError, appAssert
 │   │   └── rateLimiter/         (later) Redis store, in-memory fallback, circuit breaker
 │   │
 │   ├── jobs/                    (later) email users when their event is deleted
@@ -93,7 +93,7 @@ apps/api/
 ### Rules
 
 - **Services depend on interfaces, not implementations.** Repositories, the password hasher, the mailer, Google verification and the clock are passed in. `config/deps.ts` builds the real ones; tests pass fakes.
-- **Controllers are wrapped in `catchError`**, which passes any thrown error to `errorHandler`.
+- **No `catchError` wrapper**: Express 5 passes any error thrown in an async handler to `errorHandler` by itself.
 - **One `errorHandler` handles every error**: `AppError` (from `appAssert`) becomes its own status, a Zod error becomes 400 with one entry per field, invalid JSON becomes 400, anything else 500.
 - **Every response uses the envelope** from `utils/api/apiEnvelope.ts`:
   ```jsonc
