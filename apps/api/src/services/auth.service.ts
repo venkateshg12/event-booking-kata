@@ -3,19 +3,29 @@ import { randomUUID } from 'node:crypto';
 import type { LoginInSchema, PublicUser, RegisterSchema } from '@event-booking/shared';
 
 import { appErrorCode } from '../constants/appErrorCode.js';
-import { CONFLICT, UNAUTHORIZED } from '../constants/http.js';
+import { CLIENT_URL } from '../constants/env.js';
+import { BAD_REQUEST, CONFLICT, FORBIDDEN, UNAUTHORIZED } from '../constants/http.js';
+import { VerificationLinkType } from '../constants/verificationLinkType.js';
 import type { SessionRepository } from '../repositories/session.repository.js';
 import type { UserRecord, UserRepository } from '../repositories/user.repository.js';
+import type { VerificationLinkRepository } from '../repositories/verificationLink.repository.js';
+import type { GoogleVerifier } from '../utils/auth/google.js';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/auth/jwt.js';
 import type { PasswordHasher } from '../utils/auth/password.js';
-import { THIRTY_DAYS_MS, type Clock } from '../utils/date/date.js';
+import { createToken, hashToken } from '../utils/auth/token.js';
+import { TEN_MINUTES_MS, THIRTY_DAYS_MS, type Clock } from '../utils/date/date.js';
+import type { Mailer } from '../utils/email/mailer.js';
+import { activationEmail, passwordResetEmail } from '../utils/email/templates.js';
 import { appAssert } from '../utils/errors/appAssert.js';
 
 // Everything the service needs, passed in from outside so tests can use fakes.
 export type AuthDeps = {
   users: UserRepository;
   sessions: SessionRepository;
+  links: VerificationLinkRepository;
   hasher: PasswordHasher;
+  mailer: Mailer;
+  google: GoogleVerifier;
   clock: Clock;
 };
 
@@ -24,6 +34,9 @@ export type AuthDeps = {
 const REUSE_GRACE_MS = 10 * 1000;
 
 const INVALID_LOGIN = 'Invalid email or password';
+// Same reply whether or not the account exists, so nobody can find out.
+const ACTIVATION_SENT = 'If that account needs activating, we have sent a new link.';
+const RESET_SENT = 'If an account with that email exists, we have sent a reset link.';
 
 // Never send the password hash to the client.
 const toPublicUser = ({ id, name, email, role, createdAt }: UserRecord): PublicUser => ({
@@ -34,7 +47,8 @@ const toPublicUser = ({ id, name, email, role, createdAt }: UserRecord): PublicU
   createdAt: createdAt.toISOString(),
 });
 
-export function createAuthService({ users, sessions, hasher, clock }: AuthDeps) {
+export function createAuthService(deps: AuthDeps) {
+  const { users, sessions, links, hasher, mailer, google, clock } = deps;
   const thirtyDaysFromNow = () => new Date(clock().getTime() + THIRTY_DAYS_MS);
 
   const startSession = async (user: UserRecord, userAgent?: string) => {
@@ -53,12 +67,35 @@ export function createAuthService({ users, sessions, hasher, clock }: AuthDeps) 
     };
   };
 
+  const emailLink = async (user: UserRecord, type: VerificationLinkType) => {
+    const { token, tokenHash } = createToken();
+    const expiresAt = new Date(clock().getTime() + TEN_MINUTES_MS);
+    await links.replace(user.id, type, tokenHash, expiresAt);
+
+    const mail =
+      type === VerificationLinkType.EmailVerification
+        ? activationEmail(user.email, `${CLIENT_URL}/auth/verify/${token}`)
+        : passwordResetEmail(user.email, `${CLIENT_URL}/password/reset/${token}`);
+
+    // Not awaited: a slow or broken email service must not fail the request.
+    // The user can always ask for a new link.
+    mailer.send(mail).catch((error) => console.error('Could not send email', error));
+  };
+
+  // Uses up an emailed link and returns its user's id.
+  const useLink = async (token: string, type: VerificationLinkType) => {
+    const userId = await links.consume(hashToken(token), type, clock());
+    appAssert(userId, BAD_REQUEST, 'This link is invalid or has expired');
+    return userId;
+  };
+
   return {
     async register({ name, email, password }: RegisterSchema) {
       appAssert(!(await users.findByEmail(email)), CONFLICT, 'Email is already registered');
 
       const passwordHash = await hasher.hash(password);
       const user = await users.create({ name, email, passwordHash });
+      await emailLink(user, VerificationLinkType.EmailVerification);
       return toPublicUser(user);
     },
 
@@ -67,6 +104,62 @@ export function createAuthService({ users, sessions, hasher, clock }: AuthDeps) 
       // Same message for both cases, so nobody can find out which emails exist.
       appAssert(user?.passwordHash, UNAUTHORIZED, INVALID_LOGIN);
       appAssert(await hasher.compare(password, user.passwordHash), UNAUTHORIZED, INVALID_LOGIN);
+
+      // Checked after the password, so only the owner learns the account's state.
+      if (!user.verified) {
+        await emailLink(user, VerificationLinkType.EmailVerification);
+        appAssert(
+          false,
+          FORBIDDEN,
+          'Please activate your account. We have emailed you a new link.',
+          appErrorCode.EmailNotVerified,
+        );
+      }
+
+      return startSession(user, userAgent);
+    },
+
+    // Clicking the activation link also logs the user in.
+    async verifyEmail(token: string, userAgent?: string) {
+      const userId = await useLink(token, VerificationLinkType.EmailVerification);
+      return startSession(await users.markVerified(userId), userAgent);
+    },
+
+    async resendActivation(email: string) {
+      const user = await users.findByEmail(email);
+      if (user && !user.verified) await emailLink(user, VerificationLinkType.EmailVerification);
+      return { message: ACTIVATION_SENT };
+    },
+
+    async forgotPassword(email: string) {
+      const user = await users.findByEmail(email);
+      if (user) await emailLink(user, VerificationLinkType.PasswordReset);
+      return { message: RESET_SENT };
+    },
+
+    async resetPassword(token: string, password: string) {
+      const userId = await useLink(token, VerificationLinkType.PasswordReset);
+      await users.resetPassword(userId, await hasher.hash(password));
+      // Log out every device: whoever knew the old password loses access.
+      await sessions.deleteByUserId(userId);
+      return { message: 'Password reset successful. Please log in.' };
+    },
+
+    // Sign-in and sign-up in one: the account is created the first time.
+    async loginWithGoogle(credential: string, userAgent?: string) {
+      const profile = await google.verify(credential);
+      appAssert(profile, UNAUTHORIZED, 'Google sign-in failed');
+
+      let user = await users.findByGoogleId(profile.googleId);
+
+      if (!user) {
+        const existing = await users.findByEmail(profile.email);
+        // If the account was never activated, someone else may have made it with
+        // this email, so its password is removed.
+        user = existing
+          ? await users.linkGoogle(existing.id, profile.googleId, !existing.verified)
+          : await users.create({ ...profile, verified: true });
+      }
 
       return startSession(user, userAgent);
     },

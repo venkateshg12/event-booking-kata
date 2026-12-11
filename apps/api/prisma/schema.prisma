@@ -17,11 +17,14 @@ model User {
   id           String   @id @default(uuid())
   name         String
   email        String   @unique
-  passwordHash String? // empty for accounts made with Google (later)
+  passwordHash String? // empty for accounts made with Google
+  googleId     String?  @unique
+  verified     Boolean  @default(false) // true once the email link is clicked
   role         Role     @default(USER)
   createdAt    DateTime @default(now()) @db.Timestamptz
 
-  sessions Session[]
+  sessions          Session[]
+  verificationLinks VerificationLink[]
 }
 
 // One row per login. Deleting the row logs that device out.
@@ -34,6 +37,20 @@ model Session {
   rotatedAt      DateTime? @db.Timestamptz
   expiresAt      DateTime  @db.Timestamptz
   createdAt      DateTime  @default(now()) @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// Activation and password reset links. Only the hash of the token is stored.
+model VerificationLink {
+  id        String   @id @default(uuid())
+  userId    String
+  type      String
+  tokenHash String   @unique
+  expiresAt DateTime @db.Timestamptz
+  createdAt DateTime @default(now()) @db.Timestamptz
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

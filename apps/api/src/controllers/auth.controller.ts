@@ -1,4 +1,10 @@
-import { loginInSchema, registerSchema } from '@event-booking/shared';
+import {
+  emailSchema,
+  googleAuthSchema,
+  loginInSchema,
+  registerSchema,
+  resetPasswordSchema,
+} from '@event-booking/shared';
 import type { RequestHandler } from 'express';
 
 import { appErrorCode } from '../constants/appErrorCode.js';
@@ -9,7 +15,19 @@ import { clearAuthCookies, setAuthCookies } from '../utils/auth/cookies.js';
 import { readExpiredAccessToken } from '../utils/auth/jwt.js';
 import { appAssert } from '../utils/errors/appAssert.js';
 
-type AuthController = Record<'register' | 'login' | 'refresh' | 'logout' | 'me', RequestHandler>;
+type Handler =
+  | 'register'
+  | 'login'
+  | 'google'
+  | 'verifyEmail'
+  | 'resendActivation'
+  | 'forgotPassword'
+  | 'resetPassword'
+  | 'refresh'
+  | 'logout'
+  | 'me';
+
+type AuthController = Record<Handler, RequestHandler>;
 
 export const createAuthController = (auth: AuthService): AuthController => ({
   register: async (req, res) => {
@@ -24,6 +42,40 @@ export const createAuthController = (auth: AuthService): AuthController => ({
     const { user, accessToken, refreshToken } = await auth.login(data);
     setAuthCookies(res, accessToken, refreshToken);
     res.status(OK).json(ok(user));
+  },
+
+  google: async (req, res) => {
+    const { credential } = googleAuthSchema.parse(req.body);
+    const { user, accessToken, refreshToken } = await auth.loginWithGoogle(
+      credential,
+      req.get('user-agent'),
+    );
+    setAuthCookies(res, accessToken, refreshToken);
+    res.status(OK).json(ok(user));
+  },
+
+  verifyEmail: async (req, res) => {
+    const { user, accessToken, refreshToken } = await auth.verifyEmail(
+      String(req.params.token),
+      req.get('user-agent'),
+    );
+    setAuthCookies(res, accessToken, refreshToken);
+    res.status(OK).json(ok(user));
+  },
+
+  resendActivation: async (req, res) => {
+    const { email } = emailSchema.parse(req.body);
+    res.status(OK).json(ok(await auth.resendActivation(email)));
+  },
+
+  forgotPassword: async (req, res) => {
+    const { email } = emailSchema.parse(req.body);
+    res.status(OK).json(ok(await auth.forgotPassword(email)));
+  },
+
+  resetPassword: async (req, res) => {
+    const { password } = resetPasswordSchema.parse(req.body);
+    res.status(OK).json(ok(await auth.resetPassword(String(req.params.token), password)));
   },
 
   refresh: async (req, res) => {

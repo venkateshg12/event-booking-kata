@@ -10,6 +10,12 @@ export function createAuthRouter(auth: AuthService, authenticate: RequestHandler
 
   router.post('/register', controller.register);
   router.post('/login', controller.login);
+  router.post('/google', controller.google);
+  // "resend" must come before ":token", or it would be read as a token.
+  router.post('/verify/resend', controller.resendActivation);
+  router.post('/verify/:token', controller.verifyEmail);
+  router.post('/password/forgot', controller.forgotPassword);
+  router.post('/password/reset/:token', controller.resetPassword);
   router.post('/refresh', controller.refresh);
   router.post('/logout', controller.logout);
   router.get('/me', authenticate, controller.me);

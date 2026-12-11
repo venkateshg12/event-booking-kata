@@ -50,3 +50,10 @@ export type PublicUser = {
   role: 'USER' | 'ADMIN';
   createdAt: string; // ISO 8601: JSON sends dates as text
 };
+
+// Used by "resend activation link" and "forgot password".
+export const emailSchema = z.object({ email: emailField });
+
+export const resetPasswordSchema = z.object({ password: newPasswordField });
+
+export const googleAuthSchema = z.object({ credential: z.string().min(1) });
