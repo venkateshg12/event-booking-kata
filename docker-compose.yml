@@ -1,0 +1,44 @@
+# Local PostgreSQL for development and for the API test suite.
+# Ports are non-default (5440/5441) so they never clash with other
+# projects' Postgres on 5432, and are bound to localhost only.
+name: event-booking
+
+services:
+  # Development database: data is kept in a named volume between restarts.
+  db:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: booking
+      POSTGRES_PASSWORD: booking
+      POSTGRES_DB: event_booking
+    ports:
+      - "127.0.0.1:5440:5432"
+    volumes:
+      # Postgres 18+ images keep their data under /var/lib/postgresql.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U booking -d event_booking"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Test database: stored in memory (tmpfs), so it is fast and starts
+  # empty every time the container starts. Never shares data with dev.
+  db-test:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: booking
+      POSTGRES_PASSWORD: booking
+      POSTGRES_DB: event_booking_test
+    ports:
+      - "127.0.0.1:5441:5432"
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U booking -d event_booking_test"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:
