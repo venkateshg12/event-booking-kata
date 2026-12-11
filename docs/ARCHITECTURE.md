@@ -1,6 +1,6 @@
 # Architecture
 
-How the code is organised, and the rules each layer follows.
+How the code is organised, and the rules each layer follows. The frontend's look is in [DESIGN.md](DESIGN.md).
 
 The folder trees below are the **plan**, not what exists today.
 Files are created **only when a test needs them**. Items marked **(later)** come after the core features (see [DECISIONS.md](DECISIONS.md), section 7).
@@ -49,11 +49,12 @@ apps/api/
 ├── prisma/
 │   ├── schema.prisma            User, Session, VerificationLink, Event, Booking
 │   ├── migrations/
-│   └── seed.ts                  creates the admin and sample events
+│   └── seed.ts                  creates the admin (`pnpm db:seed`); sample events later
 ├── src/
 │   ├── app.ts                   builds the Express app (tests use this)
 │   ├── server.ts                only starts it listening
 │   ├── worker.ts                (later) runs the background worker
+│   ├── seed/                    seedAdmin.ts: a verified admin, used by prisma/seed.ts
 │   │
 │   ├── config/                  db.ts (Prisma client), deps.ts (real dependencies)
 │   ├── constants/               env.ts, http.ts, appErrorCode.ts, verificationLinkType.ts
@@ -69,7 +70,7 @@ apps/api/
 │   │   ├── api/                 apiEnvelope.ts: ok() and fail()
 │   │   ├── auth/                password, jwt, cookies, token, google
 │   │   ├── date/                durations and a clock tests can control
-│   │   ├── email/               the mailer (console now, real provider later)
+│   │   ├── email/               mailer interface, console and Gmail API mailers, templates
 │   │   ├── errors/              AppError, appAssert
 │   │   └── rateLimiter/         (later) Redis store, in-memory fallback, circuit breaker
 │   │
@@ -101,6 +102,8 @@ apps/api/
   { "status": "error", "data": null, "errors": [ ... ] }      // fail(...errors)
   ```
   The one exception is `GET /api/health`, which returns `{ "status": "ok" }`.
+- **Same-time requests are settled by the database.** Booking takes seats with one conditional update ("only where seats ≥ n") inside a transaction; cancelling changes the status only where it is still confirmed, and returns seats only if that changed a row. Unique indexes back up the email and event-code checks (409, not 500).
+- **Deleting an event is a soft delete** that cancels its confirmed bookings in the same transaction.
 - **`constants/env.ts` stops the app at startup** if a required variable is missing.
 - **Rate limiter (later):** Redis-backed. If Redis fails, a circuit breaker switches to an in-memory store and retries Redis after a pause.
 
@@ -112,7 +115,7 @@ apps/api/
 packages/shared/src/
 ├── auth.ts         register, login, forgot/reset password and Google schemas; PublicUser
 ├── event.ts        create, update, search and add-seats schemas; event response type
-├── booking.ts      booking schema; booking response type
+├── booking.ts      book-tickets and my-bookings schemas; booking response type
 └── index.ts        exports everything
 ```
 
@@ -146,7 +149,8 @@ apps/web/
     │   ├── auth/               useRegister, useLogin, useLogout, useCurrentUser
     │   ├── events/             useEvents, useCreateEvent, useUpdateEvent, useDeleteEvent, useAddSeats
     │   └── bookings/           useBookTickets, useMyBookings, useCancelBooking
-    ├── pages/                  Events, MyBookings, auth/ (Login, Register), admin/
+    ├── pages/                  Events, MyBookings, NotFound, admin/ (ManageEvents),
+    │                           auth/ (Login, Register, Verify, ForgotPassword, ResetPassword)
     ├── components/
     │   ├── admin/              event table, event form, add-seats dialog
     │   ├── user/               event card, filters, booking dialog, booking card
@@ -175,7 +179,6 @@ apps/web/
 
 The brief does not ask for these, so they are left out:
 
-- Email verification at sign-up
 - Image uploads
 - Online payments
 - Response caching
