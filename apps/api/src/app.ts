@@ -6,8 +6,10 @@ import { authenticate } from './middleware/authenticate.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFound } from './middleware/notFound.js';
 import { createAuthRouter } from './routes/auth.route.js';
+import { createBookingRouter } from './routes/booking.route.js';
 import { createEventRouter } from './routes/event.route.js';
 import { createAuthService } from './services/auth.service.js';
+import { createBookingService } from './services/booking.service.js';
 import { createEventService } from './services/event.service.js';
 
 /**
@@ -28,6 +30,7 @@ export function createApp(deps: AppDeps = createDeps()): Express {
   const requireLogin = authenticate(deps.sessions, deps.clock);
   app.use('/api/auth', createAuthRouter(auth, requireLogin));
   app.use('/api/events', createEventRouter(createEventService(deps), requireLogin));
+  app.use('/api/bookings', createBookingRouter(createBookingService(deps), requireLogin));
 
   // Must come last: unknown URLs, then every error.
   app.use(notFound);

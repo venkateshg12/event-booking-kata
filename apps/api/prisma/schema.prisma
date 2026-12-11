@@ -25,6 +25,7 @@ model User {
 
   sessions          Session[]
   verificationLinks VerificationLink[]
+  bookings          Booking[]
 }
 
 // One row per login. Deleting the row logs that device out.
@@ -76,5 +77,30 @@ model Event {
   deletedAt      DateTime? @db.Timestamptz // set instead of deleting the row
   createdAt      DateTime  @default(now()) @db.Timestamptz
 
+  bookings Booking[]
+
   @@index([startsAt])
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model Booking {
+  id          String        @id @default(uuid())
+  userId      String
+  eventId     String
+  tickets     Int
+  totalPrice  Int // in paise: price at booking time x tickets
+  status      BookingStatus @default(CONFIRMED)
+  bookedAt    DateTime      @default(now()) @db.Timestamptz
+  cancelledAt DateTime?     @db.Timestamptz
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Events are only soft deleted, so a booking always has its event.
+  event Event @relation(fields: [eventId], references: [id])
+
+  @@index([userId, bookedAt])
+  @@index([eventId])
 }

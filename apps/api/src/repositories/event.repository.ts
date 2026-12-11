@@ -29,6 +29,7 @@ export interface EventRepository {
   /** Also returns deleted events, because their codes stay taken. */
   findByCode(code: string): Promise<EventRecord | null>;
   update(id: string, data: EventDetails): Promise<EventRecord>;
+  /** Hides the event and cancels its confirmed bookings, together. */
   softDelete(id: string, deletedAt: Date): Promise<void>;
   addSeats(id: string, seats: number): Promise<EventRecord>;
   /** Upcoming, not deleted events that match every filter, earliest first. */
@@ -57,7 +58,13 @@ export const prismaEventRepository = (prisma: PrismaClient): EventRepository => 
   findByCode: (code) => prisma.event.findUnique({ where: { code } }),
   update: (id, data) => prisma.event.update({ where: { id }, data }).catch(rejectTakenCode),
   async softDelete(id, deletedAt) {
-    await prisma.event.update({ where: { id }, data: { deletedAt } });
+    await prisma.$transaction([
+      prisma.event.update({ where: { id }, data: { deletedAt } }),
+      prisma.booking.updateMany({
+        where: { eventId: id, status: 'CONFIRMED' },
+        data: { status: 'CANCELLED', cancelledAt: deletedAt },
+      }),
+    ]);
   },
   // `increment` adds inside the database, so two requests can't overwrite each other.
   addSeats: (id, seats) =>
