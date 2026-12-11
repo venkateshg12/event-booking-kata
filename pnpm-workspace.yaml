@@ -5,3 +5,8 @@ packages:
 # pnpm 11 reads project settings from this file, not from .npmrc.
 # Save exact versions (no ^ or ~ ranges) so every install is reproducible.
 saveExact: true
+
+# pnpm 11 blocks dependency install scripts unless allowed here.
+# esbuild (used by tsx, Vitest and Vite) installs its native binary this way.
+allowBuilds:
+  esbuild: true
