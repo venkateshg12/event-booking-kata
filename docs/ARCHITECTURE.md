@@ -3,8 +3,7 @@
 How the code is organised, and the rules each layer follows.
 
 The folder trees below are the **plan**, not what exists today.
-Files and folders are created **only when a test needs them**, never ahead of time.
-Anything marked **(optional)** is built only if the core features are finished.
+Files are created **only when a test needs them**. Items marked **(later)** come after the core features (see [DECISIONS.md](DECISIONS.md), section 7).
 
 _Last updated: 2026-12-11_
 
@@ -19,7 +18,7 @@ event-booking-kata/
 │   └── web/            React single-page app
 ├── packages/
 │   └── shared/         Zod schemas and response types used by both apps
-├── docs/               design notes
+├── docs/               design notes (auth design in docs/auth/)
 ├── prompts/            AI chat history
 ├── docker-compose.yml  dev and test PostgreSQL
 └── README.md
@@ -32,15 +31,15 @@ event-booking-kata/
 ### Request flow
 
 ```
-routes  →  controllers  →  services  →  repositories  →  Prisma / PostgreSQL
+route  →  controller  →  service  →  repository  →  Prisma / PostgreSQL
 ```
 
-| Layer          | Responsibility                                                               | Must not                                      |
-| -------------- | ---------------------------------------------------------------------------- | --------------------------------------------- |
-| **Route**      | Connects a URL and HTTP method to a controller and its middleware.           | Contain logic.                                |
-| **Controller** | Validates the request with a shared Zod schema, calls one service, responds. | Contain business rules or use Prisma.         |
-| **Service**    | Holds the business rules, checked with `appAssert`.                          | Touch `req` or `res`, or use Prisma directly. |
-| **Repository** | The only layer that uses Prisma.                                             | Contain business rules.                       |
+| Layer          | Responsibility                                                                                        | Must not                                      |
+| -------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| **Route**      | Connects a URL and method to a controller and its middleware.                                         | Contain logic.                                |
+| **Controller** | Wrapped in `catchError`. Validates with a shared Zod schema, calls one service, responds with `ok()`. | Contain business rules or use Prisma.         |
+| **Service**    | Holds the business rules, checked with `appAssert(condition, status, message, code?)`.                | Touch `req` or `res`, or use Prisma directly. |
+| **Repository** | The only layer that uses Prisma. An interface plus its Prisma implementation.                         | Contain business rules.                       |
 
 ### Folder structure
 
@@ -48,95 +47,62 @@ routes  →  controllers  →  services  →  repositories  →  Prisma / Postgr
 apps/api/
 ├── prisma.config.ts
 ├── prisma/
-│   ├── schema.prisma           User, Event, Booking
+│   ├── schema.prisma            User, Session, VerificationLink, Event, Booking
 │   ├── migrations/
-│   └── seed.ts                 creates the admin and sample events
+│   └── seed.ts                  creates the admin and sample events
 ├── src/
-│   ├── app.ts                  builds the Express app (tests use this)
-│   ├── server.ts               only starts it listening
-│   ├── worker.ts               (optional) runs the background worker
+│   ├── app.ts                   builds the Express app (tests use this)
+│   ├── server.ts                only starts it listening
+│   ├── worker.ts                (later) runs the background worker
 │   │
-│   ├── config/
-│   │   ├── env.ts              reads and checks environment variables
-│   │   └── db.ts               the Prisma client
-│   │
-│   ├── constants/
-│   │   ├── http.ts             HTTP status codes
-│   │   └── appErrorCode.ts     (optional) error codes for the frontend
-│   │
-│   ├── routes/
-│   │   ├── auth.route.ts
-│   │   ├── event.route.ts
-│   │   └── booking.route.ts
-│   │
-│   ├── controllers/
-│   │   ├── auth.controller.ts
-│   │   ├── event.controller.ts
-│   │   └── booking.controller.ts
-│   │
-│   ├── services/
-│   │   ├── auth.service.ts
-│   │   ├── event.service.ts
-│   │   └── booking.service.ts
-│   │
-│   ├── repositories/           an interface and its Prisma version
-│   │   ├── user.repository.ts
-│   │   ├── event.repository.ts
-│   │   └── booking.repository.ts
-│   │
-│   ├── middleware/
-│   │   ├── authenticate.ts     checks the JWT cookie
-│   │   ├── requireAdmin.ts     blocks non-admins
-│   │   ├── errorHandler.ts     turns every error into a response
-│   │   ├── notFound.ts         unknown URLs
-│   │   └── rateLimiter.ts      (optional) request limits, all in this one file
-│   │
-│   ├── jobs/                   (optional) the one background job
-│   │   ├── redis.ts            the Redis connection
-│   │   ├── eventDeleted.queue.ts    the queue, and the function that adds a job
-│   │   └── eventDeleted.worker.ts   picks jobs up and notifies the users
+│   ├── config/                  db.ts (Prisma client), deps.ts (real dependencies)
+│   ├── constants/               env.ts, http.ts, appErrorCode.ts, verificationLinkType.ts
+│   ├── routes/                  auth.route.ts, event.route.ts, booking.route.ts
+│   ├── controllers/             auth, event, booking controllers
+│   ├── services/                auth, event, booking services
+│   ├── repositories/            user, session, verificationLink, event, booking
+│   ├── middleware/              authenticate, requireAdmin, errorHandler, notFound,
+│   │                            rateLimiter (later)
+│   ├── types/                   auth.types.ts, express.d.ts
 │   │
 │   ├── utils/
-│   │   ├── api/                ok() and fail() responses
-│   │   ├── auth/               password hashing, JWT, cookies
-│   │   ├── date/               a clock that tests can control
-│   │   ├── errors/             AppError and appAssert
-│   │   └── email/              (optional) email templates and sending
+│   │   ├── api/                 apiEnvelope.ts: ok() and fail()
+│   │   ├── auth/                password, jwt, cookies, token, google
+│   │   ├── date/                durations and a clock tests can control
+│   │   ├── email/               the mailer (console now, real provider later)
+│   │   ├── errors/              AppError, appAssert, catchError
+│   │   └── rateLimiter/         (later) Redis store, in-memory fallback, circuit breaker
 │   │
-│   ├── types/
-│   │   └── express.d.ts        adds the user's ID and role to req
+│   ├── jobs/                    (later) email users when their event is deleted
+│   │   ├── interfaces/          the data each job carries
+│   │   ├── queues/              queue definitions
+│   │   ├── producers/           add jobs to a queue
+│   │   ├── processors/          what a job does
+│   │   ├── workers/             pick jobs up and run processors
+│   │   ├── redis/               the Redis connection
+│   │   └── dashboard/           queue dashboard, admin only
 │   │
-│   └── generated/prisma/       created by Prisma, never edited by hand
+│   └── generated/prisma/        created by Prisma, never edited, not committed
 │
 └── test/
-    ├── api/                    API tests against the test database
-    ├── unit/                   service tests with fake repositories
-    └── fakes/                  in-memory repositories
+    ├── api/                     API tests against the test database
+    ├── unit/                    service tests with fakes
+    └── fakes/                   in-memory repositories and other fakes
 ```
 
 ### Rules
 
-- **Services depend on repository interfaces, not on Prisma.** Unit tests pass in a fake repository; API tests use the real one.
-- **One `errorHandler` handles every error**, including those from `appAssert` and Zod.
-- **No `catchError` wrapper.** Express 5 forwards errors from `async` controllers by itself.
-- **Every response has the same shape:**
+- **Services depend on interfaces, not implementations.** Repositories, the password hasher, the mailer, Google verification and the clock are passed in. `config/deps.ts` builds the real ones; tests pass fakes.
+- **Controllers are wrapped in `catchError`**, which passes any thrown error to `errorHandler`.
+- **One `errorHandler` handles every error**: `AppError` (from `appAssert`) becomes its own status, a Zod error becomes 400 with one entry per field, invalid JSON becomes 400, anything else 500.
+- **Every response uses the envelope** from `utils/api/apiEnvelope.ts`:
   ```jsonc
-  { "status": "success", "data": { ... } }   // ok(data)
-  { "status": "error", "message": "..." }    // fail(message)
+  { "status": "success", "data": { ... }, "meta": { ... } }   // ok(data, meta?)
+  { "status": "error", "data": null, "errors": [ ... ] }      // fail(...errors)
   ```
   The one exception is `GET /api/health`, which returns `{ "status": "ok" }`.
-- **`env.ts` checks the environment at startup** and stops the app if a required variable is missing.
-
-### Background job (optional)
-
-One feature only: when an admin deletes an event, everyone who booked it is notified.
-
-```
-event.service  →  eventDeleted.queue  →  Redis  →  eventDeleted.worker  →  notification
-```
-
-The admin's request returns immediately and does not wait for the notifications.
-There is no queue dashboard: with a single job it is not needed.
+- **`constants/env.ts` stops the app at startup** if a required variable is missing.
+- **Rate limiter (later):** Redis-backed. If Redis fails, a circuit breaker switches to an in-memory store and retries Redis after a pause.
 
 ---
 
@@ -144,16 +110,13 @@ There is no queue dashboard: with a single job it is not needed.
 
 ```
 packages/shared/src/
-├── auth.ts         register and login schemas, and the user response type
-├── event.ts        create, update, search and add-seats schemas, and the event response type
-├── booking.ts      booking schema, and the booking response type
+├── auth.ts         register, login, forgot/reset password and Google schemas; PublicUser
+├── event.ts        create, update, search and add-seats schemas; event response type
+├── booking.ts      booking schema; booking response type
 └── index.ts        exports everything
 ```
 
-- **Input schemas** check only the shape of a request. Rules that need the database stay in the API.
-- **Response types** describe what the API sends back, so the API and the frontend use the same definitions instead of writing them twice.
-  - They **never** include the password or its hash.
-  - Dates are **strings** (ISO 8601), because JSON sends dates as text.
+Response types never include a password or its hash. Dates are ISO strings.
 
 ---
 
@@ -162,7 +125,7 @@ packages/shared/src/
 ### Data flow
 
 ```
-page  →  component  →  hook (TanStack Query)  →  api function  →  Axios  →  backend
+page  →  component  →  hook (TanStack Query)  →  api function  →  Axios (lib/http.ts)  →  backend
 ```
 
 ### Folder structure
@@ -172,61 +135,39 @@ apps/web/
 ├── index.html
 ├── vite.config.ts              forwards /api to the backend locally
 ├── vercel.json                 forwards /api to the backend in production
-├── public/
+├── components.json             shadcn/ui configuration
 └── src/
     ├── main.tsx
     ├── App.tsx
     ├── router.tsx              all routes and their guards
     │
-    ├── pages/
-    │   ├── Events.tsx          upcoming events, search and filters
-    │   ├── MyBookings.tsx
-    │   ├── auth/               Login, Register
-    │   └── admin/              AdminEvents
-    │
-    ├── components/
-    │   ├── ui/                 buttons, inputs, dialogs
-    │   ├── common/             loader, empty state, error message
-    │   ├── layout/             UserLayout, AdminLayout, RoleGuardLayout
-    │   ├── auth/               AuthLoader, ProtectedRoute, PublicRoute
-    │   ├── user/
-    │   │   ├── events/         EventCard, EventFilters, BookTicketsDialog
-    │   │   └── bookings/       BookingCard
-    │   └── admin/
-    │       └── events/         EventTable, EventFormDialog, AddSeatsDialog
-    │
-    ├── hooks/
+    ├── api/                    one file per feature: auth, event, booking
+    ├── hooks/                  one folder per feature, one hook per action
     │   ├── auth/               useRegister, useLogin, useLogout, useCurrentUser
-    │   ├── events/             useEvents, useCreateEvent, useUpdateEvent,
-    │   │                       useDeleteEvent, useAddSeats
+    │   ├── events/             useEvents, useCreateEvent, useUpdateEvent, useDeleteEvent, useAddSeats
     │   └── bookings/           useBookTickets, useMyBookings, useCancelBooking
-    │
-    ├── api/
-    │   ├── auth.ts
-    │   ├── event.ts
-    │   └── booking.ts
-    │
-    ├── store/
-    │   └── auth.store.ts       the logged-in user
-    │
-    ├── lib/
-    │   ├── http.ts             the single Axios instance
-    │   ├── queryClient.ts      TanStack Query setup
-    │   └── utils.ts            small helpers, including date and price formatting
-    │
-    ├── types/                  types used only by the frontend (API types come from shared)
-    ├── constants/              fixed values, such as category labels
-    └── assets/                 images and icons
+    ├── pages/                  Events, MyBookings, auth/ (Login, Register), admin/
+    ├── components/
+    │   ├── admin/              event table, event form, add-seats dialog
+    │   ├── user/               event card, filters, booking dialog, booking card
+    │   ├── auth/               auth loader, route guards, Google button (later)
+    │   ├── common/             loader, empty state, error message, pagination
+    │   ├── layout/             user and admin layouts
+    │   └── ui/                 shadcn/ui components
+    ├── store/                  auth.store.ts: the logged-in user only
+    ├── lib/                    http.ts (Axios + refresh-and-retry), queryClient.ts, utils.ts
+    ├── types/                  types used only by the frontend
+    ├── constants/              fixed values, such as category labels and page size
+    └── utils/                  formatting for dates and prices (paise → rupees)
 ```
 
 ### Rules
 
 - **One hook per action.** Components call hooks, never Axios directly.
-- **One Axios instance** in `lib/http.ts`, used by every function in `api/`. It logs the user out on a 401.
+- **One Axios instance** in `lib/http.ts`. On a 401 it refreshes once and retries; other failing requests wait for that refresh; if it fails, the user is logged out.
 - **Zustand holds only the logged-in user.** Server data lives in TanStack Query.
-- **Search filters live in the URL**, so they survive a reload and can be shared.
+- **Search filters and the page number live in the URL.**
 - **Route guards live in `router.tsx`**, not inside each page.
-- **Helpers live only in `lib/`.** There is no separate `utils/` folder.
 
 ---
 
@@ -234,9 +175,7 @@ apps/web/
 
 The brief does not ask for these, so they are left out:
 
-- Refresh tokens and stored sessions
-- Social login, email verification and password reset
+- Email verification at sign-up
 - Image uploads
 - Online payments
 - Response caching
-- A dashboard for the background job queue

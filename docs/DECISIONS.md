@@ -1,7 +1,7 @@
 # Design Decisions
 
-This file records the decisions made before writing any code, and the reason for each.
-It covers choices in the tech stack and the rules the brief leaves open.
+The decisions made for this project, and the reason for each.
+Where the brief is silent, this file is the rule. The authentication design is in [auth/JWT_AUTHENTICATION.md](auth/JWT_AUTHENTICATION.md).
 
 _Last updated: 2026-12-11_
 
@@ -9,90 +9,121 @@ _Last updated: 2026-12-11_
 
 ## 1. Tech stack
 
-| Area            | Choice                                                                                   | Why                                                                                                                                                                   |
-| --------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Backend         | Node.js + TypeScript + Express                                                           | The language I know best. I can explain every layer.                                                                                                                  |
-| Database        | PostgreSQL in every environment (dev, test, production), run locally with Docker Compose | Tests run on the same database that is deployed. No SQLite.                                                                                                           |
-| Data access     | Prisma, pinned to **7.10.1**                                                             | Typed models and migrations. Pinned because npm's `latest` tag points to an 8.x release candidate, and v8 changes the client API.                                     |
-| Frontend        | React + Vite + Tailwind CSS                                                              | Required by the brief. Vite for a fast dev server and build.                                                                                                          |
-| Server data     | TanStack Query                                                                           | Caching, refetching and loading/error states for events and bookings.                                                                                                 |
-| Client data     | Zustand (logged-in user's details only, never the token)                                 | Small and readable outside React.                                                                                                                                     |
-| Search filters  | URL query parameters                                                                     | Filters can be shared, bookmarked and kept on reload, with no extra store.                                                                                            |
-| Redux           | **Not used**                                                                             | TanStack Query, Zustand and the URL already cover all state.                                                                                                          |
-| Tests           | Vitest everywhere, plus Supertest for the API                                            | One test runner across the repo.                                                                                                                                      |
-| Background jobs | Redis + a job queue, **built last**                                                      | Used for one feature only (see section 6).                                                                                                                            |
-| Hosting         | Frontend on **Vercel**, API on **Render**, PostgreSQL on **Neon**                        | Vercel rewrites `/api/*` to the Render API, so the browser sees one origin (see section 4). Neon's Postgres major version must match the 18.x used locally and in CI. |
+| Area            | Choice                                                                    | Why                                                                                                                 |
+| --------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Backend         | Node.js + TypeScript + Express 5                                          | The language I know best. I can explain every layer.                                                                |
+| Database        | PostgreSQL 18 everywhere (dev, test, production), locally through Docker  | Tests run on the same database that is deployed. No SQLite.                                                         |
+| Data access     | Prisma, pinned to **7.10.1**                                              | Typed models and migrations. npm's `latest` tag is an 8.x release candidate with a different client API.            |
+| Validation      | Zod 4 schemas in `packages/shared`                                        | Written once, used by the API and the web app.                                                                      |
+| Auth            | JWT access + refresh tokens in httpOnly cookies, sessions in the database | See section 4.                                                                                                      |
+| Frontend        | React + Vite + Tailwind CSS + **shadcn/ui**                               | Required by the brief, plus accessible ready-made components.                                                       |
+| Server data     | TanStack Query                                                            | Caching, refetching, loading and error states.                                                                      |
+| Client data     | Zustand, holding only the logged-in user                                  | Small and readable outside React. Never holds a token.                                                              |
+| Search filters  | URL query parameters                                                      | Survive a reload and can be shared.                                                                                 |
+| Redux           | **Not used**                                                              | TanStack Query, Zustand and the URL already cover all state.                                                        |
+| Tests           | Vitest everywhere, Supertest for the API                                  | One test runner across the repo.                                                                                    |
+| Background jobs | Redis + a job queue, with an admin-only dashboard                         | One job: email users when their event is deleted. Built after the core features.                                    |
+| Rate limiting   | Redis, with an in-memory fallback and a circuit breaker                   | Protects login and forgot-password. Keeps working if Redis goes down. Built after the core features.                |
+| Hosting         | Frontend on **Vercel**, API on **Render**, PostgreSQL on **Neon**         | Vercel rewrites `/api/*` to the API, so the browser sees one origin. Neon's Postgres major version must match 18.x. |
 
 ## 2. Repository layout
 
-One git repository, in this folder, managed as a pnpm + Turborepo monorepo:
+One pnpm + Turborepo monorepo: `apps/api`, `apps/web`, `packages/shared`. See [ARCHITECTURE.md](ARCHITECTURE.md).
 
-```
-apps/api         Express REST API
-apps/web         React SPA
-packages/shared  Zod schemas shared by api and web
-prompts/         AI chat history, exported exactly as the tool saves it
-docs/            Design notes such as this file
-README.md
-```
+- `packages/shared` is compiled to `dist/` with `tsc`, because the API runs on plain Node.
+- It holds Zod **input** schemas and the **response** types. Response types never include a password or its hash, and dates are ISO strings.
+- Only input **shape** is checked there. Rules that need the database stay in the API.
 
-- **`packages/shared` holds Zod schemas, not plain TypeScript types.** Types disappear at runtime, while schemas actually validate. Types are inferred from the schemas.
-- Only **input shape** checks are shared, for example "tickets is a whole number ≥ 1", "category is one of the allowed values", "price ≥ 0".
-- Checks that need the database, such as "enough seats left" or "code not already used", are done **on the server only**. The server is always the final authority.
-- Deployment of the monorepo (including building `packages/shared`) is tested **early**, not at the end.
+## 3. Testing
 
-## 3. Backend architecture and testing
+TDD in groups: **one red commit with a group's tests, then one green commit with the code.** Refactor only when it is really needed.
 
-Layers: **routes → controllers → services → repositories**.
+| Kind of rule                                                                                          | How it is tested                                                    |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Logic rules (ticket count, past events, total price, ownership, cancelling twice, token rotation)     | **Unit tests** on services, with fake repositories and a fake clock |
+| Rules the database enforces (two people booking at once, cancelling twice at once, unique event code) | **API tests** with Supertest against a **separate test database**   |
 
-| Kind of rule                                                                                                                                                            | How it is tested                                                  |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Logic rules: ticket count, no booking past events, total price, only the owner can cancel, no cancelling twice                                                          | **Unit tests** on services, using fake in-memory repositories     |
-| Rules the database enforces: two people booking the last seats at once, the same booking cancelled twice at once, unique event code (including codes of deleted events) | **API tests** with Supertest against a **separate test database** |
-
-- Time is passed into services through an injectable **clock**, so tests about past and future events never depend on the real date.
-- For unique codes, the service checks first so it can return a clear error, and a database unique constraint is the real guarantee.
-- API tests share one database, so test files run one at a time (Vitest `fileParallelism: false`) and tables are cleared before each test.
+- Services receive repositories, the password hasher, the mailer, Google verification and the clock from outside, so tests pass in fakes.
+- API tests share one database, so test files run one at a time and tables are cleared before each test.
 
 ## 4. Authentication
 
-- JWT, stored in an **httpOnly cookie**. JavaScript cannot read it, so an XSS bug cannot steal it.
-- The cookie uses **`SameSite=Lax`** to protect against CSRF.
-- **The API is served on the same site as the frontend.** The frontend host proxies `/api/*` to the backend (in production through the host's rewrites, locally through the Vite dev server proxy). The browser only ever talks to one origin, so:
-  - the `SameSite=Lax` cookie is always sent with API calls;
-  - **no CORS configuration** is needed;
-  - **no Axios `withCredentials`** is needed, because the browser sends cookies with same-origin requests by default.
-- Zustand stores only the user's details (id, name, email, role), never the token.
-- An Axios interceptor **logs the user out on any 401** response (for example, an expired token).
-- Two endpoints are added that the brief does not list:
-  - `POST /api/auth/logout` clears the cookie. JavaScript cannot delete an httpOnly cookie, so only the server can.
-  - `GET /api/auth/me` returns the logged-in user. Zustand is empty after a page reload, so the frontend uses this to restore the user.
-- API tests use Supertest's `request.agent()` so the cookie set at login is sent with the requests that follow.
+Full design, flows and code: [auth/JWT_AUTHENTICATION.md](auth/JWT_AUTHENTICATION.md).
 
-## 5. Business rules not settled by the brief
+- **Two tokens, both in httpOnly cookies:** an access token (15 minutes) sent with every request, and a refresh token (30 days) sent **only** to `/api/auth/refresh`.
+- **Every login creates a session row** in the database. Every protected request checks the session still exists. **Logout deletes it.**
+- **The refresh token is rotated on every refresh.** Each one works once. Reusing an old one deletes the session, except within a 10-second grace period for two tabs refreshing together.
+- Cookies use `SameSite=Lax`, and `Secure` in production. The frontend proxies `/api/*` (Vite locally, Vercel in production), so there is **no CORS** and **no Axios `withCredentials`**.
+- **On a 401, the frontend refreshes once and retries the request.** Requests that fail meanwhile wait for the same refresh. If the refresh fails, the user is logged out.
+- A wrong email and a wrong password give the **same** message: `"Invalid email or password"`.
+- **Register** creates a normal user and does **not** log in; the frontend calls login right after. Any `role` sent by the client is ignored. Admins come from the seed script.
+- Passwords are hashed with **bcrypt**.
+- Later, after the core features: **forgot / reset password** and **Google sign-in / sign-up**.
 
-| #   | Question                                              | Decision                                                                                                                                                                                                                                                                                                                                                   |
-| --- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | How does someone become an admin?                     | Register always creates a normal user and ignores any `role` field in the request. Admin accounts are created by a seed script that reads credentials from environment variables.                                                                                                                                                                          |
-| 2   | Can `PUT /api/events/:id` change the seat count?      | **No.** Seats available change in exactly three ways: booking reduces them, cancelling a booking returns that booking's tickets, and `POST /api/events/:id/add-seats` adds a positive whole number.                                                                                                                                                        |
-| 3   | Deleting an event that has bookings                   | **Soft delete.** The event is marked cancelled and hidden from lists and search. All of its confirmed bookings become **cancelled**. Users still see those bookings in My Bookings, shown as cancelled. They never just disappear. The deleted event's code stays reserved (see rule 13).                                                                  |
-| 4   | Two people booking at the same time                   | One transaction: a conditional update ("decrease seats by n only where seats ≥ n") followed by inserting the booking. If the update changes no row, the booking is rejected and nothing changes. Tested by sending parallel requests for the last seats.                                                                                                   |
-| 5   | What "upcoming" means                                 | `GET /api/events` and search return only events that have not started yet, earliest first. The same for admins and users.                                                                                                                                                                                                                                  |
-| 6   | Matching rules                                        | Event codes are trimmed and stored in uppercase, so uniqueness ignores case. Name and venue match partial text, ignoring case. Category must be one of a fixed list. Date and price ranges include both ends. Multiple filters must all match.                                                                                                             |
-| 7   | Time                                                  | Stored in UTC (`timestamptz`), sent as ISO 8601. The server's clock decides. An event has **started** when its start time ≤ now. Booking and cancelling are allowed only while start time > now. The frontend uses the same check only to disable buttons.                                                                                                 |
-| 8   | Creating or updating an event with a date in the past | **Rejected.** Nobody could book such an event.                                                                                                                                                                                                                                                                                                             |
-| 9   | Changing an event's code with PUT                     | **Allowed**, as long as no _other_ event, including a deleted one, already uses that code.                                                                                                                                                                                                                                                                 |
-| 10  | Can one user book the same event more than once?      | **Yes.** Each booking is stored separately.                                                                                                                                                                                                                                                                                                                |
-| 11  | Changing an event's price                             | Existing bookings keep the total price from the time they were made. Only new bookings use the new price.                                                                                                                                                                                                                                                  |
-| 12  | The same booking cancelled twice at the same moment   | One transaction, like booking: a conditional update ("mark as cancelled only where status is still confirmed"), and the tickets are returned to the event only if that update changed a row. A second, simultaneous cancel changes nothing and is rejected, so seats come back exactly once. Tested with parallel requests against the real test database. |
-| 13  | Codes of deleted events                               | **Stay reserved.** Deleted events are kept for booking history, so a new or updated event cannot reuse their code. Otherwise two stored events could share one code. The database unique constraint covers every event row, deleted or not, and the service's own check includes deleted events too.                                                       |
+### Register input
 
-## 6. Background job (built last)
+| Field             | Rule                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| `name`            | Trimmed, 1 to 100 characters                                                         |
+| `email`           | Trimmed, stored lowercase, valid email, at most 255 characters                       |
+| `password`        | 8 characters or more, at most 72 **bytes** (bcrypt ignores the rest). Never trimmed. |
+| `confirmPassword` | Must match `password`                                                                |
+| Duplicate email   | 409 `"Email is already registered"`                                                  |
 
-When an admin deletes (soft-deletes) an event, a background job notifies every user who had a confirmed booking. The admin's request returns immediately and does not wait for the notifications to be sent.
+## 5. Responses
 
-This is built **only after all core features work**.
+Every response uses one envelope, built with `ok()` and `fail()`:
 
-## 7. Open questions
+```jsonc
+{ "status": "success", "data": { ... }, "meta": { ... } }                    // ok(data, meta?)
+{ "status": "error", "data": null, "errors": [{ "message": "...", "code": "...", "field": "..." }] }   // fail(...errors)
+```
 
-- How notifications are delivered (email, in-app, or both) — to be decided when the background job is built.
+- `meta` carries pagination. `errors` lists every problem; Zod errors include the `field`.
+- The one exception is `GET /api/health`, which returns `{ "status": "ok" }`.
+
+## 6. Business rules
+
+### Events
+
+| #   | Rule                                                                                                                                                                          |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E1  | **Event code:** 3 to 20 characters, only letters, numbers and hyphens. Trimmed and stored uppercase, so uniqueness ignores case.                                              |
+| E2  | **Codes are unique across all events, including deleted ones.** Creating or updating with a used code returns a clear error. The database unique constraint covers every row. |
+| E3  | **Name and venue:** 1 to 100 characters each. **Category:** one of a fixed list (concert, conference, sports, theatre).                                                       |
+| E4  | **Price** is stored in **paise** as a whole number. **Free events (price 0) are allowed.**                                                                                    |
+| E5  | **A new event needs at least 1 seat**, and a start time in the future.                                                                                                        |
+| E6  | **PUT cannot change seats.** Seats available change only by booking (down), cancelling (back up) and `add-seats` (a positive whole number).                                   |
+| E7  | **An event that has already started cannot be edited, deleted or given more seats.**                                                                                          |
+| E8  | **Deleting is a soft delete.** The event is hidden from lists and search, its confirmed bookings become cancelled, and users still see them as cancelled.                     |
+| E9  | **Lists show only upcoming events**, earliest first, **12 per page**. The same for admins and users.                                                                          |
+| E10 | **Search:** name and venue match partial text ignoring case; category is exact; date and price ranges include both ends; all given filters must match.                        |
+| E11 | Changing the price never changes existing bookings; each keeps its own total.                                                                                                 |
+
+### Bookings
+
+| #   | Rule                                                                                                                                                       |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B1  | **Tickets per booking:** a whole number from 1 to **7**, and never more than the seats left. Invalid requests are rejected and seats do not change.        |
+| B2  | **No per-user limit.** The same user can book the same event again as many times as they want; each booking is separate.                                   |
+| B3  | **Admins can book tickets too.**                                                                                                                           |
+| B4  | **Events that have started cannot be booked.**                                                                                                             |
+| B5  | **Two people booking at once:** one transaction with a conditional update ("decrease seats by n only where seats ≥ n"), then the booking insert.           |
+| B6  | **Booking record:** user, event, tickets, total price (price at booking time × tickets, in paise), booked-at time, status (confirmed or cancelled).        |
+| B7  | **Cancelling:** only before the event starts. Someone else's booking returns **403**. A booking cannot be cancelled twice.                                 |
+| B8  | **Cancelling twice at once:** one transaction; mark cancelled only where the status is still confirmed, and return the tickets only if that changed a row. |
+| B9  | **My Bookings** has tabs: **All, Upcoming, Past, Cancelled**, newest first.                                                                                |
+
+### Time
+
+All times are stored in UTC (`timestamptz`) and sent as ISO 8601. The server's clock decides. An event has **started** when its start time ≤ now.
+
+## 7. Build order
+
+1. Register
+2. Login with sessions, `/me`, refresh, logout
+3. Events
+4. Bookings
+5. Frontend
+
+Only after those work: forgot / reset password, Google sign-in, the background job, and the rate limiter.
