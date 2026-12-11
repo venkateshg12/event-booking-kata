@@ -4,10 +4,12 @@ import {
   GOOGLE_CLIENT_ID,
   GOOGLE_CLIENT_SECRET,
 } from '../constants/env.js';
+import { prismaEventRepository } from '../repositories/event.repository.js';
 import { prismaSessionRepository } from '../repositories/session.repository.js';
 import { prismaUserRepository } from '../repositories/user.repository.js';
 import { prismaVerificationLinkRepository } from '../repositories/verificationLink.repository.js';
 import type { AuthDeps } from '../services/auth.service.js';
+import type { EventDeps } from '../services/event.service.js';
 import { googleVerifier } from '../utils/auth/google.js';
 import { bcryptHasher } from '../utils/auth/password.js';
 import { systemClock } from '../utils/date/date.js';
@@ -25,11 +27,14 @@ const mailer = GMAIL_SENDER_REFRESH_TOKEN
     })
   : consoleMailer;
 
+export type AppDeps = AuthDeps & EventDeps;
+
 // The real implementations. Tests can pass their own instead.
-export const createDeps = (): AuthDeps => ({
+export const createDeps = (): AppDeps => ({
   users: prismaUserRepository(prisma),
   sessions: prismaSessionRepository(prisma),
   links: prismaVerificationLinkRepository(prisma),
+  events: prismaEventRepository(prisma),
   hasher: bcryptHasher,
   mailer,
   google: googleVerifier(GOOGLE_CLIENT_ID),

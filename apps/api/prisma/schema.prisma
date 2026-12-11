@@ -56,3 +56,25 @@ model VerificationLink {
 
   @@index([userId])
 }
+
+enum Category {
+  concert
+  conference
+  sports
+  theatre
+}
+
+model Event {
+  id             String    @id @default(uuid())
+  code           String    @unique // stays taken even after a delete
+  name           String
+  venue          String
+  category       Category
+  startsAt       DateTime  @db.Timestamptz
+  price          Int // in paise
+  seatsAvailable Int
+  deletedAt      DateTime? @db.Timestamptz // set instead of deleting the row
+  createdAt      DateTime  @default(now()) @db.Timestamptz
+
+  @@index([startsAt])
+}

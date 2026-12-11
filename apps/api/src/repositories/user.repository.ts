@@ -62,3 +62,13 @@ export const prismaUserRepository = (prisma: PrismaClient): UserRepository => ({
     }
   },
 });
+
+// Not part of UserRepository: only the seed script can make an admin.
+export const upsertAdmin = (
+  prisma: PrismaClient,
+  data: { name: string; email: string; passwordHash: string },
+) => {
+  // Verified, because nobody is going to email the admin an activation link.
+  const admin = { ...data, role: 'ADMIN' as const, verified: true };
+  return prisma.user.upsert({ where: { email: data.email }, create: admin, update: admin });
+};

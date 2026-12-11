@@ -1,18 +1,20 @@
 import cookieParser from 'cookie-parser';
 import express, { type Express } from 'express';
 
-import { createDeps } from './config/deps.js';
+import { createDeps, type AppDeps } from './config/deps.js';
 import { authenticate } from './middleware/authenticate.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFound } from './middleware/notFound.js';
 import { createAuthRouter } from './routes/auth.route.js';
-import { createAuthService, type AuthDeps } from './services/auth.service.js';
+import { createEventRouter } from './routes/event.route.js';
+import { createAuthService } from './services/auth.service.js';
+import { createEventService } from './services/event.service.js';
 
 /**
  * Builds the Express application without starting a server, so tests can
  * call it directly through Supertest.
  */
-export function createApp(deps: AuthDeps = createDeps()): Express {
+export function createApp(deps: AppDeps = createDeps()): Express {
   const app = express();
 
   app.use(express.json());
@@ -23,7 +25,9 @@ export function createApp(deps: AuthDeps = createDeps()): Express {
   });
 
   const auth = createAuthService(deps);
-  app.use('/api/auth', createAuthRouter(auth, authenticate(deps.sessions, deps.clock)));
+  const requireLogin = authenticate(deps.sessions, deps.clock);
+  app.use('/api/auth', createAuthRouter(auth, requireLogin));
+  app.use('/api/events', createEventRouter(createEventService(deps), requireLogin));
 
   // Must come last: unknown URLs, then every error.
   app.use(notFound);

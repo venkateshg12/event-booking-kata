@@ -1,0 +1,92 @@
+import type {
+  CreateEventSchema,
+  PublicEvent,
+  SearchEventsSchema,
+  UpdateEventSchema,
+} from '@event-booking/shared';
+
+import { BAD_REQUEST, CONFLICT, NOT_FOUND } from '../constants/http.js';
+import {
+  CODE_TAKEN,
+  type EventRecord,
+  type EventRepository,
+} from '../repositories/event.repository.js';
+import type { Clock } from '../utils/date/date.js';
+import { appAssert } from '../utils/errors/appAssert.js';
+
+export type EventDeps = {
+  events: EventRepository;
+  clock: Clock;
+};
+
+const PAGE_SIZE = 12;
+
+const toPublicEvent = (event: EventRecord): PublicEvent => ({
+  id: event.id,
+  code: event.code,
+  name: event.name,
+  venue: event.venue,
+  category: event.category,
+  startsAt: event.startsAt.toISOString(),
+  price: event.price,
+  seatsAvailable: event.seatsAvailable,
+});
+
+export function createEventService({ events, clock }: EventDeps) {
+  const hasStarted = (startsAt: Date) => startsAt <= clock();
+
+  const assertInFuture = (startsAt: Date) =>
+    appAssert(!hasStarted(startsAt), BAD_REQUEST, 'Start time must be in the future');
+
+  // `ownId` lets an event keep its own code when it is updated.
+  const assertCodeFree = async (code: string, ownId?: string) => {
+    const other = await events.findByCode(code);
+    appAssert(!other || other.id === ownId, CONFLICT, CODE_TAKEN);
+  };
+
+  // Only an event that exists and hasn't started can be changed.
+  const assertCanChange = async (id: string) => {
+    const event = await events.findById(id);
+    appAssert(event && !event.deletedAt, NOT_FOUND, 'Event not found');
+    appAssert(!hasStarted(event.startsAt), CONFLICT, 'This event has already started');
+  };
+
+  return {
+    async create(data: CreateEventSchema) {
+      assertInFuture(data.startsAt);
+      await assertCodeFree(data.code);
+      return toPublicEvent(await events.create(data));
+    },
+
+    async update(id: string, data: UpdateEventSchema) {
+      await assertCanChange(id);
+      assertInFuture(data.startsAt);
+      await assertCodeFree(data.code, id);
+      return toPublicEvent(await events.update(id, data));
+    },
+
+    // A soft delete: the row stays, so its code stays taken.
+    async remove(id: string) {
+      await assertCanChange(id);
+      await events.softDelete(id, clock());
+    },
+
+    async addSeats(id: string, seats: number) {
+      await assertCanChange(id);
+      return toPublicEvent(await events.addSeats(id, seats));
+    },
+
+    // The plain list is a search with no filters.
+    async search({ page, ...filters }: SearchEventsSchema) {
+      const skip = (page - 1) * PAGE_SIZE;
+      const { events: found, total } = await events.search(filters, clock(), skip, PAGE_SIZE);
+
+      return {
+        events: found.map(toPublicEvent),
+        meta: { page, pageSize: PAGE_SIZE, total, totalPages: Math.ceil(total / PAGE_SIZE) },
+      };
+    },
+  };
+}
+
+export type EventService = ReturnType<typeof createEventService>;

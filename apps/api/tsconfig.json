@@ -4,5 +4,5 @@
     // TypeScript 6 no longer loads @types/* automatically.
     "types": ["node"]
   },
-  "include": ["src", "test"]
+  "include": ["src", "test", "prisma/seed.ts"]
 }
