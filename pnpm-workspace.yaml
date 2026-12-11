@@ -1,0 +1,7 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# pnpm 11 reads project settings from this file, not from .npmrc.
+# Save exact versions (no ^ or ~ ranges) so every install is reproducible.
+saveExact: true

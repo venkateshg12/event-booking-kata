@@ -1,0 +1,19 @@
+{
+  "name": "event-booking-kata",
+  "private": true,
+  "description": "Event Ticket Booking System - full-stack TDD kata",
+  "packageManager": "pnpm@11.10.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck"
+  },
+  "devDependencies": {
+    "turbo": "2.11.14"
+  }
+}
