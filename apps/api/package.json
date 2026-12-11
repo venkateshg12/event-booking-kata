@@ -5,7 +5,8 @@
   "description": "REST API for the Event Ticket Booking System",
   "type": "module",
   "scripts": {
-    "test": "vitest run --passWithNoTests"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "express": "5.3.0"
