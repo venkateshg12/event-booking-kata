@@ -21,6 +21,12 @@ beforeEach(() => {
   auth = createAuthService(fakes.deps);
 });
 
+// Registers and activates, so the user can log in.
+const registerActive = async () => {
+  await auth.register(input);
+  fakes.activate();
+};
+
 describe('register', () => {
   it('creates a USER and does not return the password', async () => {
     const user = await auth.register(input);
@@ -54,7 +60,7 @@ describe('register', () => {
 
 describe('login', () => {
   beforeEach(async () => {
-    await auth.register(input);
+    await registerActive();
   });
 
   it('creates a session and returns the user and both tokens', async () => {
@@ -100,7 +106,7 @@ describe('getUser', () => {
 
 describe('refresh', () => {
   beforeEach(async () => {
-    await auth.register(input);
+    await registerActive();
   });
 
   it('returns a new access token and a new refresh token', async () => {
@@ -164,7 +170,7 @@ describe('refresh', () => {
 
 describe('logout', () => {
   it('deletes only that session', async () => {
-    await auth.register(input);
+    await registerActive();
     await auth.login(credentials);
     await auth.login(credentials);
     const [first] = fakes.sessions.keys();

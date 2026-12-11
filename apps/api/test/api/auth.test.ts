@@ -5,7 +5,8 @@ import { createApp } from '../../src/app.js';
 import { prisma } from '../../src/config/db.js';
 import { createDeps } from '../../src/config/deps.js';
 
-const app = createApp();
+// A silent mailer, so tests don't print emails.
+const app = createApp({ ...createDeps(), mailer: { send: async () => {} } });
 
 const account = {
   name: 'Asha Rao',
@@ -17,9 +18,15 @@ const credentials = { email: account.email, password: account.password };
 
 const register = (body: object = account) => request(app).post('/api/auth/register').send(body);
 
+// Registers and activates, as if the user clicked the email link.
+const registerActive = async () => {
+  await register().expect(201);
+  await prisma.user.updateMany({ data: { verified: true } });
+};
+
 // An agent keeps cookies between requests, like a browser does.
 const loggedIn = async () => {
-  await register().expect(201);
+  await registerActive();
   const agent = request.agent(app);
   await agent.post('/api/auth/login').send(credentials).expect(200);
   return agent;
@@ -109,7 +116,7 @@ describe('POST /api/auth/register', () => {
 
 describe('POST /api/auth/login', () => {
   it('returns the user and sets both cookies as httpOnly and SameSite=Lax', async () => {
-    await register().expect(201);
+    await registerActive();
 
     const res = await request(app).post('/api/auth/login').send(credentials).expect(200);
 
@@ -181,7 +188,7 @@ describe('POST /api/auth/refresh', () => {
 
 describe('POST /api/auth/logout', () => {
   it('deletes the session, so the old cookie stops working', async () => {
-    await register().expect(201);
+    await registerActive();
     const login = await request(app).post('/api/auth/login').send(credentials).expect(200);
     const cookie = cookieFrom(login, 'accessToken');
 
