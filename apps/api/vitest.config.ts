@@ -12,6 +12,9 @@ export default defineConfig({
     env: {
       NODE_ENV: 'test',
       DATABASE_URL: testDatabaseUrl,
+      // Secrets for tests only; real ones come from .env.
+      JWT_SECRET: 'test-access-secret-only-for-tests',
+      JWT_REFRESH_SECRET: 'test-refresh-secret-only-for-tests',
     },
     // API tests share one database, so run test files one at a time.
     fileParallelism: false,
