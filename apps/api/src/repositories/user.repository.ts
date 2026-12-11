@@ -19,11 +19,13 @@ export type NewUser = {
 // What the auth service needs from storage. Tests use an in-memory version.
 export interface UserRepository {
   findByEmail(email: string): Promise<UserRecord | null>;
+  findById(id: string): Promise<UserRecord | null>;
   create(data: NewUser): Promise<UserRecord>;
 }
 
 export const prismaUserRepository = (prisma: PrismaClient): UserRepository => ({
   findByEmail: (email) => prisma.user.findUnique({ where: { email } }),
+  findById: (id) => prisma.user.findUnique({ where: { id } }),
   // `role` is never passed in, so every new account gets the default: USER.
   create: (data) => prisma.user.create({ data }),
 });

@@ -1,8 +1,12 @@
-import { registerSchema } from '@event-booking/shared';
+import { loginInSchema, registerSchema } from '@event-booking/shared';
 
-import { CREATED } from '../constants/http.js';
+import { appErrorCode } from '../constants/appErrorCode.js';
+import { CREATED, OK, UNAUTHORIZED } from '../constants/http.js';
 import type { AuthService } from '../services/auth.service.js';
 import { ok } from '../utils/api/apiEnvelope.js';
+import { clearAuthCookies, setAuthCookies } from '../utils/auth/cookies.js';
+import { readExpiredAccessToken } from '../utils/auth/jwt.js';
+import { appAssert } from '../utils/errors/appAssert.js';
 import { catchError } from '../utils/errors/catchError.js';
 
 export const createAuthController = (auth: AuthService) => ({
@@ -11,5 +15,42 @@ export const createAuthController = (auth: AuthService) => ({
     const data = registerSchema.parse(req.body);
     const user = await auth.register(data);
     res.status(CREATED).json(ok(user));
+  }),
+
+  login: catchError(async (req, res) => {
+    const data = loginInSchema.parse({ ...req.body, userAgent: req.get('user-agent') });
+    const { user, accessToken, refreshToken } = await auth.login(data);
+    setAuthCookies(res, accessToken, refreshToken);
+    res.status(OK).json(ok(user));
+  }),
+
+  refresh: catchError(async (req, res) => {
+    const token: unknown = req.cookies?.refreshToken;
+    appAssert(
+      typeof token === 'string',
+      UNAUTHORIZED,
+      'Please log in again',
+      appErrorCode.InvalidAccessToken,
+    );
+
+    const { accessToken, refreshToken } = await auth.refresh(token);
+    setAuthCookies(res, accessToken, refreshToken);
+    res.status(OK).json(ok(null));
+  }),
+
+  // Always succeeds, even if the login has already expired.
+  logout: catchError(async (req, res) => {
+    const token: unknown = req.cookies?.accessToken;
+    if (typeof token === 'string') {
+      const { payload } = readExpiredAccessToken(token);
+      if (payload) await auth.logout(payload.sessionId);
+    }
+    clearAuthCookies(res);
+    res.status(OK).json(ok(null));
+  }),
+
+  me: catchError(async (req, res) => {
+    // authenticate has already checked the token and set req.userId.
+    res.status(OK).json(ok(await auth.getUser(req.userId!)));
   }),
 });

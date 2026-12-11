@@ -13,3 +13,5 @@ const getEnv = (key: string, defaultValue?: string) => {
 export const NODE_ENV = getEnv('NODE_ENV', 'development');
 export const PORT = getEnv('PORT', '4000');
 export const DATABASE_URL = getEnv('DATABASE_URL');
+export const JWT_SECRET = getEnv('JWT_SECRET');
+export const JWT_REFRESH_SECRET = getEnv('JWT_REFRESH_SECRET');

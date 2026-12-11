@@ -3,11 +3,15 @@ import { z } from 'zod';
 
 import { BAD_REQUEST, INTERNAL_SERVER_ERROR } from '../constants/http.js';
 import { fail } from '../utils/api/apiEnvelope.js';
+import { clearAuthCookies, REFRESH_PATH } from '../utils/auth/cookies.js';
 import { AppError } from '../utils/errors/appError.js';
 
 // Express only treats this as an error handler if it has all four arguments.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
+  // A failed refresh means the login is over: remove the dead cookies.
+  if (req.originalUrl === REFRESH_PATH) clearAuthCookies(res);
+
   // Invalid input: one entry per field, so forms can show each message.
   if (error instanceof z.ZodError) {
     const errors = error.issues.map((issue) => ({
@@ -20,7 +24,7 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
 
   // A broken business rule, thrown by appAssert.
   if (error instanceof AppError) {
-    res.status(error.statusCode).json(fail({ message: error.message }));
+    res.status(error.statusCode).json(fail({ message: error.message, code: error.errorCode }));
     return;
   }
 
