@@ -1,0 +1,325 @@
+import request from 'supertest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { createApp } from '../../src/app.js';
+import { prisma } from '../../src/config/db.js';
+import { createDeps } from '../../src/config/deps.js';
+
+// A silent mailer, so tests don't print emails.
+const deps = { ...createDeps(), mailer: { send: async () => {} } };
+const app = createApp(deps);
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const inDays = (days: number) => new Date(Date.now() + days * DAY_MS).toISOString();
+
+type EventInput = {
+  code: string;
+  name: string;
+  venue: string;
+  category: 'concert' | 'conference' | 'sports' | 'theatre';
+  startsAt: string;
+  price: number;
+  seatsAvailable: number;
+};
+
+const newEvent = (changes: Partial<EventInput> = {}): EventInput => ({
+  code: 'ROCK-2027',
+  name: 'Rock Night',
+  venue: 'Palace Grounds',
+  category: 'concert',
+  startsAt: inDays(30),
+  price: 50000,
+  seatsAvailable: 100,
+  ...changes,
+});
+
+// Writes straight to the database, so tests can make events that already started.
+const insert = (changes: Partial<EventInput> & { deletedAt?: Date } = {}) =>
+  prisma.event.create({ data: { ...newEvent(), ...changes } });
+
+const loggedInAs = async (role: 'USER' | 'ADMIN') => {
+  const email = `${role.toLowerCase()}@example.com`;
+  const password = 'secret123';
+  await request(app)
+    .post('/api/auth/register')
+    .send({ name: role, email, password, confirmPassword: password })
+    .expect(201);
+  await prisma.user.update({ where: { email }, data: { role, verified: true } });
+
+  const agent = request.agent(app);
+  await agent.post('/api/auth/login').send({ email, password }).expect(200);
+  return agent;
+};
+
+let admin: ReturnType<typeof request.agent>;
+let user: ReturnType<typeof request.agent>;
+
+const codes = (res: request.Response) => res.body.data.map((event: { code: string }) => event.code);
+
+beforeEach(async () => {
+  await prisma.event.deleteMany();
+  await prisma.user.deleteMany();
+  admin = await loggedInAs('ADMIN');
+  user = await loggedInAs('USER');
+});
+
+afterAll(async () => {
+  await prisma.event.deleteMany();
+  await prisma.$disconnect();
+});
+
+describe.each([
+  ['post', '/api/events'],
+  ['put', '/api/events/some-id'],
+  ['delete', '/api/events/some-id'],
+  ['post', '/api/events/some-id/add-seats'],
+] as const)('%s %s is for admins only', (method, path) => {
+  it('returns 401 when not logged in', async () => {
+    await request(app)[method](path).expect(401);
+  });
+
+  it('returns 403 for a normal user', async () => {
+    const res = await user[method](path).expect(403);
+
+    expect(res.body.status).toBe('error');
+  });
+});
+
+describe.each(['/api/events', '/api/events/search'])('GET %s needs a login', (path) => {
+  it('returns 401 when not logged in', async () => {
+    await request(app).get(path).expect(401);
+  });
+
+  it('shows the same events to users and admins (E9)', async () => {
+    await insert();
+
+    expect(codes(await user.get(path).expect(200))).toEqual(['ROCK-2027']);
+    expect(codes(await admin.get(path).expect(200))).toEqual(['ROCK-2027']);
+  });
+});
+
+describe('POST /api/events', () => {
+  it('returns 201 with the new event, its code uppercased', async () => {
+    const input = newEvent({ code: ' rock-2027 ' });
+
+    const res = await admin.post('/api/events').send(input).expect(201);
+
+    expect(res.body.data).toMatchObject({
+      code: 'ROCK-2027',
+      name: 'Rock Night',
+      venue: 'Palace Grounds',
+      category: 'concert',
+      startsAt: input.startsAt,
+      price: 50000,
+      seatsAvailable: 100,
+    });
+    expect(res.body.data.id).toEqual(expect.any(String));
+    expect(await prisma.event.count()).toBe(1);
+  });
+
+  it('returns 400 with a field error for each invalid field', async () => {
+    const res = await admin.post('/api/events').send({ code: 'x', price: -1 }).expect(400);
+
+    const fields = res.body.errors.map((error: { field: string }) => error.field);
+    expect(fields).toEqual(
+      expect.arrayContaining([
+        'code',
+        'name',
+        'venue',
+        'category',
+        'startsAt',
+        'price',
+        'seatsAvailable',
+      ]),
+    );
+  });
+
+  it('returns 400 for a start time in the past (E5)', async () => {
+    await admin
+      .post('/api/events')
+      .send(newEvent({ startsAt: inDays(-1) }))
+      .expect(400);
+  });
+
+  it('returns 409 for a code that is already used, ignoring case (E2)', async () => {
+    await admin.post('/api/events').send(newEvent()).expect(201);
+
+    const res = await admin
+      .post('/api/events')
+      .send(newEvent({ code: 'rock-2027' }))
+      .expect(409);
+
+    expect(res.body.errors[0].message).toBe('Event code is already used');
+  });
+
+  it('returns 409 for the code of a deleted event (E2)', async () => {
+    await insert({ deletedAt: new Date() });
+
+    await admin.post('/api/events').send(newEvent()).expect(409);
+  });
+
+  it('returns 409, not 500, when the same code is created twice at the same moment', async () => {
+    // As with duplicate emails: the lookup says "free", so only the
+    // database's unique index can catch the second one.
+    const racingApp = createApp({
+      ...deps,
+      events: { ...deps.events, findByCode: async () => null },
+    });
+    await insert();
+    const racingAdmin = request.agent(racingApp);
+    await racingAdmin
+      .post('/api/auth/login')
+      .send({ email: 'admin@example.com', password: 'secret123' })
+      .expect(200);
+
+    const res = await racingAdmin.post('/api/events').send(newEvent()).expect(409);
+
+    expect(res.body.errors[0].message).toBe('Event code is already used');
+  });
+});
+
+describe('PUT /api/events/:id', () => {
+  it('changes the details but never the seats (E6)', async () => {
+    const { id } = await insert();
+
+    const res = await admin
+      .put(`/api/events/${id}`)
+      .send(newEvent({ name: 'Rock Morning', price: 0, seatsAvailable: 999 }))
+      .expect(200);
+
+    expect(res.body.data).toMatchObject({ name: 'Rock Morning', price: 0, seatsAvailable: 100 });
+  });
+
+  it("returns 409 for another event's code (E2)", async () => {
+    await insert({ code: 'JAZZ-1' });
+    const { id } = await insert();
+
+    await admin
+      .put(`/api/events/${id}`)
+      .send(newEvent({ code: 'JAZZ-1' }))
+      .expect(409);
+  });
+
+  it('returns 409 for an event that has started (E7)', async () => {
+    const { id } = await insert({ startsAt: inDays(-1) });
+
+    await admin.put(`/api/events/${id}`).send(newEvent()).expect(409);
+  });
+
+  it('returns 404 for an event that does not exist', async () => {
+    await admin.put('/api/events/missing-id').send(newEvent()).expect(404);
+  });
+});
+
+describe('DELETE /api/events/:id', () => {
+  it('hides the event from the list and search, but keeps the row (E8)', async () => {
+    const { id } = await insert();
+
+    await admin.delete(`/api/events/${id}`).expect(200);
+
+    expect(codes(await user.get('/api/events').expect(200))).toEqual([]);
+    expect(codes(await user.get('/api/events/search').expect(200))).toEqual([]);
+    const row = await prisma.event.findUniqueOrThrow({ where: { id } });
+    expect(row.deletedAt).not.toBeNull();
+  });
+
+  it('returns 404 the second time', async () => {
+    const { id } = await insert();
+    await admin.delete(`/api/events/${id}`).expect(200);
+
+    await admin.delete(`/api/events/${id}`).expect(404);
+  });
+});
+
+describe('POST /api/events/:id/add-seats', () => {
+  it('adds the seats (E6)', async () => {
+    const { id } = await insert();
+
+    const res = await admin.post(`/api/events/${id}/add-seats`).send({ seats: 25 }).expect(200);
+
+    expect(res.body.data.seatsAvailable).toBe(125);
+  });
+
+  it.each([0, -5, 1.5])('returns 400 for %s seats', async (seats) => {
+    const { id } = await insert();
+
+    await admin.post(`/api/events/${id}/add-seats`).send({ seats }).expect(400);
+  });
+});
+
+describe('GET /api/events', () => {
+  it('shows only upcoming events, earliest first (E9)', async () => {
+    await insert({ code: 'LATER', startsAt: inDays(20) });
+    await insert({ code: 'STARTED', startsAt: inDays(-1) });
+    await insert({ code: 'SOONER', startsAt: inDays(10) });
+
+    const res = await user.get('/api/events').expect(200);
+
+    expect(codes(res)).toEqual(['SOONER', 'LATER']);
+  });
+
+  it('returns 12 events per page (E9)', async () => {
+    for (let n = 1; n <= 13; n++) {
+      await insert({ code: `EVENT-${n}`, startsAt: inDays(n) });
+    }
+
+    const first = await user.get('/api/events').expect(200);
+    const second = await user.get('/api/events').query({ page: 2 }).expect(200);
+
+    expect(first.body.data).toHaveLength(12);
+    expect(first.body.meta).toEqual({ page: 1, pageSize: 12, total: 13, totalPages: 2 });
+    expect(codes(second)).toEqual(['EVENT-13']);
+  });
+
+  it('returns 400 for page 0', async () => {
+    await user.get('/api/events').query({ page: 0 }).expect(400);
+  });
+});
+
+describe('GET /api/events/search (E10)', () => {
+  const rockDay = inDays(10);
+  const jazzDay = inDays(20);
+
+  beforeEach(async () => {
+    await insert({ code: 'ROCK', startsAt: rockDay, price: 50000 });
+    await insert({
+      code: 'JAZZ',
+      name: 'Jazz Evening',
+      venue: 'Town Hall',
+      startsAt: jazzDay,
+      price: 80000,
+    });
+    await insert({
+      code: 'TECH',
+      name: 'Tech Summit',
+      venue: 'Convention Centre',
+      category: 'conference',
+      startsAt: inDays(30),
+      price: 0,
+    });
+    // Neither of these may ever show up.
+    await insert({ code: 'STARTED', name: 'Rock Reunion', startsAt: inDays(-1) });
+    await insert({ code: 'DELETED', name: 'Rock Tribute', deletedAt: new Date() });
+  });
+
+  it.each([
+    ['no filters', {}, ['ROCK', 'JAZZ', 'TECH']],
+    ['part of the name, ignoring case', { name: 'oCk nI' }, ['ROCK']],
+    ['part of the venue, ignoring case', { venue: 'hall' }, ['JAZZ']],
+    ['category', { category: 'concert' }, ['ROCK', 'JAZZ']],
+    ['price range, including both ends', { minPrice: 50000, maxPrice: 80000 }, ['ROCK', 'JAZZ']],
+    ['free events', { maxPrice: 0 }, ['TECH']],
+    ['date range, including both ends', { from: rockDay, to: jazzDay }, ['ROCK', 'JAZZ']],
+    ['two filters that both match', { category: 'concert', venue: 'hall' }, ['JAZZ']],
+    ['two filters where only one matches', { category: 'conference', name: 'rock' }, []],
+  ])('filters by %s', async (_case, query, expected) => {
+    const res = await user.get('/api/events/search').query(query).expect(200);
+
+    expect(codes(res)).toEqual(expected);
+    expect(res.body.meta.total).toBe(expected.length);
+  });
+
+  it('returns 400 for an unknown category', async () => {
+    await user.get('/api/events/search').query({ category: 'party' }).expect(400);
+  });
+});

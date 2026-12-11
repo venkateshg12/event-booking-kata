@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  addSeatsSchema,
+  createEventSchema,
+  searchEventsSchema,
+  updateEventSchema,
+} from './event.js';
+
+const validEvent = {
+  code: 'ROCK-2027',
+  name: 'Rock Night',
+  venue: 'Palace Grounds',
+  category: 'concert',
+  startsAt: '2027-03-01T18:30:00.000Z',
+  price: 50000, // paise
+  seatsAvailable: 100,
+};
+
+const accepts = (changes: object) =>
+  createEventSchema.safeParse({ ...validEvent, ...changes }).success;
+
+describe('createEventSchema', () => {
+  it('accepts a valid event and reads the start time as a date', () => {
+    const event = createEventSchema.parse(validEvent);
+
+    expect(event).toEqual({ ...validEvent, startsAt: new Date(validEvent.startsAt) });
+  });
+
+  describe('code (E1)', () => {
+    it('is trimmed and stored uppercase', () => {
+      const event = createEventSchema.parse({ ...validEvent, code: '  rock-2027 ' });
+
+      expect(event.code).toBe('ROCK-2027');
+    });
+
+    it.each(['ABC', 'A'.repeat(20)])('accepts %j', (code) => {
+      expect(accepts({ code })).toBe(true);
+    });
+
+    it.each(['AB', 'A'.repeat(21), 'ROCK 2027', 'ROCK_2027', '   '])('rejects %j', (code) => {
+      expect(accepts({ code })).toBe(false);
+    });
+  });
+
+  describe.each(['name', 'venue'])('%s (E3)', (field) => {
+    it('accepts 1 to 100 characters', () => {
+      expect(accepts({ [field]: 'a' })).toBe(true);
+      expect(accepts({ [field]: 'a'.repeat(100) })).toBe(true);
+    });
+
+    it('rejects empty, only spaces, or more than 100 characters', () => {
+      expect(accepts({ [field]: '' })).toBe(false);
+      expect(accepts({ [field]: '   ' })).toBe(false);
+      expect(accepts({ [field]: 'a'.repeat(101) })).toBe(false);
+    });
+  });
+
+  describe('category (E3)', () => {
+    it.each(['concert', 'conference', 'sports', 'theatre'])('accepts %s', (category) => {
+      expect(accepts({ category })).toBe(true);
+    });
+
+    it('rejects anything else', () => {
+      expect(accepts({ category: 'party' })).toBe(false);
+    });
+  });
+
+  describe('price (E4)', () => {
+    it('allows free events', () => {
+      expect(accepts({ price: 0 })).toBe(true);
+    });
+
+    it.each([-1, 99.5, '500', 3_000_000_000])('rejects %j', (price) => {
+      expect(accepts({ price })).toBe(false);
+    });
+  });
+
+  describe('seats (E5)', () => {
+    it('accepts 1 seat', () => {
+      expect(accepts({ seatsAvailable: 1 })).toBe(true);
+    });
+
+    it.each([0, -1, 1.5, 3_000_000_000])('rejects %j', (seatsAvailable) => {
+      expect(accepts({ seatsAvailable })).toBe(false);
+    });
+  });
+
+  it.each(['next friday', '', null])('rejects %j as a start time', (startsAt) => {
+    expect(accepts({ startsAt })).toBe(false);
+  });
+});
+
+describe('updateEventSchema', () => {
+  it('drops seats, because an update cannot change them (E6)', () => {
+    const update = updateEventSchema.parse({ ...validEvent, seatsAvailable: 999 });
+
+    expect(update).not.toHaveProperty('seatsAvailable');
+    expect(update.name).toBe(validEvent.name);
+  });
+});
+
+describe('addSeatsSchema (E6)', () => {
+  it('accepts a positive whole number', () => {
+    expect(addSeatsSchema.parse({ seats: 25 })).toEqual({ seats: 25 });
+  });
+
+  it.each([0, -5, 1.5, undefined])('rejects %j', (seats) => {
+    expect(addSeatsSchema.safeParse({ seats }).success).toBe(false);
+  });
+});
+
+describe('searchEventsSchema', () => {
+  it('needs no filters and starts at page 1', () => {
+    expect(searchEventsSchema.parse({})).toEqual({ page: 1 });
+  });
+
+  // Everything in a query string arrives as text.
+  it('turns query text into numbers and dates', () => {
+    const query = searchEventsSchema.parse({
+      name: 'rock',
+      venue: 'palace',
+      category: 'concert',
+      from: '2027-03-01T00:00:00.000Z',
+      to: '2027-03-31T00:00:00.000Z',
+      minPrice: '0',
+      maxPrice: '50000',
+      page: '2',
+    });
+
+    expect(query).toEqual({
+      name: 'rock',
+      venue: 'palace',
+      category: 'concert',
+      from: new Date('2027-03-01T00:00:00.000Z'),
+      to: new Date('2027-03-31T00:00:00.000Z'),
+      minPrice: 0,
+      maxPrice: 50000,
+      page: 2,
+    });
+  });
+
+  it.each([{ category: 'party' }, { page: '0' }, { minPrice: 'cheap' }, { from: 'tomorrow' }])(
+    'rejects %j',
+    (query) => {
+      expect(searchEventsSchema.safeParse(query).success).toBe(false);
+    },
+  );
+});
