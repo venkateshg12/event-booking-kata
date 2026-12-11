@@ -9,18 +9,18 @@ _Last updated: 2026-12-11_
 
 ## 1. Tech stack
 
-| Area | Choice | Why |
-|---|---|---|
-| Backend | Node.js + TypeScript + Express | The language I know best. I can explain every layer. |
-| Database | PostgreSQL in every environment (dev, test, production), run locally with Docker Compose | Tests run on the same database that is deployed. No SQLite. |
-| Data access | Prisma, pinned to **7.10.1** | Typed models and migrations. Pinned because npm's `latest` tag points to an 8.x release candidate, and v8 changes the client API. |
-| Frontend | React + Vite + Tailwind CSS | Required by the brief. Vite for a fast dev server and build. |
-| Server data | TanStack Query | Caching, refetching and loading/error states for events and bookings. |
-| Client data | Zustand (logged-in user's details only, never the token) | Small and readable outside React. |
-| Search filters | URL query parameters | Filters can be shared, bookmarked and kept on reload, with no extra store. |
-| Redux | **Not used** | TanStack Query, Zustand and the URL already cover all state. |
-| Tests | Vitest everywhere, plus Supertest for the API | One test runner across the repo. |
-| Background jobs | Redis + a job queue, **built last** | Used for one feature only (see section 6). |
+| Area            | Choice                                                                                   | Why                                                                                                                               |
+| --------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Backend         | Node.js + TypeScript + Express                                                           | The language I know best. I can explain every layer.                                                                              |
+| Database        | PostgreSQL in every environment (dev, test, production), run locally with Docker Compose | Tests run on the same database that is deployed. No SQLite.                                                                       |
+| Data access     | Prisma, pinned to **7.10.1**                                                             | Typed models and migrations. Pinned because npm's `latest` tag points to an 8.x release candidate, and v8 changes the client API. |
+| Frontend        | React + Vite + Tailwind CSS                                                              | Required by the brief. Vite for a fast dev server and build.                                                                      |
+| Server data     | TanStack Query                                                                           | Caching, refetching and loading/error states for events and bookings.                                                             |
+| Client data     | Zustand (logged-in user's details only, never the token)                                 | Small and readable outside React.                                                                                                 |
+| Search filters  | URL query parameters                                                                     | Filters can be shared, bookmarked and kept on reload, with no extra store.                                                        |
+| Redux           | **Not used**                                                                             | TanStack Query, Zustand and the URL already cover all state.                                                                      |
+| Tests           | Vitest everywhere, plus Supertest for the API                                            | One test runner across the repo.                                                                                                  |
+| Background jobs | Redis + a job queue, **built last**                                                      | Used for one feature only (see section 6).                                                                                        |
 
 ## 2. Repository layout
 
@@ -44,9 +44,9 @@ README.md
 
 Layers: **routes → controllers → services → repositories**.
 
-| Kind of rule | How it is tested |
-|---|---|
-| Logic rules: ticket count, no booking past events, total price, only the owner can cancel, no cancelling twice | **Unit tests** on services, using fake in-memory repositories |
+| Kind of rule                                                                                                                                                            | How it is tested                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Logic rules: ticket count, no booking past events, total price, only the owner can cancel, no cancelling twice                                                          | **Unit tests** on services, using fake in-memory repositories     |
 | Rules the database enforces: two people booking the last seats at once, the same booking cancelled twice at once, unique event code (including codes of deleted events) | **API tests** with Supertest against a **separate test database** |
 
 - Time is passed into services through an injectable **clock**, so tests about past and future events never depend on the real date.
@@ -70,21 +70,21 @@ Layers: **routes → controllers → services → repositories**.
 
 ## 5. Business rules not settled by the brief
 
-| # | Question | Decision |
-|---|---|---|
-| 1 | How does someone become an admin? | Register always creates a normal user and ignores any `role` field in the request. Admin accounts are created by a seed script that reads credentials from environment variables. |
-| 2 | Can `PUT /api/events/:id` change the seat count? | **No.** Seats available change in exactly three ways: booking reduces them, cancelling a booking returns that booking's tickets, and `POST /api/events/:id/add-seats` adds a positive whole number. |
-| 3 | Deleting an event that has bookings | **Soft delete.** The event is marked cancelled and hidden from lists and search. All of its confirmed bookings become **cancelled**. Users still see those bookings in My Bookings, shown as cancelled. They never just disappear. The deleted event's code stays reserved (see rule 13). |
-| 4 | Two people booking at the same time | One transaction: a conditional update ("decrease seats by n only where seats ≥ n") followed by inserting the booking. If the update changes no row, the booking is rejected and nothing changes. Tested by sending parallel requests for the last seats. |
-| 5 | What "upcoming" means | `GET /api/events` and search return only events that have not started yet, earliest first. The same for admins and users. |
-| 6 | Matching rules | Event codes are trimmed and stored in uppercase, so uniqueness ignores case. Name and venue match partial text, ignoring case. Category must be one of a fixed list. Date and price ranges include both ends. Multiple filters must all match. |
-| 7 | Time | Stored in UTC (`timestamptz`), sent as ISO 8601. The server's clock decides. An event has **started** when its start time ≤ now. Booking and cancelling are allowed only while start time > now. The frontend uses the same check only to disable buttons. |
-| 8 | Creating or updating an event with a date in the past | **Rejected.** Nobody could book such an event. |
-| 9 | Changing an event's code with PUT | **Allowed**, as long as no *other* event, including a deleted one, already uses that code. |
-| 10 | Can one user book the same event more than once? | **Yes.** Each booking is stored separately. |
-| 11 | Changing an event's price | Existing bookings keep the total price from the time they were made. Only new bookings use the new price. |
-| 12 | The same booking cancelled twice at the same moment | One transaction, like booking: a conditional update ("mark as cancelled only where status is still confirmed"), and the tickets are returned to the event only if that update changed a row. A second, simultaneous cancel changes nothing and is rejected, so seats come back exactly once. Tested with parallel requests against the real test database. |
-| 13 | Codes of deleted events | **Stay reserved.** Deleted events are kept for booking history, so a new or updated event cannot reuse their code. Otherwise two stored events could share one code. The database unique constraint covers every event row, deleted or not, and the service's own check includes deleted events too. |
+| #   | Question                                              | Decision                                                                                                                                                                                                                                                                                                                                                   |
+| --- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | How does someone become an admin?                     | Register always creates a normal user and ignores any `role` field in the request. Admin accounts are created by a seed script that reads credentials from environment variables.                                                                                                                                                                          |
+| 2   | Can `PUT /api/events/:id` change the seat count?      | **No.** Seats available change in exactly three ways: booking reduces them, cancelling a booking returns that booking's tickets, and `POST /api/events/:id/add-seats` adds a positive whole number.                                                                                                                                                        |
+| 3   | Deleting an event that has bookings                   | **Soft delete.** The event is marked cancelled and hidden from lists and search. All of its confirmed bookings become **cancelled**. Users still see those bookings in My Bookings, shown as cancelled. They never just disappear. The deleted event's code stays reserved (see rule 13).                                                                  |
+| 4   | Two people booking at the same time                   | One transaction: a conditional update ("decrease seats by n only where seats ≥ n") followed by inserting the booking. If the update changes no row, the booking is rejected and nothing changes. Tested by sending parallel requests for the last seats.                                                                                                   |
+| 5   | What "upcoming" means                                 | `GET /api/events` and search return only events that have not started yet, earliest first. The same for admins and users.                                                                                                                                                                                                                                  |
+| 6   | Matching rules                                        | Event codes are trimmed and stored in uppercase, so uniqueness ignores case. Name and venue match partial text, ignoring case. Category must be one of a fixed list. Date and price ranges include both ends. Multiple filters must all match.                                                                                                             |
+| 7   | Time                                                  | Stored in UTC (`timestamptz`), sent as ISO 8601. The server's clock decides. An event has **started** when its start time ≤ now. Booking and cancelling are allowed only while start time > now. The frontend uses the same check only to disable buttons.                                                                                                 |
+| 8   | Creating or updating an event with a date in the past | **Rejected.** Nobody could book such an event.                                                                                                                                                                                                                                                                                                             |
+| 9   | Changing an event's code with PUT                     | **Allowed**, as long as no _other_ event, including a deleted one, already uses that code.                                                                                                                                                                                                                                                                 |
+| 10  | Can one user book the same event more than once?      | **Yes.** Each booking is stored separately.                                                                                                                                                                                                                                                                                                                |
+| 11  | Changing an event's price                             | Existing bookings keep the total price from the time they were made. Only new bookings use the new price.                                                                                                                                                                                                                                                  |
+| 12  | The same booking cancelled twice at the same moment   | One transaction, like booking: a conditional update ("mark as cancelled only where status is still confirmed"), and the tickets are returned to the event only if that update changed a row. A second, simultaneous cancel changes nothing and is rejected, so seats come back exactly once. Tested with parallel requests against the real test database. |
+| 13  | Codes of deleted events                               | **Stay reserved.** Deleted events are kept for booking history, so a new or updated event cannot reuse their code. Otherwise two stored events could share one code. The database unique constraint covers every event row, deleted or not, and the service's own check includes deleted events too.                                                       |
 
 ## 6. Background job (built last)
 

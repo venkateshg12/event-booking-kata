@@ -1,0 +1,7 @@
+# AI chat history must stay exactly as exported - never reformat it.
+prompts/
+
+pnpm-lock.yaml
+dist/
+coverage/
+.turbo/
