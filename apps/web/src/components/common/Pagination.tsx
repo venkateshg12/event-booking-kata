@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { SAME_LIST } from '@/utils/navigation/sameList';
 
 type Props = {
   page: number;
@@ -20,7 +21,12 @@ export function Pagination({ page, totalPages, searchFor, onNavigate }: Props) {
       <div className="w-24">
         {page > 1 && (
           <Button variant="outline" asChild>
-            <Link to={{ search: searchFor(page - 1) }} preventScrollReset onClick={onNavigate}>
+            <Link
+              to={{ search: searchFor(page - 1) }}
+              state={SAME_LIST}
+              preventScrollReset
+              onClick={onNavigate}
+            >
               <ChevronLeft aria-hidden />
               Previous
             </Link>
@@ -33,7 +39,12 @@ export function Pagination({ page, totalPages, searchFor, onNavigate }: Props) {
       <div className="flex w-24 justify-end">
         {page < totalPages && (
           <Button variant="outline" asChild>
-            <Link to={{ search: searchFor(page + 1) }} preventScrollReset onClick={onNavigate}>
+            <Link
+              to={{ search: searchFor(page + 1) }}
+              state={SAME_LIST}
+              preventScrollReset
+              onClick={onNavigate}
+            >
               Next
               <ChevronRight aria-hidden />
             </Link>

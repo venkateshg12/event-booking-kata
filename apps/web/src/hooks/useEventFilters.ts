@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigationType, useSearchParams } from 'react-router';
+import { useLocation, useNavigation, useNavigationType, useSearchParams } from 'react-router';
 
 import { filtersToQuery, hasFilters, type EventFilters } from '@/utils/events/filtersToQuery';
 import { parseFilters } from '@/utils/events/parseFilters';
 import { REPLACED_BY } from '@/utils/events/quickFilters';
+import { isSameList, SAME_LIST } from '@/utils/navigation/sameList';
 
 type FilterKey = Exclude<keyof EventFilters, 'page'>;
 type Changes = Partial<Record<FilterKey, string | number | undefined>>;
@@ -22,25 +23,30 @@ function settleChips(params: URLSearchParams, changes: Changes) {
   }
 }
 
-// Typed text waits before it reaches the URL. When filters are undone or
-// removed in that time, the waiting text must go too, or it brings them back.
-// These counters move when that happens; the text boxes watch them.
+// Typed text waits before it reaches the URL. It is thrown away when the user
+// goes anywhere else in that time, or it would undo the move: any navigation
+// not marked SAME_LIST, and Back and Forward. The counters move when that
+// happens; the text boxes watch them.
 function useTypingResets() {
-  const [all, setAll] = useState(0); // Clear filters, Back and Forward
+  const [all, setAll] = useState(0);
   const [prices, setPrices] = useState(0); // the Free chip
 
-  const { key } = useLocation();
-  const navigation = useNavigationType();
-  const [seenKey, setSeenKey] = useState(key);
-  if (key !== seenKey) {
-    setSeenKey(key);
-    if (navigation === 'POP') setAll((count) => count + 1);
+  const here = useLocation();
+  const action = useNavigationType();
+  // Where we are going, while that page is still loading.
+  const next = useNavigation().location;
+
+  const [seen, setSeen] = useState({ here: here.key, next: next?.key });
+  if (seen.here !== here.key || seen.next !== next?.key) {
+    setSeen({ here: here.key, next: next?.key });
+    const arrived = seen.here !== here.key && (action === 'POP' || !isSameList(here.state));
+    const leaving = !!next && (next.pathname !== here.pathname || !isSameList(next.state));
+    if (arrived || leaving) setAll((count) => count + 1);
   }
 
   return {
     textKey: all,
     priceKey: all + prices,
-    dropAll: useCallback(() => setAll((count) => count + 1), []),
     dropPrices: useCallback(() => setPrices((count) => count + 1), []),
   };
 }
@@ -52,7 +58,7 @@ export function useEventFilters() {
   const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
   const query = useMemo(() => filtersToQuery(filters), [filters]);
 
-  const { textKey, priceKey, dropAll, dropPrices } = useTypingResets();
+  const { textKey, priceKey, dropPrices } = useTypingResets();
 
   // The newest URL. Two fields can finish typing in the same moment: each
   // change builds on the one before it, not on an old render's URL.
@@ -62,10 +68,10 @@ export function useEventFilters() {
   });
 
   const write = useCallback(
-    (next: URLSearchParams, { replace = false }: Options = {}) => {
+    (next: URLSearchParams, { replace = false, state }: Options & { state?: unknown } = {}) => {
       if (next.toString() === latest.current.toString()) return; // nothing changed
       latest.current = next;
-      setSearchParams(next, { replace, preventScrollReset: true });
+      setSearchParams(next, { replace, state, preventScrollReset: true });
     },
     [setSearchParams],
   );
@@ -82,7 +88,7 @@ export function useEventFilters() {
         else next.set(key, String(value));
       }
       next.delete('page');
-      write(next, options);
+      write(next, { ...options, state: SAME_LIST });
     },
     [write, dropPrices],
   );
@@ -92,15 +98,13 @@ export function useEventFilters() {
       const next = new URLSearchParams(latest.current);
       if (page <= 1) next.delete('page');
       else next.set('page', String(page));
-      write(next, options);
+      write(next, { ...options, state: SAME_LIST });
     },
     [write],
   );
 
-  const clear = useCallback(() => {
-    dropAll();
-    write(new URLSearchParams());
-  }, [write, dropAll]);
+  // Not SAME_LIST: clearing removes filters, so typed text goes with them.
+  const clear = useCallback(() => write(new URLSearchParams()), [write]);
 
   // The query string of another page, with the same filters: for Prev / Next links.
   const pageSearch = useCallback(
