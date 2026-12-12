@@ -1,5 +1,6 @@
 import type {
   CreateEventSchema,
+  PageMeta,
   PublicEvent,
   SearchEventsSchema,
   UpdateEventSchema,
@@ -83,7 +84,12 @@ export function createEventService({ events, clock }: EventDeps) {
 
       return {
         events: found.map(toPublicEvent),
-        meta: { page, pageSize: PAGE_SIZE, total, totalPages: Math.ceil(total / PAGE_SIZE) },
+        meta: {
+          page,
+          pageSize: PAGE_SIZE,
+          total,
+          totalPages: Math.ceil(total / PAGE_SIZE),
+        } satisfies PageMeta,
       };
     },
   };
