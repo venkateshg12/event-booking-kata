@@ -14,6 +14,8 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     // Dates show in the user's time zone; tests pin one so results don't depend on the machine.
-    env: { TZ: 'Asia/Kolkata' },
+    // The Google button is off unless a test turns it on: a developer's own
+    // apps/web/.env (which Vite loads) must not change test results.
+    env: { TZ: 'Asia/Kolkata', VITE_GOOGLE_CLIENT_ID: '' },
   },
 });
