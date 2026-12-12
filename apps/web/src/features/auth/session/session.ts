@@ -14,12 +14,17 @@ export function clearSession() {
 // Called once when the app starts. Public pages don't wait for it.
 export async function loadSession() {
   // From now on, a session that can't be refreshed logs the user out.
-  onSessionExpired(clearSession);
+  // A guest has nothing private to clear: wiping the cache would also drop
+  // the public lists the page is loading at this very moment.
+  onSessionExpired(() => {
+    if (useAuthStore.getState().user) clearSession();
+    else useAuthStore.getState().clearUser();
+  });
 
   try {
     // An old access token is refreshed by the http interceptor first.
     useAuthStore.getState().setUser(await getMe());
   } catch {
-    clearSession(); // no session, or no reply: treat the visitor as a guest
+    useAuthStore.getState().clearUser(); // no session, or no reply: a guest
   }
 }
