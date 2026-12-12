@@ -14,19 +14,19 @@ _Last updated: 2026-12-12. Deadline: Sunday 2026-12-13._
 
 ## Build order
 
-| #   | Step                                          | Status                        |
-| --- | --------------------------------------------- | ----------------------------- |
-| 0   | Monorepo, Docker Postgres, lint, CI, health   | ✅ Done                       |
-| 1   | Register                                      | ✅ Done                       |
-| 2   | Login with sessions, `/me`, refresh, logout   | ✅ Done                       |
-| 3   | Events (rules E1–E12)                         | ✅ Done                       |
-| 4   | Bookings (rules B1–B9)                        | ✅ Done                       |
-| 5   | Frontend (React, Vite, Tailwind, shadcn/ui)   | 🔄 W0–W7, B1–B2 done, P1 next |
-| 6   | Forgot / reset password                       | ✅ Done (API and pages)       |
-| 7   | Google sign-in                                | ✅ Done (API and button)      |
-| 8   | Background job (email users on event delete)  | ⬜ After core                 |
-| 9   | Rate limiter (Redis + fallback + breaker)     | ⬜ After core                 |
-| 10  | Deploy (Vercel, Render, Neon), README, report | ⬜ Last                       |
+| #   | Step                                          | Status                   |
+| --- | --------------------------------------------- | ------------------------ |
+| 0   | Monorepo, Docker Postgres, lint, CI, health   | ✅ Done                  |
+| 1   | Register                                      | ✅ Done                  |
+| 2   | Login with sessions, `/me`, refresh, logout   | ✅ Done                  |
+| 3   | Events (rules E1–E12)                         | ✅ Done                  |
+| 4   | Bookings (rules B1–B9)                        | ✅ Done                  |
+| 5   | Frontend (React, Vite, Tailwind, shadcn/ui)   | 🔄 W0–W7, B1–B2, P1 done |
+| 6   | Forgot / reset password                       | ✅ Done (API and pages)  |
+| 7   | Google sign-in                                | ✅ Done (API and button) |
+| 8   | Background job (email users on event delete)  | ⬜ After core            |
+| 9   | Rate limiter (Redis + fallback + breaker)     | ⬜ After core            |
+| 10  | Deploy (Vercel, Render, Neon), README, report | ⬜ Last                  |
 
 Steps 6 and 7 were moved ahead of events, together with email activation, so the auth files were finished before event code was added.
 
@@ -50,6 +50,7 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 - W5: the event page `/events/:id` (public): name, full date, venue, price, seats, a back link that returns to the list with its filters, a booking panel (a bar at the bottom on phones), skeletons, "Event not found" for a deleted or wrong link, a started or sold-out event with no Book button; it draws at once from the list's copy and then loads the real one. The booking dialog (stepper 1 to the smaller of 7 and the seats left, with the reason at the limit; price summary; "Book for free"; cannot be closed while sending) opens from a card or the event page, and `?book=1` opens it once for a logged-in user and is then removed from the URL; it reloads the event when it opens. Booking success shows "Booking confirmed" and reloads the event, the lists and My bookings; a 409 shows "Could not book" and reloads the event. Query keys moved to `lib/queryKeys/`, so events and bookings never import each other.
 - W6: My bookings `/bookings` (logged in): tabs All / Upcoming / Past / Cancelled that live in the URL (`?tab=past`; All is left out, an unknown tab is All, each switch is one history entry), newest booking first, one card per booking (date tile, event link, full date, venue, "2 tickets · ₹1,000 · booked 11 Dec"). Badges: Confirmed, "Cancelled on 12 Dec", Ended (a confirmed booking of an event that started). Cancel shows only on confirmed bookings of events that have not started; it opens a warning popup ("Cancel this booking?", "Yes, cancel it"), closing it does nothing. After a cancel the card turns Cancelled at once (the server's booking is written into the cached tabs), a toast says "Booking cancelled", and the bookings, the event lists and that event's page reload; a 409 or 404 shows "Could not cancel" and reloads the bookings. Empty text per tab (with "Browse events" on All), skeleton, error with Try again. The booking tile has no category colour, because bookings may not import the events feature.
 - W7: Manage events `/admin/events` (admins only, loaded lazily): a table with code (mono), name, category, start, price and seats (amber at 10 or fewer, red at 0), compact cards on phones, and a ⋯ menu with Edit, Add seats and Delete. The filters, the 300 ms typing wait and the page live in the URL exactly like the events page (the filter code now sits in shared folders: `hooks/useEventFilters`, `components/filters`, `utils/events`). The four states: skeleton, "No events yet" (no button, New event is in the header), "No events match your filters", error with Try again. New and Edit event dialog: code shown in capitals as typed, price typed in rupees and sent as paise, start time in local time and sent as ISO and must be in the future, Seats only when creating, every problem shown at once under its field; a used code (409) shows under Code, a started or deleted event (409, 404) shows the "Could not save" popup and reloads the table. Add seats shows "Now 48, after: 73". Delete asks with a warning popup first ("Could not delete" if it is refused). Toasts: "Event saved", "Seats added", "Event deleted"; every change reloads the lists, that event's page, bookings and the admin tables as plan 03 §4 says.
+- P1: Playwright (`apps/web/e2e/`, Chromium, one worker) against the real API and the built web app (`vite preview`) on the test database only. `playwright.config.ts` starts both servers; each spec file re-seeds first (`apps/api/test/e2e/`: `e2e:seed`, `e2e:server`; emails are written to files, so the activation link is read from a file). The seed guard accepts only `localhost:5441/event_booking_test` and refuses everything else without printing the URL. 24 tests: browse and search, Book as a guest then login and back to the event with the dialog open, register / activate / login, book and cancel with the seat counts checked, admin create / edit / add seats / delete, and axe (WCAG 2.0/2.1 A and AA) on the main pages at 1280 and 375 px. The browser found four real bugs, fixed as separate commits: guests' first visit to `/events` hung on "Loading events" (the failed refresh cleared the whole cache); amber and grey badge text and the inactive tabs failed colour contrast; the account button's label did not contain its visible letters; the My bookings tabs pointed `aria-controls` at panels that do not exist. The `last-seats` spec of plan 05 is not built. CI has a new `e2e` job.
 
 **Shared package**
 
@@ -86,7 +87,7 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 
 **Database (Prisma 7.10.1):** `User`, `Session`, `VerificationLink`, `Event`, `Booking`.
 
-**Tests:** 211 API (unit + Supertest), 67 shared and 338 web (Vitest + Testing Library + MSW), all passing.
+**Tests:** 237 API (unit + Supertest, 26 of them for the end-to-end seed), 67 shared and 340 web (Vitest + Testing Library + MSW), all passing; plus 24 Playwright tests (`pnpm --filter @event-booking/web e2e`, run in CI by the `e2e` job).
 
 ## Next: frontend (step 5)
 
@@ -95,36 +96,36 @@ Each group is one red commit, then one green commit. **B** groups change the bac
 
 ### Core
 
-| Group | What                                                                                      | Status      |
-| ----- | ----------------------------------------------------------------------------------------- | ----------- |
-| D0    | Doc fixes F1–F9 from the plan; calendar rule UI1                                          | ✅ Done     |
-| W0    | Scaffold `apps/web`: Vite, Tailwind 4, shadcn, Vitest + MSW, proxy, lint rules            | ✅ Done     |
-| W1    | Envelope types moved to shared; HTTP client with refresh queue; session start; formatting | ✅ Done     |
-| W2    | App shell, router, guards, 404 and error pages                                            | ✅ Done     |
-| W3    | Auth pages: register, login, activate, forgot/reset, Google button                        | ✅ Done     |
-| B1    | Public event list and search (E12, added in B2)                                           | ✅ Done     |
-| B2    | `GET /api/events/:id` (E12)                                                               | ✅ Done     |
-| W4    | Events list: search, filters and pages in the URL, seat states                            | ✅ Done     |
-| W5    | Event page and booking dialog, back to the event after login                              | ✅ Done     |
-| W6    | My bookings: tabs, cancel                                                                 | ✅ Done     |
-| W7    | Admin events (lazy): table, create, edit, add seats, delete                               | ✅ Done     |
-| P1    | Playwright: core user flows + accessibility (seed runs on the test DB only)               | ⏭️ **Next** |
+| Group | What                                                                                      | Status  |
+| ----- | ----------------------------------------------------------------------------------------- | ------- |
+| D0    | Doc fixes F1–F9 from the plan; calendar rule UI1                                          | ✅ Done |
+| W0    | Scaffold `apps/web`: Vite, Tailwind 4, shadcn, Vitest + MSW, proxy, lint rules            | ✅ Done |
+| W1    | Envelope types moved to shared; HTTP client with refresh queue; session start; formatting | ✅ Done |
+| W2    | App shell, router, guards, 404 and error pages                                            | ✅ Done |
+| W3    | Auth pages: register, login, activate, forgot/reset, Google button                        | ✅ Done |
+| B1    | Public event list and search (E12, added in B2)                                           | ✅ Done |
+| B2    | `GET /api/events/:id` (E12)                                                               | ✅ Done |
+| W4    | Events list: search, filters and pages in the URL, seat states                            | ✅ Done |
+| W5    | Event page and booking dialog, back to the event after login                              | ✅ Done |
+| W6    | My bookings: tabs, cancel                                                                 | ✅ Done |
+| W7    | Admin events (lazy): table, create, edit, add seats, delete                               | ✅ Done |
+| P1    | Playwright: core user flows + accessibility (seed runs on the test DB only)               | ✅ Done |
 
 ### Extras (in this order)
 
-| Group    | Feature                                       | Status |
-| -------- | --------------------------------------------- | ------ |
-| W8       | X2 quick filters: Free, Today, This weekend   | ⬜     |
-| W9       | X3 share link, add to calendar                | ⬜     |
-| W10      | X4 dark mode                                  | ⬜     |
-| B3 + W11 | X1 sorting (E14)                              | ⬜     |
-| B4 + W12 | X6 admin stats (E15)                          | ⬜     |
-| B5 + W13 | X5 profile: change name, change password (U1) | ⬜     |
-| B6 + W14 | X7 "Selling fast" badge (E16)                 | ⬜     |
-| B7 + W15 | X8 event description (E17)                    | ⬜     |
-| B8 + W16 | X9 admins see past events (E18)               | ⬜     |
-| B9 + W17 | X10 My bookings in pages (B10)                | ⬜     |
-| P2       | Playwright: extra user flows                  | ⬜     |
+| Group    | Feature                                       | Status      |
+| -------- | --------------------------------------------- | ----------- |
+| W8       | X2 quick filters: Free, Today, This weekend   | ⏭️ **Next** |
+| W9       | X3 share link, add to calendar                | ⬜          |
+| W10      | X4 dark mode                                  | ⬜          |
+| B3 + W11 | X1 sorting (E14)                              | ⬜          |
+| B4 + W12 | X6 admin stats (E15)                          | ⬜          |
+| B5 + W13 | X5 profile: change name, change password (U1) | ⬜          |
+| B6 + W14 | X7 "Selling fast" badge (E16)                 | ⬜          |
+| B7 + W15 | X8 event description (E17)                    | ⬜          |
+| B8 + W16 | X9 admins see past events (E18)               | ⬜          |
+| B9 + W17 | X10 My bookings in pages (B10)                | ⬜          |
+| P2       | Playwright: extra user flows                  | ⬜          |
 
 E12 reviewed (goes in with B2). Waiting on review: E14–E18, U1, B10 (E13 no longer used).
 
