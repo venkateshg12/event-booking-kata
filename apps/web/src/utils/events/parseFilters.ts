@@ -2,6 +2,7 @@ import { EVENT_CATEGORIES } from '@event-booking/shared';
 import { z } from 'zod';
 
 import type { EventFilters } from './filtersToQuery';
+import { REPLACED_BY, WHEN_OPTIONS } from './quickFilters';
 
 // The most the API accepts is 2,147,483,647 paise.
 const MAX_RUPEES = 21_474_836;
@@ -25,6 +26,12 @@ const schema = z.object({
   to: day,
   minPrice: rupees,
   maxPrice: rupees,
+  free: z
+    .literal('1')
+    .transform(() => true as const)
+    .optional()
+    .catch(undefined),
+  when: z.enum(WHEN_OPTIONS).optional().catch(undefined),
   page: z.coerce.number().int().min(1).max(100_000).catch(1),
 });
 
@@ -41,8 +48,15 @@ export function parseFilters(params: URLSearchParams): EventFilters {
     to: value('to'),
     minPrice: value('minPrice'),
     maxPrice: value('maxPrice'),
+    free: value('free'),
+    when: value('when'),
     page: value('page'),
   });
+
+  // In a hand-made link with both, the chip wins over the typed values.
+  for (const chip of ['free', 'when'] as const) {
+    if (parsed[chip]) for (const key of REPLACED_BY[chip]) delete parsed[key];
+  }
 
   // Drop undefined keys: `{ name: undefined }` is not "no name".
   return Object.fromEntries(

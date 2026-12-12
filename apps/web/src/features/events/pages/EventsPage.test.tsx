@@ -322,7 +322,8 @@ describe('EventsPage: quick filters', () => {
 
     const key = label === 'Min price' ? 'minPrice' : 'maxPrice';
     await waitFor(() => expect(url()).toBe(`/events?when=today&${key}=500`));
-    expectPressed('Free', false);
+    // The page redraws just after the URL changes.
+    await waitFor(() => expectPressed('Free', false));
     expectPressed('Today', true);
   });
 
@@ -335,7 +336,7 @@ describe('EventsPage: quick filters', () => {
       fireEvent.change(screen.getByLabelText(label), { target: { value: '2027-04-01' } });
 
       await waitFor(() => expect(url()).toBe(`/events?free=1&${label.toLowerCase()}=2027-04-01`));
-      expectPressed('This weekend', false);
+      await waitFor(() => expectPressed('This weekend', false));
       expectPressed('Free', true);
     },
   );

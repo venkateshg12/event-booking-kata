@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 
 import type { EventFiltersApi } from '@/hooks/useEventFilters';
 import { CategoryChips } from './CategoryChips';
+import { QuickFilters } from './QuickFilters';
 import { DebouncedInput } from '@/components/common/DebouncedInput';
 
 const Field = ({ label, children }: { label: string; children: (id: string) => ReactNode }) => {
@@ -22,7 +23,7 @@ const Field = ({ label, children }: { label: string; children: (id: string) => R
   );
 };
 
-// Name, venue, category, dates and prices (DESIGN §5.6). Everything is read
+// Name, venue, category, quick filters, dates and prices (DESIGN §5.6). Everything is read
 // from and written to the URL through `api`. Typed text waits 300 ms; chips
 // and dates apply at once. On phones the dates and prices fold away.
 export function EventFilters({ api }: { api: EventFiltersApi }) {
@@ -70,6 +71,8 @@ export function EventFilters({ api }: { api: EventFiltersApi }) {
       </div>
 
       <CategoryChips value={filters.category} onChange={(category) => setFilters({ category })} />
+
+      <QuickFilters free={filters.free} when={filters.when} onChange={setFilters} />
 
       <Button
         variant="outline"

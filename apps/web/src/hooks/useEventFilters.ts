@@ -3,10 +3,24 @@ import { useSearchParams } from 'react-router';
 
 import { filtersToQuery, hasFilters, type EventFilters } from '@/utils/events/filtersToQuery';
 import { parseFilters } from '@/utils/events/parseFilters';
+import { REPLACED_BY } from '@/utils/events/quickFilters';
 
 type FilterKey = Exclude<keyof EventFilters, 'page'>;
 type Changes = Partial<Record<FilterKey, string | number | undefined>>;
 type Options = { replace?: boolean };
+
+// A chip and the typed values it replaces never stay together: pressing the
+// chip (on or off) removes them, and typing one of them turns the chip off.
+// Either way the values a hand-made link hid behind the chip go too.
+function settleChips(params: URLSearchParams, changes: Changes) {
+  const active = parseFilters(params);
+  for (const chip of ['free', 'when'] as const) {
+    const replaced = REPLACED_BY[chip];
+    const typedOver = !!active[chip] && replaced.some((key) => !!changes[key]);
+    if (chip in changes || typedOver) for (const key of replaced) params.delete(key);
+    if (typedOver) params.delete(chip);
+  }
+}
 
 // The only code that reads or writes the events filters. They live in the
 // URL, so a reload or a shared link shows the same results (03 §8).
@@ -35,6 +49,7 @@ export function useEventFilters() {
   const setFilters = useCallback(
     (changes: Changes, options?: Options) => {
       const next = new URLSearchParams(latest.current);
+      settleChips(next, changes);
       for (const [key, value] of Object.entries(changes)) {
         const empty = value === undefined || value === '';
         if (empty) next.delete(key);

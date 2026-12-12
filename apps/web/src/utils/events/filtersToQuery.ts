@@ -1,5 +1,7 @@
 import type { EventCategory } from '@event-booking/shared';
 
+import { whenRange, type When } from './quickFilters';
+
 // What the URL holds: readable values people can share (03 §8).
 export type EventFilters = {
   name?: string;
@@ -9,6 +11,8 @@ export type EventFilters = {
   to?: string; // a local day
   minPrice?: number; // rupees
   maxPrice?: number; // rupees
+  free?: true;
+  when?: When; // worked out into dates when the request is made
   page: number;
 };
 
@@ -34,6 +38,11 @@ const localDay = (day: string, end: boolean) => {
 
 const toPaise = (rupees: number) => Math.round(rupees * 100);
 
+const whenQuery = (when: When) => {
+  const { from, to } = whenRange(when, new Date());
+  return { from: from.toISOString(), to: to.toISOString() };
+};
+
 // Keys are added in one fixed order, so the same filters always make the
 // same query key (and so the same cache entry).
 export function filtersToQuery(filters: EventFilters): EventQuery {
@@ -46,8 +55,10 @@ export function filtersToQuery(filters: EventFilters): EventQuery {
     ...(filters.category && { category: filters.category }),
     ...(filters.from && { from: localDay(filters.from, false).toISOString() }),
     ...(filters.to && { to: localDay(filters.to, true).toISOString() }),
+    ...(filters.when && whenQuery(filters.when)),
     ...(filters.minPrice !== undefined && { minPrice: toPaise(filters.minPrice) }),
     ...(filters.maxPrice !== undefined && { maxPrice: toPaise(filters.maxPrice) }),
+    ...(filters.free && { maxPrice: 0 }),
     page: filters.page,
   };
 }
