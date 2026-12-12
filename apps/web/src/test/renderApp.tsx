@@ -1,5 +1,6 @@
 import type { PublicUser } from '@event-booking/shared';
 import { render } from '@testing-library/react';
+import { StrictMode } from 'react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, type RouteObject } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
@@ -30,10 +31,14 @@ export function renderApp({
   const router = createMemoryRouter(routeTree, { initialEntries: [route] });
   const user = userEvent.setup();
 
+  // StrictMode, like main.tsx: effects run twice in development, and the
+  // pages must cope (e.g. a one-time link is still used only once).
   render(
-    <AppProviders>
-      <RouterProvider router={router} />
-    </AppProviders>,
+    <StrictMode>
+      <AppProviders>
+        <RouterProvider router={router} />
+      </AppProviders>
+    </StrictMode>,
   );
 
   const url = () => router.state.location.pathname + router.state.location.search;

@@ -92,6 +92,13 @@ describe('top bar', () => {
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main');
   });
 
+  it('leaves focus alone when the app first opens', async () => {
+    renderApp({ route: '/events' });
+
+    const title = await screen.findByRole('heading', { level: 1, name: 'Upcoming events' });
+    expect(title).not.toHaveFocus();
+  });
+
   it('moves focus to the new page heading after following a link', async () => {
     const { user: person } = renderApp({ route: '/events', signedIn: user });
     await screen.findByRole('heading', { name: 'Upcoming events' });

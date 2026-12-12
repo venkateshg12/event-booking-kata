@@ -1,0 +1,46 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { delay } from 'msw';
+import { describe, expect, it } from 'vitest';
+
+import { useAuthStore } from '@/features/auth';
+import { failReply, okReply } from '@/test/envelope';
+import { makeUser } from '@/test/factories/user';
+import { renderApp } from '@/test/renderApp';
+import { recordPosts } from '@/test/requests';
+
+const asha = makeUser();
+
+describe('VerifyEmailPage', () => {
+  it('says it is activating while it waits', async () => {
+    recordPosts('/api/auth/verify/link-token', async () => {
+      await delay(100);
+      return okReply(asha);
+    });
+    renderApp({ route: '/auth/verify/link-token' });
+
+    expect(await screen.findByText('Activating your account…')).toBeVisible();
+  });
+
+  it('uses the one-time link once, logs the user in and goes to events', async () => {
+    const sent = recordPosts('/api/auth/verify/link-token', () => okReply(asha));
+    const { url } = renderApp({ route: '/auth/verify/link-token' });
+
+    await waitFor(() => expect(url()).toBe('/events'));
+    expect(useAuthStore.getState().user).toEqual(asha);
+    expect(await screen.findByText('Account activated')).toBeVisible();
+    expect(sent).toHaveLength(1); // even though StrictMode runs effects twice
+  });
+
+  it('explains an expired or used link, with a way back to login', async () => {
+    recordPosts('/api/auth/verify/old-token', () =>
+      failReply(400, { message: 'This link is invalid or has expired' }),
+    );
+    const { user, url } = renderApp({ route: '/auth/verify/old-token' });
+
+    const popup = within(await screen.findByRole('dialog', { name: 'Link expired' }));
+    expect(popup.getByText(/This link is invalid or has expired/)).toBeVisible();
+
+    await user.click(popup.getByRole('button', { name: 'Back to login' }));
+    await waitFor(() => expect(url()).toBe('/login'));
+  });
+});
