@@ -7,6 +7,11 @@ coverage/
 .turbo/
 *.tsbuildinfo
 
+# Playwright (end-to-end tests): reports, traces and the emails the e2e API writes
+playwright-report/
+test-results/
+.e2e-mail/
+
 # Environment files (keep the example)
 .env
 .env.*

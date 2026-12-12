@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { HttpResponse, http as rest } from 'msw';
+import { HttpResponse, delay, http as rest } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { http } from '@/lib/http';
@@ -85,6 +85,30 @@ describe('loadSession', () => {
     await loadSession();
 
     expect(useAuthStore.getState()).toMatchObject({ user: null, status: 'ready' });
+  });
+
+  it('keeps the public list a guest is loading while the session check fails', async () => {
+    // Found by the Playwright run: the first guest visit hung on "Loading events"
+    // because the failed refresh wiped the cache, and the list being fetched with it.
+    server.use(
+      rest.get('/api/events', async () => {
+        await delay(50);
+        return okReply(['an event']);
+      }),
+    );
+    meReturns(() => failReply(401, { message: 'Not logged in' }));
+    refreshReturns(401);
+    const key = ['events', 'list', { page: 1 }];
+    const listLoading = queryClient.fetchQuery({
+      queryKey: key,
+      queryFn: async () => (await http.get('/events')).data,
+    });
+
+    await loadSession();
+    await listLoading.catch(() => {});
+
+    expect(useAuthStore.getState()).toMatchObject({ user: null, status: 'ready' });
+    expect(queryClient.getQueryData(key)).toBeDefined();
   });
 
   it('logs the user out later if their session ends while they use the app', async () => {

@@ -1,0 +1,31 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { expect } from '@playwright/test';
+
+import { MAIL_DIR } from './env';
+
+type Mail = { to: string; subject: string; text: string };
+
+const emailsTo = (address: string): Mail[] => {
+  try {
+    return readdirSync(MAIL_DIR)
+      .sort()
+      .map((file) => JSON.parse(readFileSync(join(MAIL_DIR, file), 'utf8')) as Mail)
+      .filter((mail) => mail.to === address);
+  } catch {
+    return []; // the folder does not exist until the first email
+  }
+};
+
+// The link in the newest email to `address` (activation or reset). Waits for
+// it to arrive: the API sends it a moment after the page shows its message.
+export async function linkFromEmail(address: string) {
+  await expect
+    .poll(() => emailsTo(address).length, { message: `an email to ${address}` })
+    .toBeGreaterThan(0);
+  const mail = emailsTo(address).at(-1)!;
+  const link = /https?:\/\/\S+/.exec(mail.text)?.[0];
+  if (!link) throw new Error(`No link in the email to ${address}`);
+  return link;
+}
