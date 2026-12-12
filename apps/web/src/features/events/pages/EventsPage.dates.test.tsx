@@ -103,14 +103,29 @@ describe('EventsPage: typing a date', () => {
 });
 
 // Retyping a month as 12 applies January, then December. One stay in a date box
-// is one history entry, so one Back press undoes it.
+// of typing is one history entry, so one Back press undoes it. Each date picked
+// from the calendar is a step of its own.
 describe('EventsPage: editing a date and the history', () => {
   const APRIL = '/events?from=2027-04-01';
 
-  // Sets the box and waits for the URL to follow.
+  // A typed change arrives while its key is held down. A date picked from the
+  // calendar arrives with no key at all (checked in Chromium).
+  const key = (value: string, change: () => void) => {
+    fireEvent.keyDown(box('From'), { key: value });
+    change();
+    fireEvent.keyUp(box('From'), { key: value });
+  };
+  const type = (date: string, pressed = '1') => key(pressed, () => put('From', date));
+  const applied = (url: () => string, date: string) =>
+    waitFor(() => expect(url()).toBe(`/events?from=${date}`));
+  // Changes the box one way or the other, and waits for the URL to follow.
   const enter = async (url: () => string, date: string) => {
+    type(date);
+    await applied(url, date);
+  };
+  const pick = async (url: () => string, date: string) => {
     put('From', date);
-    await waitFor(() => expect(url()).toBe(`/events?from=${date}`));
+    await applied(url, date);
   };
   const back = async (router: ReturnType<typeof renderApp>['router'], url: () => string) => {
     await router.navigate(-1);
@@ -153,12 +168,47 @@ describe('EventsPage: editing a date and the history', () => {
     const { user, url, router } = await openEvents();
     await user.click(screen.getByRole('button', { name: 'Concert' }));
 
-    put('From', HALF_TYPED);
-    put('From', ''); // nothing was applied, so there is nothing to replace
-    put('From', '2027-04-01');
+    type(HALF_TYPED);
+    type('', 'Backspace'); // nothing was applied, so there is nothing to replace
+    type('2027-04-01');
     await waitFor(() => expect(url()).toBe('/events?category=concert&from=2027-04-01'));
 
     await router.navigate(-1);
     await waitFor(() => expect(url()).toBe('/events?category=concert'));
+  });
+
+  it.each([
+    ['two dates picked in one visit', pick, pick],
+    ['a date picked after a typed one', enter, pick],
+    ['a date typed after a picked one', pick, enter],
+  ])('%s are two steps', async (_case, first, second) => {
+    const { url, router } = await openEvents(APRIL);
+
+    await first(url, '2027-05-01');
+    await second(url, '2027-06-01');
+
+    await router.navigate(-1);
+    await applied(url, '2027-05-01');
+  });
+
+  // Keys that change nothing, or open the calendar, must not make the next pick
+  // look typed. The calendar takes focus, so a key that opens it is never
+  // released in the box.
+  it.each([
+    ['a digit that changed nothing', () => key('0', () => {})],
+    ['Enter on the calendar button', () => fireEvent.keyDown(box('From'), { key: 'Enter' })],
+    [
+      'Alt+Down, which opens the calendar',
+      () => fireEvent.keyDown(box('From'), { key: 'ArrowDown', altKey: true }),
+    ],
+  ])('a pick after %s is still its own step', async (_case, press) => {
+    const { url, router } = await openEvents(APRIL);
+
+    await enter(url, '2027-05-01');
+    press();
+    await pick(url, '2027-06-01');
+
+    await router.navigate(-1);
+    await applied(url, '2027-05-01');
   });
 });
