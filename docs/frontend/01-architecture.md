@@ -129,11 +129,11 @@ apps/web/
     │   │   └── index.ts        the feature's public exports
     │   ├── events/
     │   │   ├── api/            events.api.ts, events.queries.ts (key + fetch function)
-    │   │   ├── hooks/          useEvents, useEvent, useEventFilters
-    │   │   ├── components/     EventCard, EventGrid, EventFilters, CategoryChips, DateTile,
+    │   │   ├── hooks/          useEvents, useEvent
+    │   │   ├── components/     EventCard, EventGrid, DateTile,
     │   │   │                   SeatsBadge, EventMeta, BookingPanel, ShareButton (X3), AddToCalendar (X3)
     │   │   ├── pages/          EventsPage, EventDetailPage
-    │   │   ├── utils/          seatState.ts, filtersToQuery.ts, quickFilters.ts (X2), ics.ts (X3)
+    │   │   ├── utils/          seatState.ts, quickFilters.ts (X2), ics.ts (X3)
     │   │   └── index.ts
     │   ├── bookings/
     │   │   ├── api/            bookings.api.ts, bookings.queries.ts (from W6)
@@ -157,14 +157,16 @@ apps/web/
     │
     ├── components/             used by two or more features, no feature knowledge
     │   ├── ui/                 shadcn/ui components (generated; edited only to change the look)
+    │   ├── filters/            EventFilters, CategoryChips (events page and admin table)
     │   └── common/             AlertPopup, EmptyState, ErrorState, Pagination, PageHeader,
-    │                           Splash, SkeletonGrid, ThemeToggle (X4)
-    ├── hooks/                  usePopup
+    │                           DebouncedInput, Splash, SkeletonGrid, ThemeToggle (X4)
+    ├── hooks/                  usePopup, useEventFilters (events page and admin table share it)
     ├── lib/                    http.ts, apiError.ts, queryClient.ts, utils.ts (shadcn's cn)
     │   └── queryKeys/          events.ts, bookings.ts (admin.ts in X6): plain key arrays every feature may use
     ├── utils/
-    │   └── format/             price.ts, date.ts, seats.ts — the only place values are formatted
-    ├── constants/              categories.ts (labels, colours), config.ts (VITE_ variables, page size)
+    │   ├── format/             price.ts, date.ts, seats.ts — the only place values are formatted
+    │   └── events/             filtersToQuery.ts, parseFilters.ts, categories.ts (shared by events and admin)
+    ├── constants/              config.ts (VITE_ variables, page size)
     └── test/                   setup.ts, server.ts (MSW), handlers/, factories/, renderWithProviders.tsx
 ```
 

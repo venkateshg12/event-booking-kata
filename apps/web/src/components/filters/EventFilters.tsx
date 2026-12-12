@@ -6,9 +6,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
-import type { EventFiltersApi } from '../hooks/useEventFilters';
+import type { EventFiltersApi } from '@/hooks/useEventFilters';
 import { CategoryChips } from './CategoryChips';
-import { DebouncedInput } from './DebouncedInput';
+import { DebouncedInput } from '@/components/common/DebouncedInput';
 
 const Field = ({ label, children }: { label: string; children: (id: string) => ReactNode }) => {
   const id = useId();

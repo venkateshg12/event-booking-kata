@@ -2,7 +2,7 @@ import type { ApiEnvelope, Page, PageMeta, PublicEvent } from '@event-booking/sh
 
 import { http } from '@/lib/http';
 
-import { hasFilters, type EventQuery } from '../utils/filtersToQuery';
+import { hasFilters, type EventQuery } from '@/utils/events/filtersToQuery';
 
 // No filters → the plain list; any filter → search (DESIGN §5.6).
 export const listEvents = async (query: EventQuery): Promise<Page<PublicEvent>> => {

@@ -2,7 +2,7 @@ import { EVENT_CATEGORIES, type EventCategory } from '@event-booking/shared';
 
 import { Button } from '@/components/ui/button';
 
-import { categoryLabel } from '../utils/categories';
+import { categoryLabel } from '@/utils/events/categories';
 
 type Props = { value?: EventCategory; onChange: (category?: EventCategory) => void };
 

@@ -13,7 +13,7 @@ import { BackLink } from '../components/BackLink';
 import { BookingPanel } from '../components/BookingPanel';
 import { DateTile } from '../components/DateTile';
 import { useEvent } from '../hooks/useEvent';
-import { categoryLabel } from '../utils/categories';
+import { categoryLabel } from '@/utils/events/categories';
 
 const TITLE_SUFFIX = 'Event Booking';
 

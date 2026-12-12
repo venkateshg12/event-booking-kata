@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 import { eventQueries } from '../api/events.queries';
-import type { EventQuery } from '../utils/filtersToQuery';
+import type { EventQuery } from '@/utils/events/filtersToQuery';
 
 // One page of events. When it arrives, the next page is fetched ahead of
 // time, so "Next" feels instant (03 §7).

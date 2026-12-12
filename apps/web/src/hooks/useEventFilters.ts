@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 
-import { filtersToQuery, hasFilters, type EventFilters } from '../utils/filtersToQuery';
-import { parseFilters } from '../utils/parseFilters';
+import { filtersToQuery, hasFilters, type EventFilters } from '@/utils/events/filtersToQuery';
+import { parseFilters } from '@/utils/events/parseFilters';
 
 type FilterKey = Exclude<keyof EventFilters, 'page'>;
 type Changes = Partial<Record<FilterKey, string | number | undefined>>;

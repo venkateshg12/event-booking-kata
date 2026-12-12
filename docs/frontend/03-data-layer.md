@@ -229,7 +229,7 @@ The events list (E9: 12 a page) and the admin table use page numbers from the UR
 
 ## 8. Filters, search and sort in the URL
 
-`useEventFilters()` is the only code that reads or writes event filters. Pages and components get `filters` and `setFilter`.
+`useEventFilters()` (in `src/hooks/`, shared by the events page and the admin table) is the only code that reads or writes event filters. Pages and components get `filters` and `setFilter`.
 
 ### URL ↔ API
 
@@ -247,7 +247,7 @@ The events list (E9: 12 a page) and the admin table use page numbers from the UR
 | `sort=price-asc` (X1)                  | `sort=price-asc`                                       |
 | `page=2`                               | `page=2`                                               |
 
-Rupees and plain dates in the URL keep links readable (`?minPrice=500`, not `?minPrice=50000&from=2027-02-28T18:30:00.000Z`). The conversion lives in `features/events/utils/filtersToQuery.ts` and is unit tested.
+Rupees and plain dates in the URL keep links readable (`?minPrice=500`, not `?minPrice=50000&from=2027-02-28T18:30:00.000Z`). The conversion lives in `utils/events/filtersToQuery.ts` and is unit tested.
 
 ### Rules
 

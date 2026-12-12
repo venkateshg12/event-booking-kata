@@ -2,7 +2,7 @@ import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 
 import { eventKeys } from '@/lib/queryKeys';
 
-import type { EventQuery } from '../utils/filtersToQuery';
+import type { EventQuery } from '@/utils/events/filtersToQuery';
 import { getEvent, listEvents } from './events.api';
 
 // Key + fetching function together, so a hook and a prefetch use the same

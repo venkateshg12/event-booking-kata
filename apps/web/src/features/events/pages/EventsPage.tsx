@@ -6,12 +6,12 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
 import { QueryState } from '@/components/common/QueryState';
 import { SkeletonGrid } from '@/components/common/SkeletonGrid';
+import { EventFilters } from '@/components/filters/EventFilters';
 import { Button } from '@/components/ui/button';
+import { useEventFilters } from '@/hooks/useEventFilters';
 import { cn } from '@/lib/utils';
 
-import { EventFilters } from '../components/EventFilters';
 import { EventGrid } from '../components/EventGrid';
-import { useEventFilters } from '../hooks/useEventFilters';
 import { useEvents } from '../hooks/useEvents';
 
 // DESIGN §5.6: upcoming events, with filters and pages that live in the URL.

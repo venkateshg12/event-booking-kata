@@ -3,7 +3,7 @@ import type { EventCategory } from '@event-booking/shared';
 import { cn } from '@/lib/utils';
 import { formatDateTile } from '@/utils/format/date';
 
-import { categoryColours } from '../utils/categories';
+import { categoryColours } from '@/utils/events/categories';
 
 // Month over day, in the category's colour. Decoration only: the date is
 // always written out beside it.
