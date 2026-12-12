@@ -460,8 +460,12 @@ describe('EventsPage: Clear filters', () => {
     expect(url()).toBe('/events');
     expect(screen.getByLabelText('Search by name')).toHaveValue('');
     expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+    // Not "the last request": opening page 2 of one page redirects to page 1,
+    // and that request can reach the server after this one.
     await waitFor(() =>
-      expect(sent.at(-1)).toMatchObject({ path: '/api/events', params: { page: '1' } }),
+      expect(sent).toContainEqual(
+        expect.objectContaining({ path: '/api/events', params: { page: '1' } }),
+      ),
     );
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
   });
