@@ -1,0 +1,94 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { http } from 'msw';
+import { describe, expect, it } from 'vitest';
+
+import { pageReply } from '@/test/envelope';
+import { makeEvent } from '@/test/factories/event';
+import { renderApp } from '@/test/renderApp';
+import { server } from '@/test/server';
+
+// Typing a year by keyboard, a date box holds 0002, then 0020, 0202 and only
+// then 2027. jsdom has no such typing, so each step is set as the browser would.
+const HALF_TYPED = '0002-04-01';
+
+const openEvents = async (route = '/events') => {
+  const handle = () => pageReply([makeEvent()]);
+  server.use(http.get('/api/events', handle), http.get('/api/events/search', handle));
+  const app = renderApp({ route });
+  await screen.findByRole('article', { name: 'Rock Night' });
+  return app;
+};
+const box = (label: string) => screen.getByLabelText(label);
+const put = (label: string, value: string) => fireEvent.change(box(label), { target: { value } });
+
+describe('EventsPage: typing a date', () => {
+  it.each(['From', 'To'])('%s is applied only when the year is complete', async (label) => {
+    const { url, router } = await openEvents();
+
+    for (const value of [HALF_TYPED, '0020-04-01', '0202-04-01']) {
+      put(label, value);
+      expect(box(label)).toHaveValue(value); // the box keeps what is being typed
+      expect(url()).toBe('/events');
+    }
+    put(label, '2027-04-01');
+
+    await waitFor(() => expect(url()).toBe(`/events?${label.toLowerCase()}=2027-04-01`));
+    // One history entry for the whole date.
+    await router.navigate(-1);
+    await waitFor(() => expect(url()).toBe('/events'));
+  });
+
+  it('a half-typed date leaves the day chip on; the whole date replaces it', async () => {
+    const { url } = await openEvents('/events?when=today');
+    const today = () =>
+      within(screen.getByRole('group', { name: 'Quick filters' })).getByRole('button', {
+        name: 'Today',
+      });
+
+    put('From', HALF_TYPED);
+    expect(url()).toBe('/events?when=today');
+    expect(today()).toHaveAttribute('aria-pressed', 'true');
+
+    put('From', '2027-04-01');
+    await waitFor(() => expect(url()).toBe('/events?from=2027-04-01'));
+  });
+
+  it('leaving the box with a half-typed year puts back the date in use', async () => {
+    const { url } = await openEvents('/events?from=2027-04-01');
+
+    put('From', HALF_TYPED);
+    fireEvent.blur(box('From'));
+
+    expect(box('From')).toHaveValue('2027-04-01');
+    expect(url()).toBe('/events?from=2027-04-01');
+  });
+
+  it('emptying the box removes the filter', async () => {
+    const { url } = await openEvents('/events?from=2027-04-01');
+
+    put('From', '');
+
+    await waitFor(() => expect(url()).toBe('/events'));
+  });
+
+  it('Clear filters empties a half-typed date', async () => {
+    const { user, url } = await openEvents('/events?category=concert');
+
+    put('From', HALF_TYPED);
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+
+    await waitFor(() => expect(url()).toBe('/events'));
+    expect(box('From')).toHaveValue('');
+  });
+
+  it('the Back button empties a half-typed date', async () => {
+    const { user, url, router } = await openEvents();
+    await user.click(screen.getByRole('button', { name: 'Concert' }));
+
+    put('From', HALF_TYPED);
+    await router.navigate(-1);
+
+    await waitFor(() => expect(url()).toBe('/events'));
+    expect(box('From')).toHaveValue('');
+  });
+});
