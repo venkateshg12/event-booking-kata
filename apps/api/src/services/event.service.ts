@@ -77,6 +77,15 @@ export function createEventService({ events, clock }: EventDeps) {
       return toPublicEvent(await events.addSeats(id, seats));
     },
 
+    // One event, for anyone (E12). A started event is still returned, so old
+    // links and My bookings keep working; a deleted or unknown one is 404.
+    // Ids are plain text, so a malformed id is just not found.
+    async get(id: string) {
+      const event = await events.findById(id);
+      appAssert(event && !event.deletedAt, NOT_FOUND, 'Event not found');
+      return toPublicEvent(event);
+    },
+
     // The plain list is a search with no filters.
     async search({ page, ...filters }: SearchEventsSchema) {
       const skip = (page - 1) * PAGE_SIZE;

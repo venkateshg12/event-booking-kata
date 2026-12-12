@@ -10,7 +10,7 @@ import { CREATED, OK } from '../constants/http.js';
 import type { EventService } from '../services/event.service.js';
 import { ok } from '../utils/api/apiEnvelope.js';
 
-type Handler = 'list' | 'search' | 'create' | 'update' | 'remove' | 'addSeats';
+type Handler = 'list' | 'search' | 'get' | 'create' | 'update' | 'remove' | 'addSeats';
 
 type EventController = Record<Handler, RequestHandler>;
 
@@ -26,6 +26,10 @@ export const createEventController = (events: EventService): EventController => 
     const query = searchEventsSchema.parse(req.query);
     const { events: found, meta } = await events.search(query);
     res.status(OK).json(ok(found, meta));
+  },
+
+  get: async (req, res) => {
+    res.status(OK).json(ok(await events.get(String(req.params.id))));
   },
 
   create: async (req, res) => {

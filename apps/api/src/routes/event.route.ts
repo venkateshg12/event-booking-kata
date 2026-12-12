@@ -12,6 +12,8 @@ export function createEventRouter(events: EventService, authenticate: RequestHan
   // Anyone can browse (E12): the reply is the same for everyone.
   router.get('/', controller.list);
   router.get('/search', controller.search);
+  // After /search, so "search" is never read as an id.
+  router.get('/:id', controller.get);
 
   // Admins only. authenticate comes first, so a guest gets 401, not 403.
   router.post('/', authenticate, requireAdmin, controller.create);
