@@ -9,15 +9,15 @@ export function createEventRouter(events: EventService, authenticate: RequestHan
   const router = Router();
   const controller = createEventController(events);
 
-  // Every event route needs a login.
-  router.use(authenticate);
-
+  // Anyone can browse (E12): the reply is the same for everyone.
   router.get('/', controller.list);
   router.get('/search', controller.search);
-  router.post('/', requireAdmin, controller.create);
-  router.put('/:id', requireAdmin, controller.update);
-  router.delete('/:id', requireAdmin, controller.remove);
-  router.post('/:id/add-seats', requireAdmin, controller.addSeats);
+
+  // Admins only. authenticate comes first, so a guest gets 401, not 403.
+  router.post('/', authenticate, requireAdmin, controller.create);
+  router.put('/:id', authenticate, requireAdmin, controller.update);
+  router.delete('/:id', authenticate, requireAdmin, controller.remove);
+  router.post('/:id/add-seats', authenticate, requireAdmin, controller.addSeats);
 
   return router;
 }

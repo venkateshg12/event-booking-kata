@@ -14,19 +14,19 @@ _Last updated: 2026-12-12. Deadline: Sunday 2026-12-13._
 
 ## Build order
 
-| #   | Step                                          | Status                   |
-| --- | --------------------------------------------- | ------------------------ |
-| 0   | Monorepo, Docker Postgres, lint, CI, health   | ✅ Done                  |
-| 1   | Register                                      | ✅ Done                  |
-| 2   | Login with sessions, `/me`, refresh, logout   | ✅ Done                  |
-| 3   | Events (rules E1–E11)                         | ✅ Done                  |
-| 4   | Bookings (rules B1–B9)                        | ✅ Done                  |
-| 5   | Frontend (React, Vite, Tailwind, shadcn/ui)   | 🔄 W0–W3 done, B1 next   |
-| 6   | Forgot / reset password                       | ✅ Done (API and pages)  |
-| 7   | Google sign-in                                | ✅ Done (API and button) |
-| 8   | Background job (email users on event delete)  | ⬜ After core            |
-| 9   | Rate limiter (Redis + fallback + breaker)     | ⬜ After core            |
-| 10  | Deploy (Vercel, Render, Neon), README, report | ⬜ Last                  |
+| #   | Step                                          | Status                     |
+| --- | --------------------------------------------- | -------------------------- |
+| 0   | Monorepo, Docker Postgres, lint, CI, health   | ✅ Done                    |
+| 1   | Register                                      | ✅ Done                    |
+| 2   | Login with sessions, `/me`, refresh, logout   | ✅ Done                    |
+| 3   | Events (rules E1–E11)                         | ✅ Done                    |
+| 4   | Bookings (rules B1–B9)                        | ✅ Done                    |
+| 5   | Frontend (React, Vite, Tailwind, shadcn/ui)   | 🔄 W0–W3, B1 done, B2 next |
+| 6   | Forgot / reset password                       | ✅ Done (API and pages)    |
+| 7   | Google sign-in                                | ✅ Done (API and button)   |
+| 8   | Background job (email users on event delete)  | ⬜ After core              |
+| 9   | Rate limiter (Redis + fallback + breaker)     | ⬜ After core              |
+| 10  | Deploy (Vercel, Render, Neon), README, report | ⬜ Last                    |
 
 Steps 6 and 7 were moved ahead of events, together with email activation, so the auth files were finished before event code was added.
 
@@ -63,7 +63,7 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 - `me`, `refresh` (rotation, 10-second grace for two tabs), `logout`.
 - Email through the Gmail API when configured, otherwise printed in the terminal.
 
-**API: events** (`/api/events`, login required; changes need `requireAdmin`)
+**API: events** (`/api/events`; list and search are open to everyone since B1, changes need a login and `requireAdmin`)
 
 - `GET /` (upcoming only, earliest first, 12 per page) and `GET /search` (name, venue, category, date and price ranges).
 - `POST /`, `PUT /:id` (cannot change seats), `DELETE /:id` (soft delete, cancels confirmed bookings), `POST /:id/add-seats`.
@@ -79,7 +79,7 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 
 **Database (Prisma 7.10.1):** `User`, `Session`, `VerificationLink`, `Event`, `Booking`.
 
-**Tests:** 178 API (unit + Supertest), 67 shared and 138 web (Vitest + Testing Library + MSW), all passing.
+**Tests:** 185 API (unit + Supertest), 67 shared and 138 web (Vitest + Testing Library + MSW), all passing.
 
 ## Next: frontend (step 5)
 
@@ -95,8 +95,8 @@ Each group is one red commit, then one green commit. **B** groups change the bac
 | W1    | Envelope types moved to shared; HTTP client with refresh queue; session start; formatting | ✅ Done     |
 | W2    | App shell, router, guards, 404 and error pages                                            | ✅ Done     |
 | W3    | Auth pages: register, login, activate, forgot/reset, Google button                        | ✅ Done     |
-| B1    | Public event list and search (E12, added in B2)                                           | ⏭️ **Next** |
-| B2    | `GET /api/events/:id` (E12)                                                               | ⬜          |
+| B1    | Public event list and search (E12, added in B2)                                           | ✅ Done     |
+| B2    | `GET /api/events/:id` (E12)                                                               | ⏭️ **Next** |
 | W4    | Events list: search, filters and pages in the URL, seat states                            | ⬜          |
 | W5    | Event page and booking dialog, back to the event after login                              | ⬜          |
 | W6    | My bookings: tabs, cancel                                                                 | ⬜          |

@@ -320,12 +320,10 @@ describe('GET /api/events', () => {
 
 describe('GET /api/events/search (E10)', () => {
   it('finds matches for a guest, by name (E12)', async () => {
-    await insert();
-    await insert({ code: 'JAZZ-2027', name: 'Jazz Evening' });
-
     const res = await request(app).get('/api/events/search?name=rock').expect(200);
 
-    expect(codes(res)).toEqual(['ROCK-2027']);
+    // Not "Rock Reunion" (started) or "Rock Tribute" (deleted).
+    expect(codes(res)).toEqual(['ROCK']);
   });
 
   const rockDay = inDays(10);
