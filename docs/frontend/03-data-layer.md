@@ -60,27 +60,35 @@ Prices go to and from the API in **paise**, dates as **ISO text**. Converting to
 
 ## 2. Query keys
 
-Each feature has one keys file built with `queryOptions` (TanStack Query 5), so a hook, a prefetch and an invalidation all use the same key and the same types.
+Keys and fetching are kept apart, so two features never need to import each other (booking reloads events; editing an event reloads bookings):
+
+- **`lib/queryKeys/`** holds the keys only, as plain arrays, one file per area. Every feature may import them, to read, prefetch or invalidate.
+- **`features/<name>/api/<name>.queries.ts`** puts a key and its fetch function together with `queryOptions` (TanStack Query 5), so a hook and a prefetch of the same query use the same key and the same types.
 
 ```ts
-// features/events/api/events.keys.ts
+// lib/queryKeys/events.ts — no imports from any feature
 export const eventKeys = {
   all: ['events'] as const,
   lists: () => [...eventKeys.all, 'list'] as const,
+  list: (query: object) => [...eventKeys.lists(), query] as const,
+  details: () => [...eventKeys.all, 'detail'] as const,
+  detail: (id: string) => [...eventKeys.details(), id] as const,
+};
+
+// features/events/api/events.queries.ts
+export const eventQueries = {
   list: (query: EventQuery) =>
     queryOptions({
-      queryKey: [...eventKeys.lists(), query] as const,
+      queryKey: eventKeys.list(query),
       queryFn: () => listEvents(query),
       placeholderData: keepPreviousData,
     }),
-  details: () => [...eventKeys.all, 'detail'] as const,
   detail: (id: string) =>
-    queryOptions({
-      queryKey: [...eventKeys.details(), id] as const,
-      queryFn: () => getEvent(id),
-    }),
+    queryOptions({ queryKey: eventKeys.detail(id), queryFn: () => getEvent(id) }),
 };
 ```
+
+Hooks use `eventQueries` (`useQuery(eventQueries.detail(id))`); mutations invalidate with `eventKeys` (`invalidateQueries({ queryKey: eventKeys.lists() })`).
 
 | Keys          | Shape                                                                           |
 | ------------- | ------------------------------------------------------------------------------- |
@@ -212,7 +220,7 @@ The booking dialog reloads its event when it opens (`refetch` on open), so the s
 The events list (E9: 12 a page) and the admin table use page numbers from the URL.
 
 - `placeholderData: keepPreviousData`: the current page stays on screen, slightly faded (`isPlaceholderData`), while the next one loads. No jump to a skeleton.
-- **Next page ahead of time:** when page _n_ arrives and `n < totalPages`, `queryClient.prefetchQuery(eventKeys.list({ ...query, page: n + 1 }))`.
+- **Next page ahead of time:** when page _n_ arrives and `n < totalPages`, `queryClient.prefetchQuery(eventQueries.list({ ...query, page: n + 1 }))`.
 - A page past the end (`?page=9` with 3 pages, e.g. after events started): the hook sees `page > totalPages > 0` and replaces the URL with the last page.
 - Changing page scrolls to the top of the results, and moves focus to the results heading (for screen readers).
 - My bookings is not paged in the core (the API returns all). X10 adds paging with a **"Load more"** button (`useInfiniteQuery`), which suits a personal list better than page numbers.

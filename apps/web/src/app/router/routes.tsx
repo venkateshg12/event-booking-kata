@@ -2,7 +2,7 @@ import { Navigate, type RouteObject } from 'react-router';
 
 import { Splash } from '@/components/common/Splash';
 import { MyBookingsPage } from '@/features/bookings';
-import { EventsPage } from '@/features/events';
+import { EventDetailPage, EventsPage } from '@/features/events';
 
 import { NotFoundPage } from '../errors/NotFoundPage';
 import { RouteErrorBoundary } from '../errors/RouteErrorBoundary';
@@ -46,6 +46,7 @@ export const routes: RouteObject[] = [
         Component: AppLayout, // top bar
         children: [
           { path: 'events', Component: EventsPage }, // public (E12)
+          { path: 'events/:id', Component: EventDetailPage }, // public (E12)
           {
             Component: RequireAuth,
             children: [

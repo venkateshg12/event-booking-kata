@@ -117,7 +117,7 @@ apps/web/
     │
     ├── features/               one folder per feature
     │   ├── auth/
-    │   │   ├── api/            auth.api.ts, auth.keys.ts
+    │   │   ├── api/            auth.api.ts (no keys: the user lives in Zustand)
     │   │   ├── hooks/          useAuthMutations.ts (useLogin, useRegister, useVerifyEmail, useForgotPassword,
     │   │   │                   useResetPassword, useGoogleLogin), useLogout.ts
     │   │   ├── components/     AuthCard, PasswordInput, SubmitButton, GoogleSignInButton, UserMenu
@@ -128,7 +128,7 @@ apps/web/
     │   │   ├── schemas.ts      web-only form schemas (reset form adds confirmPassword)
     │   │   └── index.ts        the feature's public exports
     │   ├── events/
-    │   │   ├── api/            events.api.ts, events.keys.ts
+    │   │   ├── api/            events.api.ts, events.queries.ts (key + fetch function)
     │   │   ├── hooks/          useEvents, useEvent, useEventFilters
     │   │   ├── components/     EventCard, EventGrid, EventFilters, CategoryChips, DateTile,
     │   │   │                   SeatsBadge, EventMeta, BookingPanel, ShareButton (X3), AddToCalendar (X3)
@@ -136,14 +136,14 @@ apps/web/
     │   │   ├── utils/          seatState.ts, filtersToQuery.ts, quickFilters.ts (X2), ics.ts (X3)
     │   │   └── index.ts
     │   ├── bookings/
-    │   │   ├── api/            bookings.api.ts, bookings.keys.ts
+    │   │   ├── api/            bookings.api.ts, bookings.queries.ts (from W6)
     │   │   ├── hooks/          useBookTickets, useMyBookings, useCancelBooking
     │   │   ├── components/     BookingDialog, TicketStepper, PriceSummary, BookingCard, BookingTabs,
     │   │   │                   BookingStatusBadge
     │   │   ├── pages/          MyBookingsPage
     │   │   └── index.ts
     │   ├── admin/              loaded lazily (section 7)
-    │   │   ├── api/            admin.api.ts, admin.keys.ts
+    │   │   ├── api/            admin.api.ts, admin.queries.ts
     │   │   ├── hooks/          useAdminEvents, useCreateEvent, useUpdateEvent, useDeleteEvent,
     │   │   │                   useAddSeats, useAdminStats (X6)
     │   │   ├── components/     EventTable, EventRowCard, EventFormDialog, AddSeatsDialog, StatTiles (X6)
@@ -161,6 +161,7 @@ apps/web/
     │                           Splash, SkeletonGrid, ThemeToggle (X4)
     ├── hooks/                  usePopup
     ├── lib/                    http.ts, apiError.ts, queryClient.ts, utils.ts (shadcn's cn)
+    │   └── queryKeys/          events.ts, bookings.ts (admin.ts in X6): plain key arrays every feature may use
     ├── utils/
     │   └── format/             price.ts, date.ts, seats.ts — the only place values are formatted
     ├── constants/              categories.ts (labels, colours), config.ts (VITE_ variables, page size)
@@ -193,7 +194,8 @@ Code starts **inside** its feature. It moves to a shared folder only when a seco
 | Page             | ends with `Page`                                     | `EventDetailPage.tsx`           |
 | Hook             | `useX.ts`, one hook                                  | `useBookTickets.ts`             |
 | API file         | `<feature>.api.ts`                                   | `bookings.api.ts`               |
-| Query keys       | `<feature>.keys.ts`, object `xKeys`                  | `eventKeys.detail(id)`          |
+| Query keys       | `lib/queryKeys/<name>.ts`, object `xKeys`            | `eventKeys.detail(id)`          |
+| Query options    | `features/<name>/api/<name>.queries.ts`, `xQueries`  | `eventQueries.detail(id)`       |
 | Store            | `<name>.store.ts`, hook `useXStore`                  | `useAuthStore`                  |
 | Plain functions  | `camelCase.ts`                                       | `seatState.ts`, `formatPrice`   |
 | Tests            | next to the file, `*.test.ts(x)`                     | `EventCard.test.tsx`            |
@@ -214,6 +216,7 @@ app  ──►  features  ──►  components / hooks / lib / utils / constant
 
 1. **Nothing imports "upwards".** `components`, `hooks`, `lib`, `utils` and `constants` never import from `features` or `app`. Features never import from `app`, except `app/router/paths.ts` for links.
 2. **Features talk only through `index.ts`.** `bookings` may import `DateTile` from `@/features/events`, never from `@/features/events/components/DateTile`.
+3. **No two features import each other.** Query keys are the usual reason they would (booking a ticket reloads events; editing an event reloads bookings), so they are plain arrays in `lib/queryKeys/`, which both sides import. The one allowed direction between `events` and `bookings` is `events` → `bookings` (an event card opens `BookingDialog`); `bookings` gets what it needs through props (`closedReason`, the latest `event`).
 
 Both are checked by ESLint's built-in `no-restricted-imports`, so a mistake fails `pnpm lint` in CI instead of being found in review:
 
@@ -292,7 +295,7 @@ Adding a feature never means moving existing code. Example: **X6 admin stats**.
 | ---- | --------------------------------------------------------------------------------- |
 | 1    | Backend group: endpoint + shared response type `AdminEventStats`.                 |
 | 2    | `features/admin/api/admin.api.ts`: one new function `getAdminStats`.              |
-| 3    | `features/admin/admin.keys.ts`: one new key `adminKeys.stats()`.                  |
+| 3    | `lib/queryKeys/admin.ts`: one new key `adminKeys.stats()`.                        |
 | 4    | `features/admin/hooks/useAdminStats.ts`: one new hook.                            |
 | 5    | `features/admin/pages/AdminStatsPage.tsx` + `components/StatTiles.tsx`.           |
 | 6    | `routes.tsx`: one lazy route; top bar: one admin link.                            |

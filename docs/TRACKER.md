@@ -21,7 +21,7 @@ _Last updated: 2026-12-12. Deadline: Sunday 2026-12-13._
 | 2   | Login with sessions, `/me`, refresh, logout   | ✅ Done                       |
 | 3   | Events (rules E1–E12)                         | ✅ Done                       |
 | 4   | Bookings (rules B1–B9)                        | ✅ Done                       |
-| 5   | Frontend (React, Vite, Tailwind, shadcn/ui)   | 🔄 W0–W4, B1–B2 done, W5 next |
+| 5   | Frontend (React, Vite, Tailwind, shadcn/ui)   | 🔄 W0–W5, B1–B2 done, W6 next |
 | 6   | Forgot / reset password                       | ✅ Done (API and pages)       |
 | 7   | Google sign-in                                | ✅ Done (API and button)      |
 | 8   | Background job (email users on event delete)  | ⬜ After core                 |
@@ -47,6 +47,7 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 - W2: React Router 8 routes (`app/router/routes.tsx`) with layout-route guards `RequireAuth`, `RequireAdmin`, `GuestOnly`; the top bar for guests, users and admins (account menu with log out, phone menu, skip link, focus moves to the new page's heading); splash only on guarded pages while the session loads; 404 and crash pages; admin pages load lazily. The events, bookings and admin pages are placeholders until W4–W7.
 - W3: the auth pages (DESIGN §5.1–5.5) with React Hook Form + the shared Zod schemas: errors under each field after it is left or the form is sent, in plain words; register's 409 under Email; login's one "Invalid email or password" line and the "Activate your account" popup for `EMAIL_NOT_VERIFIED`; back to the page the user came from (`safeRedirect`); the activation link sent once even under StrictMode, then a toast; the same "Check your email" popup for every forgot-password email; the reset page checks Confirm in the browser and sends only `password`; show/hide password; the Google button only when `VITE_GOOGLE_CLIENT_ID` is set. `AlertPopup` + `usePopup` (POPUPS.md) and sonner toasts. Focus no longer moves on the first load under StrictMode.
 - W4: the events page (DESIGN §5.6): name, venue, category chips, dates and prices (typed in rupees, sent as paise); every filter and the page live in the URL, so a shared link shows the same results, and a value that makes no sense is ignored; typed fields wait 300 ms and replace the history entry, chips and dates add one; any filter change goes back to page 1; no filters → `GET /api/events`, any filter → `/search`; the next page is fetched ahead of time, and a page past the end shows the last one; the four states (skeleton cards, two empty texts, error with Try again, data), "Clear filters" only when a filter is set; cards with the date tile, seat badge ("Only 6 left", "Sold out" instead of Book) and a Book button that sends a guest to log in and back to the event. On phones the dates and prices fold into "More filters". Book on a card goes to `/events/:id?book=1` until the dialog exists (W5).
+- W5: the event page `/events/:id` (public): name, full date, venue, price, seats, a back link that returns to the list with its filters, a booking panel (a bar at the bottom on phones), skeletons, "Event not found" for a deleted or wrong link, a started or sold-out event with no Book button; it draws at once from the list's copy and then loads the real one. The booking dialog (stepper 1 to the smaller of 7 and the seats left, with the reason at the limit; price summary; "Book for free"; cannot be closed while sending) opens from a card or the event page, and `?book=1` opens it once for a logged-in user and is then removed from the URL; it reloads the event when it opens. Booking success shows "Booking confirmed" and reloads the event, the lists and My bookings; a 409 shows "Could not book" and reloads the event. Query keys moved to `lib/queryKeys/`, so events and bookings never import each other.
 
 **Shared package**
 
@@ -79,9 +80,11 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 
 **Admin:** `pnpm --filter @event-booking/api db:seed` creates a **verified** admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Safe to run again.
 
+**Demo events:** `pnpm --filter @event-booking/api db:seed:demo` adds 16 upcoming events (`DEMO-` codes, all four categories, two free, one with 6 seats left, one sold out; enough for two pages) so the events page has something to show. A separate command: the admin seed never runs it, it skips events that are already there (safe to run again, keeps their seats), and it refuses to run when `NODE_ENV=production`.
+
 **Database (Prisma 7.10.1):** `User`, `Session`, `VerificationLink`, `Event`, `Booking`.
 
-**Tests:** 200 API (unit + Supertest), 67 shared and 174 web (Vitest + Testing Library + MSW), all passing.
+**Tests:** 211 API (unit + Supertest), 67 shared and 219 web (Vitest + Testing Library + MSW), all passing.
 
 ## Next: frontend (step 5)
 
@@ -100,8 +103,8 @@ Each group is one red commit, then one green commit. **B** groups change the bac
 | B1    | Public event list and search (E12, added in B2)                                           | ✅ Done     |
 | B2    | `GET /api/events/:id` (E12)                                                               | ✅ Done     |
 | W4    | Events list: search, filters and pages in the URL, seat states                            | ✅ Done     |
-| W5    | Event page and booking dialog, back to the event after login                              | ⏭️ **Next** |
-| W6    | My bookings: tabs, cancel                                                                 | ⬜          |
+| W5    | Event page and booking dialog, back to the event after login                              | ✅ Done     |
+| W6    | My bookings: tabs, cancel                                                                 | ⏭️ **Next** |
 | W7    | Admin events (lazy): table, create, edit, add seats, delete                               | ⬜          |
 | P1    | Playwright: core user flows + accessibility (seed runs on the test DB only)               | ⬜          |
 
@@ -131,9 +134,11 @@ cp .env.example .env             # then fill JWT_SECRET and JWT_REFRESH_SECRET (
                                  # ADMIN_EMAIL and ADMIN_PASSWORD; Google/Gmail values are optional
 pnpm install
 cd apps/api && pnpm db:migrate && pnpm db:seed && cd ../..
+pnpm --filter @event-booking/api db:seed:demo   # optional: 16 sample events to look at (never runs by itself)
 pnpm test                        # the test DB is in memory: after restarting Docker, run
                                  # DATABASE_URL=postgresql://booking:booking@localhost:5441/event_booking_test pnpm --filter @event-booking/api db:deploy
-pnpm --filter @event-booking/api dev
+pnpm --filter @event-booking/api dev    # the API on http://localhost:4000
+pnpm --filter @event-booking/web dev    # the web app on http://localhost:5173 (in a second terminal)
 ```
 
 ## Things to remember

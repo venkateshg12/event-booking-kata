@@ -205,6 +205,8 @@ Order matters: Started beats Sold out beats Only _n_ left beats Selling fast. On
 | Session still loading | button disabled with a spinner         |
 | User / admin          | opens `BookingDialog` for that event   |
 
+`BookAction` (events feature) holds the Book button **and** the dialog, and is mounted even when there is no button (sold out, started). That keeps the "Booking confirmed" popup on screen when the last seats sell out and the card stops offering Book. `?book=1` on the event page opens the dialog once, for a logged-in user only, then is removed from the URL (replace, so Back does not reopen it).
+
 ### States
 
 | State                 | Shown                                              |

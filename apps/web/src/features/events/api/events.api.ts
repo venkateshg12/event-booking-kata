@@ -10,3 +10,7 @@ export const listEvents = async (query: EventQuery): Promise<Page<PublicEvent>> 
   const { data } = await http.get<ApiEnvelope<PublicEvent[], PageMeta>>(path, { params: query });
   return { items: data.data, meta: data.meta! };
 };
+
+// One event, upcoming or started (E12). 404 when it is deleted or unknown.
+export const getEvent = async (id: string) =>
+  (await http.get<ApiEnvelope<PublicEvent>>(`/events/${encodeURIComponent(id)}`)).data.data;
