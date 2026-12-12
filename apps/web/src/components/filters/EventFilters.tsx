@@ -10,6 +10,7 @@ import type { EventFiltersApi } from '@/hooks/useEventFilters';
 import { CategoryChips } from './CategoryChips';
 import { QuickFilters } from './QuickFilters';
 import { DebouncedInput } from '@/components/common/DebouncedInput';
+import { MAX_TEXT } from '@/utils/events/parseFilters';
 
 const Field = ({ label, children }: { label: string; children: (id: string) => ReactNode }) => {
   const id = useId();
@@ -58,6 +59,7 @@ export function EventFilters({ api }: { api: EventFiltersApi }) {
             aria-label="Search by name"
             placeholder="Search by name"
             className="pl-8"
+            maxLength={MAX_TEXT}
             resetKey={textKey}
             value={filters.name ?? ''}
             onCommit={(name) => setFilters({ name }, { replace: true })}
@@ -67,6 +69,7 @@ export function EventFilters({ api }: { api: EventFiltersApi }) {
           type="search"
           aria-label="Venue"
           placeholder="Venue"
+          maxLength={MAX_TEXT}
           resetKey={textKey}
           value={filters.venue ?? ''}
           onCommit={(venue) => setFilters({ venue }, { replace: true })}

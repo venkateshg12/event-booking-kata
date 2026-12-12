@@ -7,7 +7,10 @@ import { REPLACED_BY, WHEN_OPTIONS } from './quickFilters';
 // The most the API accepts is 2,147,483,647 paise.
 const MAX_RUPEES = 21_474_836;
 
-const text = z.string().trim().min(1).max(100).optional().catch(undefined);
+// The longest name or venue the search takes. The boxes stop there too.
+export const MAX_TEXT = 100;
+
+const text = z.string().trim().min(1).max(MAX_TEXT).optional().catch(undefined);
 
 const day = z
   .string()

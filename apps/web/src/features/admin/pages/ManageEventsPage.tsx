@@ -81,7 +81,7 @@ export function Component() {
               <EmptyState
                 icon={SearchX}
                 title="No events match your filters"
-                text="Try different words, or clear the filters above."
+                text="Change the filters above, or clear them."
               />
             ) : (
               <EmptyState

@@ -76,7 +76,7 @@ export function EventsPage() {
               <EmptyState
                 icon={SearchX}
                 title="No events match your filters"
-                text="Try different words, or clear the filters."
+                text="Change the filters, or clear them."
                 action={clearButton}
               />
             ) : (
