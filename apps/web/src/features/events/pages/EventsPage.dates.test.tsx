@@ -38,20 +38,28 @@ describe('EventsPage: typing a date', () => {
     await waitFor(() => expect(url()).toBe('/events'));
   });
 
-  it('a half-typed date leaves the day chip on; the whole date replaces it', async () => {
-    const { url } = await openEvents('/events?when=today');
-    const today = () =>
-      within(screen.getByRole('group', { name: 'Quick filters' })).getByRole('button', {
-        name: 'Today',
-      });
+  it.each([
+    ['Today', 'today', 'From'],
+    ['Today', 'today', 'To'],
+    ['This weekend', 'weekend', 'From'],
+    ['This weekend', 'weekend', 'To'],
+  ])(
+    'a half-typed date leaves %s (when=%s) on; a whole %s date replaces it',
+    async (chip, when, label) => {
+      const { url } = await openEvents(`/events?when=${when}`);
+      const pressed = () =>
+        within(screen.getByRole('group', { name: 'Quick filters' })).getByRole('button', {
+          name: chip,
+        });
 
-    put('From', HALF_TYPED);
-    expect(url()).toBe('/events?when=today');
-    expect(today()).toHaveAttribute('aria-pressed', 'true');
+      for (const value of [HALF_TYPED, '0020-04-01', '0202-04-01']) put(label, value);
+      expect(url()).toBe(`/events?when=${when}`);
+      expect(pressed()).toHaveAttribute('aria-pressed', 'true');
 
-    put('From', '2027-04-01');
-    await waitFor(() => expect(url()).toBe('/events?from=2027-04-01'));
-  });
+      put(label, '2027-04-01');
+      await waitFor(() => expect(url()).toBe(`/events?${label.toLowerCase()}=2027-04-01`));
+    },
+  );
 
   it('leaving the box with a half-typed year puts back the date in use', async () => {
     const { url } = await openEvents('/events?from=2027-04-01');
@@ -89,6 +97,7 @@ describe('EventsPage: typing a date', () => {
     await router.navigate(-1);
 
     await waitFor(() => expect(url()).toBe('/events'));
-    expect(box('From')).toHaveValue('');
+    // The page redraws just after the URL changes.
+    await waitFor(() => expect(box('From')).toHaveValue(''));
   });
 });

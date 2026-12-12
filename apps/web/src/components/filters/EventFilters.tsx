@@ -1,8 +1,8 @@
 import { ChevronDown, Search } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 
+import { DateInput } from '@/components/common/DateInput';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
@@ -25,7 +25,7 @@ const Field = ({ label, children }: { label: string; children: (id: string) => R
 
 // Name, venue, category, quick filters, dates and prices (DESIGN §5.6). Everything is read
 // from and written to the URL through `api`. Typed text waits 300 ms; chips
-// and dates apply at once. On phones the dates and prices fold away.
+// apply at once, and dates as soon as they are whole. On phones the dates and prices fold away.
 export function EventFilters({ api }: { api: EventFiltersApi }) {
   const { filters, hasFilters, moreCount, textKey, priceKey, setFilters, clear } = api;
   const [moreOpen, setMoreOpen] = useState(false);
@@ -94,23 +94,23 @@ export function EventFilters({ api }: { api: EventFiltersApi }) {
       >
         <Field label="From">
           {(id) => (
-            <Input
+            <DateInput
               id={id}
-              type="date"
               className="w-40"
+              resetKey={textKey}
               value={filters.from ?? ''}
-              onChange={(event) => setFilters({ from: event.target.value })}
+              onCommit={(from) => setFilters({ from })}
             />
           )}
         </Field>
         <Field label="To">
           {(id) => (
-            <Input
+            <DateInput
               id={id}
-              type="date"
               className="w-40"
+              resetKey={textKey}
               value={filters.to ?? ''}
-              onChange={(event) => setFilters({ to: event.target.value })}
+              onCommit={(to) => setFilters({ to })}
             />
           )}
         </Field>

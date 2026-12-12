@@ -36,3 +36,37 @@ for (const { name, path, asAdmin } of [
     await expect(page).toHaveURL(path);
   });
 }
+
+test('a date picked from the calendar applies at once', async ({ page }) => {
+  await page.goto('/events?from=2027-04-01');
+  const from = page.getByLabel('From', { exact: true });
+  await expect(from).toHaveValue('2027-04-01');
+
+  // Past month, day and year is the calendar button. Open it, move one day on.
+  await from.focus();
+  for (const key of ['Tab', 'Tab', 'Tab', 'Enter']) await page.keyboard.press(key);
+  await page.waitForTimeout(500); // the calendar is the browser's own: nothing to wait for
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+
+  await expect(page).toHaveURL('/events?from=2027-04-02');
+  await expect(from).toHaveValue('2027-04-02');
+});
+
+for (const { chip, when } of [
+  { chip: 'Today', when: 'today' },
+  { chip: 'This weekend', when: 'weekend' },
+]) {
+  test(`${chip} stays on until the typed date is whole`, async ({ page }) => {
+    await page.goto(`/events?when=${when}`);
+    const pressed = page.getByRole('button', { name: chip });
+
+    await typeDate(page, 'From', '040120'); // the year so far: 20
+    await expect(page).toHaveURL(`/events?when=${when}`);
+    await expect(pressed).toHaveAttribute('aria-pressed', 'true');
+
+    await page.keyboard.type('27', { delay: 100 });
+    await expect(page).toHaveURL('/events?from=2027-04-01');
+    await expect(pressed).toHaveAttribute('aria-pressed', 'false');
+  });
+}
