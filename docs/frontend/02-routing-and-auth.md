@@ -122,7 +122,7 @@ type AuthState = {
   user: PublicUser | null;
   status: SessionStatus; // 'loading' until the first /me answer
   setUser: (user: PublicUser) => void;
-  clearSession: () => void; // user → null, status → 'ready'
+  clearUser: () => void; // user → null, status → 'ready' (the store only; to log out, call clearSession)
 };
 ```
 
@@ -140,7 +140,7 @@ When the user changes, data cached for the old user must go (auth §7 clears onl
 | Refresh failed (session ended) | `clearSession()` | `queryClient.clear()`                                                         |
 | Log in / Google / activation   | `setUser(user)`  | `removeQueries` for `bookings`, `admin`, `profile` keys; public `events` stay |
 
-`clearSession` lives in `features/auth/session/`, which does both steps, so nothing can do only one of them.
+`clearSession()` in `features/auth/session/session.ts` calls the store's `clearUser()` **and** `queryClient.clear()`, so nothing can do only one of them.
 
 ---
 

@@ -122,7 +122,7 @@ apps/web/
     │   │   ├── components/     LoginForm, RegisterForm, GoogleSignInButton, UserMenu, PasswordField
     │   │   ├── pages/          LoginPage, RegisterPage, VerifyEmailPage, ForgotPasswordPage, ResetPasswordPage
     │   │   ├── store/          auth.store.ts (user + session status)
-    │   │   ├── session/        loadSession.ts (the /me call on start), safeRedirect.ts
+    │   │   ├── session/        session.ts (loadSession, clearSession), safeRedirect.ts
     │   │   ├── google/         loadGsi.ts, google.d.ts
     │   │   ├── schemas.ts      web-only form schemas (reset form adds confirmPassword)
     │   │   └── index.ts        the feature's public exports
