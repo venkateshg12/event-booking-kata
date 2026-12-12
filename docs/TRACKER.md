@@ -2,7 +2,7 @@
 
 Where the project stands. Rules live in [DECISIONS.md](DECISIONS.md), structure in [ARCHITECTURE.md](ARCHITECTURE.md), the frontend plan in [frontend/](frontend/01-architecture.md), the auth design in [auth/JWT_AUTHENTICATION.md](auth/JWT_AUTHENTICATION.md), the frontend's look in [DESIGN.md](DESIGN.md) and popups in [POPUPS.md](POPUPS.md).
 
-_Last updated: 2026-12-12. Deadline: Sunday 2026-12-13._
+_Last updated: 2026-12-12._
 
 ---
 

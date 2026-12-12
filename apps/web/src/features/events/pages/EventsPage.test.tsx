@@ -385,6 +385,37 @@ describe('EventsPage: quick filters', () => {
     await waitFor(() => expect(url()).toBe('/events?free=1&name=rock'));
   });
 
+  // The API takes 0 to 2,147,483,647 paise: anything else filters nothing, so
+  // it must not take Free away either.
+  it.each([
+    ['Min price', '-5'],
+    ['Max price', '-5'],
+    ['Min price', '99999999'],
+    ['Max price', '21474837'], // one rupee over the most the API takes
+  ])('an unusable %s (%s) leaves Free on and changes nothing', async (label, text) => {
+    const sent = replyWith();
+    const { user, url } = await openEvents('/events?free=1');
+    await screen.findByRole('article', { name: 'Rock Night' });
+
+    await user.type(screen.getByLabelText(label), text);
+    await afterTypingWait();
+
+    expect(url()).toBe('/events?free=1');
+    expectPressed('Free', true);
+    expect(sent).toHaveLength(1); // nothing new was asked
+    // The box shows what is filtering, which is nothing.
+    expect(screen.getByLabelText(label)).toHaveValue(null);
+  });
+
+  it.each(['0', '21474836'])('a price of %s is usable, so it turns Free off', async (text) => {
+    replyWith();
+    const { user, url } = await openEvents('/events?free=1');
+
+    await user.type(screen.getByLabelText('Max price'), text);
+
+    await waitFor(() => expect(url()).toBe(`/events?maxPrice=${text}`));
+  });
+
   it('a shared link presses the chips and shows the same results', async () => {
     const sent = replyWith();
     await openEvents('/events?free=1&when=weekend');
