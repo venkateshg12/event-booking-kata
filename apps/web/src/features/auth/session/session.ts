@@ -13,18 +13,29 @@ export function clearSession() {
 
 // Called once when the app starts. Public pages don't wait for it.
 export async function loadSession() {
+  let checking = true;
   // From now on, a session that can't be refreshed logs the user out.
   // A guest has nothing private to clear: wiping the cache would also drop
   // the public lists the page is loading at this very moment.
   onSessionExpired(() => {
+    // The check's own refresh is not a session ending: its result says so below.
+    if (checking) return;
     if (useAuthStore.getState().user) clearSession();
     else useAuthStore.getState().clearUser();
   });
 
+  // Someone can sign in while this runs (the link in the activation email).
+  // The answer is then about the past, so it is used only if nobody has.
+  const unanswered = () => useAuthStore.getState().status === 'loading';
+
   try {
     // An old access token is refreshed by the http interceptor first.
-    useAuthStore.getState().setUser(await getMe());
+    const me = await getMe();
+    if (unanswered()) useAuthStore.getState().setUser(me);
   } catch {
-    useAuthStore.getState().clearUser(); // no session, or no reply: a guest
+    // No session, or no reply: a guest.
+    if (unanswered()) useAuthStore.getState().clearUser();
+  } finally {
+    checking = false;
   }
 }

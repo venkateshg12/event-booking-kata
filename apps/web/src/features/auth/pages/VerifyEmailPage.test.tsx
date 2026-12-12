@@ -55,7 +55,7 @@ describe('VerifyEmailPage', () => {
     await checking;
 
     expect(useAuthStore.getState().user).toEqual(asha);
-    expect(screen.getByRole('button', { name: 'Account menu for Asha Rao' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: /Account menu for Asha Rao/ })).toBeVisible();
   });
 
   it('explains an expired or used link, with a way back to login', async () => {
