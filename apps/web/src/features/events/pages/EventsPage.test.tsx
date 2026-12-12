@@ -1,7 +1,7 @@
 import type { PageMeta, PublicEvent } from '@event-booking/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { delay, http } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { failReply, pageReply } from '@/test/envelope';
 import { makeEvent } from '@/test/factories/event';
@@ -198,6 +198,201 @@ describe('EventsPage: filters and page live in the URL', () => {
         page: '1',
       }),
     );
+  });
+});
+
+describe('EventsPage: quick filters', () => {
+  // Wednesday 3 March 2027, at noon.
+  beforeEach(() => {
+    vi.setSystemTime(new Date(2027, 2, 3, 12, 0));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const today = { from: '2027-03-02T18:30:00.000Z', to: '2027-03-03T18:29:59.999Z' };
+  const weekend = { from: '2027-03-05T18:30:00.000Z', to: '2027-03-07T18:29:59.999Z' };
+
+  const chip = (name: string) =>
+    within(screen.getByRole('group', { name: 'Quick filters' })).getByRole('button', { name });
+  const expectPressed = (name: string, pressed: boolean) =>
+    expect(chip(name)).toHaveAttribute('aria-pressed', String(pressed));
+
+  it('offers Free, Today and This weekend, none of them pressed', async () => {
+    replyWith();
+    await openEvents();
+
+    for (const name of ['Free', 'Today', 'This weekend']) expectPressed(name, false);
+  });
+
+  it.each([
+    ['Free', '/events?free=1', { maxPrice: '0' }],
+    ['Today', '/events?when=today', today],
+    ['This weekend', '/events?when=weekend', weekend],
+  ])('%s filters when pressed, and stops when pressed again', async (name, expected, asked) => {
+    const sent = replyWith();
+    const { user, url } = await openEvents();
+
+    await user.click(chip(name));
+
+    expect(url()).toBe(expected);
+    expectPressed(name, true);
+    await waitFor(() =>
+      expect(sent.at(-1)).toMatchObject({
+        path: '/api/events/search',
+        params: { ...asked, page: '1' },
+      }),
+    );
+
+    await user.click(chip(name));
+
+    expect(url()).toBe('/events');
+    expectPressed(name, false);
+  });
+
+  it('Today and This weekend replace each other', async () => {
+    replyWith();
+    const { user, url } = await openEvents();
+
+    await user.click(chip('Today'));
+    await user.click(chip('This weekend'));
+
+    expect(url()).toBe('/events?when=weekend');
+    expectPressed('Today', false);
+    expectPressed('This weekend', true);
+  });
+
+  it('Free stays on beside Today', async () => {
+    const sent = replyWith();
+    const { user, url } = await openEvents();
+
+    await user.click(chip('Free'));
+    await user.click(chip('Today'));
+
+    expect(url()).toBe('/events?free=1&when=today');
+    expectPressed('Free', true);
+    expectPressed('Today', true);
+    await waitFor(() =>
+      expect(sent.at(-1)!.params).toEqual({ ...today, maxPrice: '0', page: '1' }),
+    );
+  });
+
+  it('a chip goes back to page 1, and adds a history entry that Back undoes', async () => {
+    replyWith(() => paged({ page: 3 }));
+    const { user, url, router } = await openEvents('/events?page=3');
+
+    await user.click(chip('Free'));
+
+    expect(url()).toBe('/events?free=1');
+    expect(router.state.historyAction).toBe('PUSH');
+    await router.navigate(-1);
+    await waitFor(() => expect(url()).toBe('/events?page=3'));
+  });
+
+  it('turning Free on clears the typed prices', async () => {
+    replyWith();
+    const { user, url } = await openEvents('/events?minPrice=500&maxPrice=1000');
+
+    await user.click(chip('Free'));
+
+    expect(url()).toBe('/events?free=1');
+    expect(screen.getByLabelText('Min price')).toHaveValue(null);
+    expect(screen.getByLabelText('Max price')).toHaveValue(null);
+  });
+
+  it.each([
+    ['Today', '/events?when=today'],
+    ['This weekend', '/events?when=weekend'],
+  ])('turning %s on clears the chosen dates', async (name, expected) => {
+    replyWith();
+    const { user, url } = await openEvents('/events?from=2027-04-01&to=2027-04-02');
+
+    await user.click(chip(name));
+
+    expect(url()).toBe(expected);
+    expect(screen.getByLabelText('From')).toHaveValue('');
+    expect(screen.getByLabelText('To')).toHaveValue('');
+  });
+
+  it.each(['Min price', 'Max price'])('typing a %s turns Free off, not Today', async (label) => {
+    replyWith();
+    const { user, url } = await openEvents('/events?free=1&when=today');
+
+    await user.type(screen.getByLabelText(label), '500');
+
+    const key = label === 'Min price' ? 'minPrice' : 'maxPrice';
+    await waitFor(() => expect(url()).toBe(`/events?when=today&${key}=500`));
+    expectPressed('Free', false);
+    expectPressed('Today', true);
+  });
+
+  it.each(['From', 'To'])(
+    'choosing a "%s" date turns the day chip off, not Free',
+    async (label) => {
+      replyWith();
+      const { url } = await openEvents('/events?free=1&when=weekend');
+
+      fireEvent.change(screen.getByLabelText(label), { target: { value: '2027-04-01' } });
+
+      await waitFor(() => expect(url()).toBe(`/events?free=1&${label.toLowerCase()}=2027-04-01`));
+      expectPressed('This weekend', false);
+      expectPressed('Free', true);
+    },
+  );
+
+  it('a shared link presses the chips and shows the same results', async () => {
+    const sent = replyWith();
+    await openEvents('/events?free=1&when=weekend');
+
+    await screen.findByRole('article', { name: 'Rock Night' });
+    expect(sent[0]).toMatchObject({
+      path: '/api/events/search',
+      params: { ...weekend, maxPrice: '0', page: '1' },
+    });
+    expectPressed('Free', true);
+    expectPressed('This weekend', true);
+  });
+
+  it('in a hand-made link the chips win over typed prices and dates', async () => {
+    const sent = replyWith();
+    const { user, url } = await openEvents(
+      '/events?free=1&minPrice=500&maxPrice=1000&when=today&from=2027-04-01&to=2027-04-02',
+    );
+
+    await screen.findByRole('article', { name: 'Rock Night' });
+    expect(sent[0]!.params).toEqual({ ...today, maxPrice: '0', page: '1' });
+    expect(screen.getByLabelText('Min price')).toHaveValue(null);
+    expect(screen.getByLabelText('Max price')).toHaveValue(null);
+    expect(screen.getByLabelText('From')).toHaveValue('');
+    expect(screen.getByLabelText('To')).toHaveValue('');
+
+    // The hidden values must not come back when the chips are turned off.
+    await user.click(chip('Free'));
+    await user.click(chip('Today'));
+    expect(url()).toBe('/events');
+  });
+
+  it('ignores chip values in the URL that make no sense', async () => {
+    const sent = replyWith();
+    await openEvents('/events?free=yes&when=tomorrow');
+
+    await screen.findByRole('article', { name: 'Rock Night' });
+    expect(sent[0]).toMatchObject({ path: '/api/events', params: { page: '1' } });
+    expectPressed('Free', false);
+    expectPressed('Today', false);
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+  });
+
+  it('Clear filters turns the chips off', async () => {
+    replyWith();
+    const { user, url } = await openEvents('/events?free=1&when=today');
+    await screen.findByRole('article', { name: 'Rock Night' });
+
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+
+    expect(url()).toBe('/events');
+    expectPressed('Free', false);
+    expectPressed('Today', false);
   });
 });
 

@@ -218,6 +218,21 @@ describe('ManageEventsPage: filters and page live in the URL, like the events pa
     );
   });
 
+  it('has the same quick filters', async () => {
+    const { user, url, api } = await openAdmin();
+    const chips = within(screen.getByRole('group', { name: 'Quick filters' }));
+
+    await user.click(chips.getByRole('button', { name: 'Free' }));
+
+    expect(url()).toBe('/admin/events?free=1');
+    await waitFor(() =>
+      expect(api.lists).toContainEqual({
+        path: '/api/events/search',
+        params: { maxPrice: '0', page: '1' },
+      }),
+    );
+  });
+
   it('Next and Previous change the page in the URL and keep the filters', async () => {
     const { api, user, url } = await openAdmin(
       [rock],
