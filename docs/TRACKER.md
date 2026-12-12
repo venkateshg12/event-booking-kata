@@ -87,8 +87,8 @@ Each group is one red commit, then one green commit. **B** groups change the bac
 | W1    | Envelope types moved to shared; HTTP client with refresh queue; session start; formatting | ⬜          |
 | W2    | App shell, router, guards, 404 and error pages                                            | ⬜          |
 | W3    | Auth pages: register, login, activate, forgot/reset, Google button                        | ⬜          |
-| B1    | Public event list and search (E12)                                                        | ⬜          |
-| B2    | `GET /api/events/:id` (E13)                                                               | ⬜          |
+| B1    | Public event list and search (E12, added in B2)                                           | ⬜          |
+| B2    | `GET /api/events/:id` (E12)                                                               | ⬜          |
 | W4    | Events list: search, filters and pages in the URL, seat states                            | ⬜          |
 | W5    | Event page and booking dialog, back to the event after login                              | ⬜          |
 | W6    | My bookings: tabs, cancel                                                                 | ⬜          |
@@ -111,7 +111,7 @@ Each group is one red commit, then one green commit. **B** groups change the bac
 | B9 + W17 | X10 My bookings in pages (B10)                | ⬜     |
 | P2       | Playwright: extra user flows                  | ⬜     |
 
-Waiting on review: DECISIONS entries E12–E18, U1, B10.
+E12 reviewed (goes in with B2). Waiting on review: E14–E18, U1, B10 (E13 no longer used).
 
 ## Run it locally
 

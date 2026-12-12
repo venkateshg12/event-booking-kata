@@ -262,16 +262,18 @@ Our events hold nothing private: name, venue, category, time, price and seats le
 
 ### 8.2 Who can do what, after the change
 
-| Action                                           | Guest | User          | Admin         |
-| ------------------------------------------------ | ----- | ------------- | ------------- |
-| List upcoming events (`GET /api/events`)         | ✅    | ✅            | ✅            |
-| Search events (`GET /api/events/search`)         | ✅    | ✅            | ✅            |
-| Open one event (`GET /api/events/:id`, group B2) | ✅    | ✅            | ✅            |
-| Book tickets (`POST /api/bookings`)              | 401   | ✅            | ✅ (B3)       |
-| My bookings, cancel                              | 401   | ✅ (own only) | ✅ (own only) |
-| Create, edit, delete, add seats                  | 401   | 403           | ✅            |
+| Action                                                                    | Guest | User          | Admin         |
+| ------------------------------------------------------------------------- | ----- | ------------- | ------------- |
+| List upcoming events (`GET /api/events`)                                  | ✅    | ✅            | ✅            |
+| Search events (`GET /api/events/search`)                                  | ✅    | ✅            | ✅            |
+| Open one event, upcoming **or started** (`GET /api/events/:id`, group B2) | ✅    | ✅            | ✅            |
+| Book tickets (`POST /api/bookings`)                                       | 401   | ✅            | ✅ (B3)       |
+| My bookings, cancel                                                       | 401   | ✅ (own only) | ✅ (own only) |
+| Create, edit, delete, add seats                                           | 401   | 403           | ✅            |
 
 Everyone sees the **same** reply (E9 already says "the same for admins and users"); a guest now joins that.
+
+Lists and search stay **upcoming only** (E9). Only the single-event route also returns started events, so a link shared last week, or the event link on a past booking in My bookings, still opens.
 
 ### 8.3 Backend change
 
@@ -292,13 +294,14 @@ Everyone sees the **same** reply (E9 already says "the same for admins and users
 
 **Checks that the public reply is safe** (verified in the code on 2026-12-12):
 
-| Check                                | Where it already holds                                                                                                                                   |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Only `PublicEvent` fields go out     | `toPublicEvent` in `event.service.ts` picks `id, code, name, venue, category, startsAt, price, seatsAvailable`. `deletedAt` and `createdAt` never leave. |
-| Deleted events never appear          | `event.repository.ts` `search` has `deletedAt: null` in its `where`.                                                                                     |
-| Started events never appear in lists | `startsAt: { gt: now }` in the same `where` (E9).                                                                                                        |
+| Check                                 | Where it already holds                                                                                                                                   |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Only `PublicEvent` fields go out      | `toPublicEvent` in `event.service.ts` picks `id, code, name, venue, category, startsAt, price, seatsAvailable`. `deletedAt` and `createdAt` never leave. |
+| Deleted events never appear           | `event.repository.ts` `search` has `deletedAt: null` in its `where`.                                                                                     |
+| Started events never appear in lists  | `startsAt: { gt: now }` in the same `where` (E9).                                                                                                        |
+| One event: started yes, deleted never | B2's `eventService.get` checks only `deletedAt`, not `startsAt`; a deleted or unknown id is 404 for everyone, admins included.                           |
 
-The tests in 8.4 pin all three, so a later change can't break them quietly.
+The tests in 8.4 (and B2's tests in [05](05-build-order-and-testing.md)) pin all four, so a later change can't break them quietly.
 
 **Abuse:** open endpoints can be scraped or hammered. Step 9 (rate limiter) will add a generous per-IP limit on these two GETs as well as on login.
 
@@ -312,6 +315,7 @@ The tests in 8.4 pin all three, so a later change can't break them quietly.
 | Logged-out `GET /api/events/search?name=rock` returns matches                                   | 200                                                   |
 | A logged-out reply has exactly the `PublicEvent` keys                                           | `Object.keys(item).sort()` equals the 8 keys          |
 | A deleted event is not in a logged-out list or search                                           | not in codes                                          |
+| A started event is not in a logged-out list or search (E9 unchanged)                            | not in codes                                          |
 | Logged-out `POST`, `PUT`, `DELETE`, `add-seats` still 401                                       | 401 (existing `describe.each`, kept)                  |
 | Normal user on the same four still 403                                                          | 403 (existing, kept)                                  |
 | Logged-out `GET /api/bookings`, `POST /api/bookings`, `POST /api/bookings/:id/cancel` still 401 | 401 (existing in `booking.test.ts` lines 81–89, kept) |
@@ -333,12 +337,14 @@ Service unit tests don't change: the service never knew about login.
 - The top bar for guests: app name, **Events**, then **Log in** (text button) and **Sign up** (primary button) on the right. For users: Events, My bookings, (admins) Manage events, avatar menu.
 - **Book** for a guest: the button still says "Book" (hiding it would hide what the site is for). Clicking it goes to `/login?redirect=/events/:id?book=1` (section 5). After login the event page opens with the booking dialog.
 - The events API functions work with or without a session: no special case.
+- A **started** event opened from a link or from My bookings shows the "Started" badge and "This event has started", and has no Book button (`seatState` → `started`, [04](04-pages-and-components.md) §5). `?book=1` does nothing for it.
+- A **deleted** event's link shows the "Event not found" state with "Browse events".
 
 ### 8.6 DECISIONS.md entry (for your review)
 
-To add to DECISIONS.md §6, Events:
+To add to DECISIONS.md §6, Events, in **B2's green commit** (when the whole rule is true; B1 builds the list and search part, B2 the single event):
 
-> | E12 | **Anyone can browse.** Listing, searching and opening an upcoming event need no login. Booking, My Bookings and cancelling need a login; creating, editing, deleting and adding seats need an admin. The public reply has only the `PublicEvent` fields and never includes deleted events. |
+> | E12 | **Anyone can browse.** Listing and searching events (upcoming only, E9) and opening one event (`GET /api/events/:id`) need no login. One event is returned whether it is upcoming or has started, so old shared links and the event links in My Bookings keep working; a started event is shown as started, with booking turned off. A deleted or unknown event is 404. Booking, My Bookings and cancelling need a login; creating, editing, deleting and adding seats need an admin. Every public reply has only the `PublicEvent` fields and never includes a deleted event. |
 
 And in §4 Authentication, after "Every protected request checks the session still exists", add:
 
@@ -346,7 +352,7 @@ And in §4 Authentication, after "Every protected request checks the session sti
 
 ### 8.7 Where it goes in the build order
 
-Group **B1**, after the auth pages (W2) and **before** the app shell and the events page (W3, W4). See [05-build-order-and-testing.md](05-build-order-and-testing.md).
+Groups **B1** then **B2**, after the auth pages (W3) and **before** the events page (W4). See [05-build-order-and-testing.md](05-build-order-and-testing.md).
 
 ---
 

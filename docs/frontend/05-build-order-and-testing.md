@@ -59,7 +59,7 @@ Every backend group (B…) is its own red/green pair with its own DECISIONS.md e
 
 ### D0 — Doc fixes (you)
 
-Apply F1–F9 from [02-routing-and-auth.md](02-routing-and-auth.md) §9 and the E12 entry. One `docs:` commit. No code.
+Apply F1–F9 from [02-routing-and-auth.md](02-routing-and-auth.md) §9. One `docs:` commit. No code.
 
 ### W0 — Scaffold `apps/web`
 
@@ -108,20 +108,20 @@ Plus a **refactor commit first** (no behaviour change): move `ApiEnvelope` and `
 
 ### B1 — Public events change (backend)
 
-Full detail in [02-routing-and-auth.md](02-routing-and-auth.md) §8: tests, old test to change (`event.test.ts` lines 88–91), route change, DECISIONS **E12**.
+Full detail in [02-routing-and-auth.md](02-routing-and-auth.md) §8: tests (including "a started event is not in a logged-out list or search"), old test to change (`event.test.ts` lines 88–91), route change. E12 is added in B2.
 
 ### B2 — `GET /api/events/:id` (backend)
 
-| Red: tests                                                                   | Green: code                                                                                           |
-| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| API: guest gets 200 with exactly the `PublicEvent` keys                      | `router.get('/:id', controller.get)`, registered **after** `/search` so "search" is not read as an id |
-| API: an event that has started is still returned (shared links keep working) | `eventService.get(id)`                                                                                |
-| API: a deleted event → 404 "Event not found"; an unknown id → 404 (not 500)  | `appAssert(event && !event.deletedAt, NOT_FOUND, …)` (same check as `assertCanChange`)                |
-| Unit: service returns `toPublicEvent` of the found event                     |                                                                                                       |
+| Red: tests                                                                                                        | Green: code                                                                                           |
+| ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| API: guest gets 200 with exactly the `PublicEvent` keys                                                           | `router.get('/:id', controller.get)`, registered **after** `/search` so "search" is not read as an id |
+| API: guest, user and admin get the same reply                                                                     |                                                                                                       |
+| API: an event that **has started** is returned with 200 (old shared links, My bookings links)                     | `eventService.get(id)` checks `deletedAt` only, not `startsAt`                                        |
+| API: a **deleted** event → 404 "Event not found", for guests, users **and admins**; an unknown id → 404 (not 500) | `appAssert(event && !event.deletedAt, NOT_FOUND, 'Event not found')`                                  |
+| API: a deleted event whose bookings were cancelled (E8) still 404s, even for the user who booked it               |                                                                                                       |
+| Unit: `get` returns `toPublicEvent` of a started event; throws 404 for a deleted one (fake clock, fake repo)      |                                                                                                       |
 
-DECISIONS entry:
-
-> | E13 | **One event by id** (`GET /api/events/:id`) is public, like the list (E12). It returns upcoming **and** started events, so a shared link still opens; a deleted or unknown event is 404. |
+DECISIONS entry: **E12** (text in [02](02-routing-and-auth.md) §8.6), added in this group's green commit. No separate entry: E12 covers this route, so **E13 is no longer used** (renumbering E14–E18 down is your call when you review them).
 
 ### W4 — Events list
 
@@ -341,4 +341,4 @@ Sort and quick filters survive a reload; share copies the link; dark mode passes
 | Web extra  | W8–W17                        | 10    |
 | End-to-end | P1, P2                        | 2     |
 
-New DECISIONS.md entries: **E12–E18, U1, B10**, plus the fixes F1–F9.
+New DECISIONS.md entries: **E12, E14–E18, U1, B10** (E13 not used), plus the fixes F1–F9.
