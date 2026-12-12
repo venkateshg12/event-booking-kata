@@ -352,6 +352,7 @@ Popups, added to the POPUPS.md table:
 | Activation link failed                | `error` | Link expired          | Back to login |
 | Booking rejected (seats, started)     | `error` | Could not book        | OK            |
 | Admin change rejected (started, gone) | `error` | Could not save        | OK            |
+| Admin delete rejected (started, gone) | `error` | Could not delete      | OK            |
 
 Toasts:
 

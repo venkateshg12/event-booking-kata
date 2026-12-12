@@ -140,7 +140,7 @@ describe('EventFormDialog: New event', () => {
       expect(screen.queryByRole('dialog', { name: 'New event' })).not.toBeInTheDocument(),
     );
     await waitFor(() => expect(api.lists.length).toBeGreaterThan(before));
-    expect(await screen.findByText('Jazz Evening')).toBeVisible();
+    await waitFor(() => expect(rowFor('Jazz Evening').getByText('JAZZ-2099')).toBeVisible());
   });
 
   it('reloads the event lists and the admin tables, so a new event shows everywhere', async () => {
@@ -259,7 +259,7 @@ describe('EventFormDialog: when the server says no', () => {
     await waitFor(() => expect(code).toHaveAttribute('aria-invalid', 'true'));
     expect(code).toHaveAccessibleDescription(/Event code is already used/);
     expect(code).toHaveValue('JAZZ-2099');
-    expect(form.getByLabelText('Name')).toHaveValue('Jazz Evening');
+    expect(form.getByLabelText('Venue')).toHaveValue('Town Hall');
     expect(screen.queryByRole('dialog', { name: 'Could not save' })).not.toBeInTheDocument();
     expect(screen.queryByText('Event saved')).not.toBeInTheDocument();
     expect(form.getByRole('button', { name: 'Create event' })).toBeEnabled();
@@ -363,8 +363,7 @@ describe('EventFormDialog: Edit event', () => {
         },
       },
     ]);
-    expect(await screen.findByText('Rock Night Reloaded')).toBeVisible();
-    expect(rowFor('Rock Night Reloaded').getByText('48')).toBeVisible(); // seats untouched
+    await waitFor(() => expect(rowFor('Rock Night Reloaded').getByText('48')).toBeVisible()); // seats untouched
   });
 
   it("reloads the lists, that event's page, its bookings (names show on them) and the admin tables", async () => {

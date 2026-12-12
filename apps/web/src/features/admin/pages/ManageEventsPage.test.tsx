@@ -196,8 +196,11 @@ describe('ManageEventsPage: filters and page live in the URL, like the events pa
     expect(api.lists).toHaveLength(before); // nothing yet
 
     await waitFor(() => expect(url()).toBe('/admin/events?name=rock'));
-    const searches = api.lists.filter((sent) => sent.path === '/api/events/search');
-    expect(searches).toEqual([{ path: '/api/events/search', params: { name: 'rock', page: '1' } }]);
+    const searches = () => api.lists.filter((sent) => sent.path === '/api/events/search');
+    await waitFor(() => expect(searches()).toHaveLength(1));
+    expect(searches()).toEqual([
+      { path: '/api/events/search', params: { name: 'rock', page: '1' } },
+    ]);
   });
 
   it('a category chip filters at once, adds a history entry, and goes back to page 1', async () => {

@@ -21,7 +21,7 @@ _Last updated: 2026-12-12. Deadline: Sunday 2026-12-13._
 | 2   | Login with sessions, `/me`, refresh, logout   | ✅ Done                       |
 | 3   | Events (rules E1–E12)                         | ✅ Done                       |
 | 4   | Bookings (rules B1–B9)                        | ✅ Done                       |
-| 5   | Frontend (React, Vite, Tailwind, shadcn/ui)   | 🔄 W0–W6, B1–B2 done, W7 next |
+| 5   | Frontend (React, Vite, Tailwind, shadcn/ui)   | 🔄 W0–W7, B1–B2 done, P1 next |
 | 6   | Forgot / reset password                       | ✅ Done (API and pages)       |
 | 7   | Google sign-in                                | ✅ Done (API and button)      |
 | 8   | Background job (email users on event delete)  | ⬜ After core                 |
@@ -49,6 +49,7 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 - W4: the events page (DESIGN §5.6): name, venue, category chips, dates and prices (typed in rupees, sent as paise); every filter and the page live in the URL, so a shared link shows the same results, and a value that makes no sense is ignored; typed fields wait 300 ms and replace the history entry, chips and dates add one; any filter change goes back to page 1; no filters → `GET /api/events`, any filter → `/search`; the next page is fetched ahead of time, and a page past the end shows the last one; the four states (skeleton cards, two empty texts, error with Try again, data), "Clear filters" only when a filter is set; cards with the date tile, seat badge ("Only 6 left", "Sold out" instead of Book) and a Book button that sends a guest to log in and back to the event. On phones the dates and prices fold into "More filters". Book on a card goes to `/events/:id?book=1` until the dialog exists (W5).
 - W5: the event page `/events/:id` (public): name, full date, venue, price, seats, a back link that returns to the list with its filters, a booking panel (a bar at the bottom on phones), skeletons, "Event not found" for a deleted or wrong link, a started or sold-out event with no Book button; it draws at once from the list's copy and then loads the real one. The booking dialog (stepper 1 to the smaller of 7 and the seats left, with the reason at the limit; price summary; "Book for free"; cannot be closed while sending) opens from a card or the event page, and `?book=1` opens it once for a logged-in user and is then removed from the URL; it reloads the event when it opens. Booking success shows "Booking confirmed" and reloads the event, the lists and My bookings; a 409 shows "Could not book" and reloads the event. Query keys moved to `lib/queryKeys/`, so events and bookings never import each other.
 - W6: My bookings `/bookings` (logged in): tabs All / Upcoming / Past / Cancelled that live in the URL (`?tab=past`; All is left out, an unknown tab is All, each switch is one history entry), newest booking first, one card per booking (date tile, event link, full date, venue, "2 tickets · ₹1,000 · booked 11 Dec"). Badges: Confirmed, "Cancelled on 12 Dec", Ended (a confirmed booking of an event that started). Cancel shows only on confirmed bookings of events that have not started; it opens a warning popup ("Cancel this booking?", "Yes, cancel it"), closing it does nothing. After a cancel the card turns Cancelled at once (the server's booking is written into the cached tabs), a toast says "Booking cancelled", and the bookings, the event lists and that event's page reload; a 409 or 404 shows "Could not cancel" and reloads the bookings. Empty text per tab (with "Browse events" on All), skeleton, error with Try again. The booking tile has no category colour, because bookings may not import the events feature.
+- W7: Manage events `/admin/events` (admins only, loaded lazily): a table with code (mono), name, category, start, price and seats (amber at 10 or fewer, red at 0), compact cards on phones, and a ⋯ menu with Edit, Add seats and Delete. The filters, the 300 ms typing wait and the page live in the URL exactly like the events page (the filter code now sits in shared folders: `hooks/useEventFilters`, `components/filters`, `utils/events`). The four states: skeleton, "No events yet" (no button, New event is in the header), "No events match your filters", error with Try again. New and Edit event dialog: code shown in capitals as typed, price typed in rupees and sent as paise, start time in local time and sent as ISO and must be in the future, Seats only when creating, every problem shown at once under its field; a used code (409) shows under Code, a started or deleted event (409, 404) shows the "Could not save" popup and reloads the table. Add seats shows "Now 48, after: 73". Delete asks with a warning popup first ("Could not delete" if it is refused). Toasts: "Event saved", "Seats added", "Event deleted"; every change reloads the lists, that event's page, bookings and the admin tables as plan 03 §4 says.
 
 **Shared package**
 
@@ -85,7 +86,7 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 
 **Database (Prisma 7.10.1):** `User`, `Session`, `VerificationLink`, `Event`, `Booking`.
 
-**Tests:** 211 API (unit + Supertest), 67 shared and 255 web (Vitest + Testing Library + MSW), all passing.
+**Tests:** 211 API (unit + Supertest), 67 shared and 338 web (Vitest + Testing Library + MSW), all passing.
 
 ## Next: frontend (step 5)
 
@@ -106,8 +107,8 @@ Each group is one red commit, then one green commit. **B** groups change the bac
 | W4    | Events list: search, filters and pages in the URL, seat states                            | ✅ Done     |
 | W5    | Event page and booking dialog, back to the event after login                              | ✅ Done     |
 | W6    | My bookings: tabs, cancel                                                                 | ✅ Done     |
-| W7    | Admin events (lazy): table, create, edit, add seats, delete                               | ⏭️ **Next** |
-| P1    | Playwright: core user flows + accessibility (seed runs on the test DB only)               | ⬜          |
+| W7    | Admin events (lazy): table, create, edit, add seats, delete                               | ✅ Done     |
+| P1    | Playwright: core user flows + accessibility (seed runs on the test DB only)               | ⏭️ **Next** |
 
 ### Extras (in this order)
 

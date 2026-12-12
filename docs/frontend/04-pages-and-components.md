@@ -313,13 +313,14 @@ ManageEventsPage
 ├── AdminFilters     name search, category chips, Upcoming · Past (X9)
 ├── EventTable       (≥ md) shadcn Table
 │   └── row: Code (mono) · Name · Category · Starts · Price · Seats · Sold (X6) · ⋯
-├── EventRowCard ×n  (< md) compact cards, same menu
+├── EventRowCards    (< md) one compact card per event, same menu
 ├── Pagination
 ├── EventFormDialog  create / edit
 └── AddSeatsDialog
 ```
 
 - Seats in amber at 10 or fewer, red at 0 (DESIGN §5.9).
+- The filters are the events page's own pieces (`useEventFilters`, `EventFilters`), kept in shared folders so both pages use the same code. Empty table: "No events yet" with no button, because New event is already in the header.
 - **⋯ menu:** Edit, Add seats, Delete (red). For started events (X9 past tab) the menu items are disabled with the reason "This event has started" (E7).
 - **EventFormDialog:** form schema in `features/admin/schemas.ts`: code shown uppercase as typed (E1), start time as a local date-time field converted to ISO (must be future, E5), price in rupees with up to 2 decimals → paise (E4), seats only when creating (E6), description textarea (X8, optional, counter "0/2000"). It `.pipe()`s into `createEventSchema` / `updateEventSchema`, so the shared rules still decide.
 - **AddSeatsDialog:** one whole-number field (≥ 1), "Now 48, after: 73".
@@ -329,6 +330,7 @@ ManageEventsPage
 | Created / saved / seats added | **toast** "Event saved" / "Seats added"; dialog closes; table reloads                                                                                |
 | 409 code used                 | under Code: "Event code is already used" (E2)                                                                                                        |
 | 409 started, 404 gone         | **error** popup "Could not save"; table reloads                                                                                                      |
+| Delete refused (409, 404)     | **error** popup "Could not delete"; table reloads                                                                                                    |
 | Delete                        | **warning** popup "Delete Rock Night?" "Its confirmed bookings will be cancelled. This cannot be undone." → "Yes, delete it" → toast "Event deleted" |
 
 ### X6: Admin stats — `/admin/stats`

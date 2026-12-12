@@ -146,7 +146,7 @@ apps/web/
     │   │   ├── api/            admin.api.ts, admin.queries.ts
     │   │   ├── hooks/          useAdminEvents, useCreateEvent, useUpdateEvent, useDeleteEvent,
     │   │   │                   useAddSeats, useAdminStats (X6)
-    │   │   ├── components/     EventTable, EventRowCard, EventFormDialog, AddSeatsDialog, StatTiles (X6)
+    │   │   ├── components/     EventTable, EventRowCards, EventFormDialog, AddSeatsDialog, StatTiles (X6)
     │   │   ├── pages/          ManageEventsPage, AdminStatsPage (X6)
     │   │   ├── schemas.ts      the event form in rupees and local time → createEventSchema
     │   │   └── index.ts

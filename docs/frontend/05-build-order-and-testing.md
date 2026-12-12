@@ -163,7 +163,7 @@ DECISIONS entry: **E12** (text in [02](02-routing-and-auth.md) §8.6), added in 
 | Red: tests                                                                                                              | Green: code                                    |
 | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | Admin route is a separate chunk (build output has an admin file; guest's first load doesn't request it — checked in P1) | lazy routes                                    |
-| Table: code in mono, seats amber ≤ 10, red at 0; phone → cards                                                          | `EventTable`, `EventRowCard`                   |
+| Table: code in mono, seats amber ≤ 10, red at 0; phone → cards                                                          | `EventTable`, `EventRowCards`                  |
 | Create: code uppercased; rupees → paise; local time → ISO; seats only when creating; 409 code → under Code              | `EventFormDialog`, `features/admin/schemas.ts` |
 | Edit: no seats field; 409 started → "Could not save" popup, table reloads                                               |                                                |
 | Add seats: "Now 48, after: 73"; success toast                                                                           | `AddSeatsDialog`                               |
