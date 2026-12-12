@@ -1,12 +1,13 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { delay } from 'msw';
+import { delay, http as rest } from 'msw';
 import { describe, expect, it } from 'vitest';
 
-import { useAuthStore } from '@/features/auth';
+import { loadSession, useAuthStore } from '@/features/auth';
 import { failReply, okReply } from '@/test/envelope';
 import { makeUser } from '@/test/factories/user';
 import { renderApp } from '@/test/renderApp';
 import { recordPosts } from '@/test/requests';
+import { server } from '@/test/server';
 
 const asha = makeUser();
 
@@ -31,6 +32,30 @@ describe('VerifyEmailPage', () => {
     expect(useAuthStore.getState().user).toEqual(asha);
     expect(await screen.findByText('Account activated')).toBeVisible();
     expect(sent).toHaveLength(1); // even though StrictMode runs effects twice
+  });
+
+  it('keeps them logged in when the start-up session check answers afterwards', async () => {
+    // main.tsx starts this check as the page opens. Its "no session" can arrive
+    // after the link has already logged them in.
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      rest.get('/api/auth/me', () => failReply(401, { message: 'Not logged in' })),
+      rest.post('/api/auth/refresh', async () => {
+        await held;
+        return failReply(401, { message: 'Session ended' });
+      }),
+    );
+    recordPosts('/api/auth/verify/link-token', () => okReply(asha));
+    const { url } = renderApp({ route: '/auth/verify/link-token', sessionLoading: true });
+    const checking = loadSession();
+
+    await waitFor(() => expect(url()).toBe('/events'));
+    answer();
+    await checking;
+
+    expect(useAuthStore.getState().user).toEqual(asha);
+    expect(screen.getByRole('button', { name: 'Account menu for Asha Rao' })).toBeVisible();
   });
 
   it('explains an expired or used link, with a way back to login', async () => {

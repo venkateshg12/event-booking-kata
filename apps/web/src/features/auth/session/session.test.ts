@@ -125,6 +125,81 @@ describe('loadSession', () => {
   });
 });
 
+// The check is slow and the activation link isn't: someone can sign in while
+// it is still running. Its late answer is then about the past.
+describe('loadSession, when someone signs in while it is checking', () => {
+  const signedIn = makeUser({ id: 'user-2', name: 'Nina Newbie' });
+  const bookings = ['bookings', 'list', 'all'];
+
+  const held = () => {
+    let release!: () => void;
+    const until = new Promise<void>((resolve) => (release = resolve));
+    return { until, release };
+  };
+
+  const signInNow = () => {
+    useAuthStore.getState().setUser(signedIn);
+    queryClient.setQueryData(bookings, ['a booking']);
+  };
+
+  const expectStillSignedIn = () => {
+    expect(useAuthStore.getState()).toMatchObject({ user: signedIn, status: 'ready' });
+    expect(queryClient.getQueryData(bookings)).toBeDefined();
+  };
+
+  it('does not log them out when it finds no session', async () => {
+    const answer = held();
+    meReturns(() => failReply(401, { message: 'Not logged in' }));
+    server.use(
+      rest.post('/api/auth/refresh', async () => {
+        await answer.until;
+        return failReply(401, { message: 'Session ended' });
+      }),
+    );
+
+    const checking = loadSession();
+    signInNow();
+    answer.release();
+    await checking;
+
+    expectStillSignedIn();
+  });
+
+  it('does not log them out when the server cannot be reached', async () => {
+    const answer = held();
+    server.use(
+      rest.get('/api/auth/me', async () => {
+        await answer.until;
+        return HttpResponse.error();
+      }),
+    );
+
+    const checking = loadSession();
+    signInNow();
+    answer.release();
+    await checking;
+
+    expectStillSignedIn();
+  });
+
+  it('does not put an older account back', async () => {
+    const answer = held();
+    server.use(
+      rest.get('/api/auth/me', async () => {
+        await answer.until;
+        return okReply(user);
+      }),
+    );
+
+    const checking = loadSession();
+    signInNow();
+    answer.release();
+    await checking;
+
+    expectStillSignedIn();
+  });
+});
+
 describe('clearSession', () => {
   it('removes the user and every cached reply', () => {
     useAuthStore.getState().setUser(user);
