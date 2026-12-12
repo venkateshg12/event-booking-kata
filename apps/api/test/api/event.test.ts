@@ -85,16 +85,58 @@ describe.each([
   });
 });
 
-describe.each(['/api/events', '/api/events/search'])('GET %s needs a login', (path) => {
-  it('returns 401 when not logged in', async () => {
-    await request(app).get(path).expect(401);
-  });
+// E12: anyone can browse. Lists and search stay upcoming only (E9).
+describe.each(['/api/events', '/api/events/search'])('GET %s is open to everyone', (path) => {
+  const guest = () => request(app).get(path);
 
-  it('shows the same events to users and admins (E9)', async () => {
+  it('returns the upcoming events when not logged in', async () => {
     await insert();
 
-    expect(codes(await user.get(path).expect(200))).toEqual(['ROCK-2027']);
-    expect(codes(await admin.get(path).expect(200))).toEqual(['ROCK-2027']);
+    const res = await guest().expect(200);
+
+    expect(codes(res)).toEqual(['ROCK-2027']);
+  });
+
+  it('shows the same events to guests, users and admins (E9)', async () => {
+    await insert();
+    await insert({ code: 'JAZZ-2027', name: 'Jazz Evening', startsAt: inDays(40) });
+
+    const forGuest = codes(await guest().expect(200));
+
+    expect(forGuest).toEqual(['ROCK-2027', 'JAZZ-2027']);
+    expect(codes(await user.get(path).expect(200))).toEqual(forGuest);
+    expect(codes(await admin.get(path).expect(200))).toEqual(forGuest);
+  });
+
+  it('gives a guest only the PublicEvent fields', async () => {
+    await insert();
+
+    const [event] = (await guest().expect(200)).body.data;
+
+    expect(Object.keys(event).sort()).toEqual([
+      'category',
+      'code',
+      'id',
+      'name',
+      'price',
+      'seatsAvailable',
+      'startsAt',
+      'venue',
+    ]);
+  });
+
+  it('never shows a guest a deleted event (E8)', async () => {
+    await insert({ code: 'GONE-2027', deletedAt: new Date() });
+    await insert();
+
+    expect(codes(await guest().expect(200))).toEqual(['ROCK-2027']);
+  });
+
+  it('never shows a guest an event that has started (E9)', async () => {
+    await insert({ code: 'OLD-2026', startsAt: inDays(-1) });
+    await insert();
+
+    expect(codes(await guest().expect(200))).toEqual(['ROCK-2027']);
   });
 });
 
@@ -277,6 +319,15 @@ describe('GET /api/events', () => {
 });
 
 describe('GET /api/events/search (E10)', () => {
+  it('finds matches for a guest, by name (E12)', async () => {
+    await insert();
+    await insert({ code: 'JAZZ-2027', name: 'Jazz Evening' });
+
+    const res = await request(app).get('/api/events/search?name=rock').expect(200);
+
+    expect(codes(res)).toEqual(['ROCK-2027']);
+  });
+
   const rockDay = inDays(10);
   const jazzDay = inDays(20);
 
