@@ -88,3 +88,9 @@ export const prismaEventRepository = (prisma: PrismaClient): EventRepository => 
     return { events, total };
   },
 });
+
+// Not part of EventRepository: only the demo seed adds events in bulk. An
+// event whose code is already taken (even a deleted one, E2) is skipped, not
+// overwritten. Returns how many were new.
+export const insertNewEvents = async (prisma: PrismaClient, events: NewEvent[]) =>
+  (await prisma.event.createMany({ data: events, skipDuplicates: true })).count;
