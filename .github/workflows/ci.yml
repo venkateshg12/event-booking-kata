@@ -96,6 +96,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The API needs the generated Prisma client and the built shared package.
+      - run: pnpm turbo run build --filter=@event-booking/api...
       - run: pnpm --filter @event-booking/api db:deploy
         env:
           DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
