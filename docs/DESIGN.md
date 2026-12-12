@@ -19,7 +19,7 @@ The look borrows the **style** of two event sites. Nothing else: no code, logos,
 Our own choices on top:
 
 - **No images.** Events have no pictures (image uploads are not planned), so each card shows a **date tile** in its category's colour instead.
-- **Light theme only** for now. shadcn's colour variables make a dark theme easy to add later.
+- **Light theme by default**, with a dark theme and a 'system' choice (X4). shadcn's colour variables carry both.
 - **One primary action per screen**: "Book", "Cancel booking", "New event".
 
 ---
@@ -93,7 +93,7 @@ The API sends ISO dates and paise; formatting lives in `src/utils/` and nowhere 
 
 ## 4. Layout
 
-### Top bar (every logged-in page)
+### Top bar (every page except the auth pages)
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -102,6 +102,7 @@ The API sends ISO dates and paise; formatting lives in `src/utils/` and nowhere 
 ```
 
 - White, `border-b`, sticky. App name ("Event Booking") on the left as plain text with a small indigo dot; no logo.
+- **Guests** see the app name, **Events**, then **Log in** and **Sign up** on the right. While the session is still loading, the right side shows a small grey circle.
 - **Manage events** appears only for admins (B3: admins also see Events and My bookings).
 - The avatar shows the user's initials; its menu has the name, email and **Log out**.
 - The current page's link is `text-zinc-900 font-medium`, the others `text-zinc-500`.
@@ -113,13 +114,15 @@ No top bar. One centred card on the grey background, app name above it.
 
 ### Route guards (in `router.tsx`)
 
-| Route                                                                                      | Who                | Otherwise             |
-| ------------------------------------------------------------------------------------------ | ------------------ | --------------------- |
-| `/login`, `/register`, `/forgot-password`, `/password/reset/:token`, `/auth/verify/:token` | Guests             | Logged in → `/events` |
-| `/events`, `/bookings`                                                                     | Any logged-in user | → `/login`            |
-| `/admin/events`                                                                            | Admins             | Users → `/events`     |
-| `/`                                                                                        | Redirect           | → `/events`           |
-| Anything else                                                                              | Not-found page     |                       |
+| Route                                                               | Who                | Otherwise                           |
+| ------------------------------------------------------------------- | ------------------ | ----------------------------------- |
+| `/events`, `/events/:id`                                            | Everyone           | —                                   |
+| `/login`, `/register`, `/forgot-password`, `/password/reset/:token` | Guests             | Logged in → `redirect` or `/events` |
+| `/auth/verify/:token`                                               | Everyone           | —                                   |
+| `/bookings`, `/profile`                                             | Any logged-in user | → `/login?redirect=…`               |
+| `/admin/events`, `/admin/stats`                                     | Admins             | Guests → login; users → `/events`   |
+| `/`                                                                 | Redirect           | → `/events`                         |
+| Anything else                                                       | Not-found page     |                                     |
 
 ---
 
@@ -178,6 +181,7 @@ Card: "Choose a new password", New password, Confirm password, **Save password**
 
 - Success → **success** popup "Password changed", button "Log in". Every other device is logged out.
 - 400 → "This link is invalid or has expired" with a link to `/forgot-password`.
+- "Confirm password" is checked in the browser only (`features/auth/schemas.ts` extends `resetPasswordSchema`); the API receives just `password`.
 
 ### 5.6 Events — `/events`
 
@@ -225,9 +229,9 @@ Card: "Choose a new password", New password, Confirm password, **Save password**
 - Date line, name (two lines at most), venue with a pin icon.
 - Bottom row: price on the left; seats and the **Book** button on the right.
 - **Sold out**: the button is replaced by a grey "Sold out" label.
-- The whole card is not a link: only the button acts.
+- The whole card opens the event page (`/events/:id`); the **Book** button opens the booking dialog directly. The card is a link with the event name as its text, so screen readers announce it once.
 
-### 5.7 Booking tickets (dialog from the event card)
+### 5.7 Booking tickets (dialog from the event card or the event page)
 
 ```
  ┌───────────────────────────────────────┐
@@ -277,7 +281,7 @@ Card: "Choose a new password", New password, Confirm password, **Save password**
 - Status badge: **Confirmed** (emerald), **Cancelled** (grey, with "Cancelled on 12 Dec"), **Ended** for confirmed bookings of events that have started (grey).
 - The total is the price **paid**, which never changes with the event's price (E11).
 - **Cancel** appears only on confirmed bookings of events that haven't started (B7). It opens a **warning** popup "Cancel this booking?" with "Yes, cancel it"; closing it does nothing.
-- After cancelling: the card's badge turns to Cancelled without a full reload; the events list is refreshed too.
+- After cancelling: a toast 'Booking cancelled', the card's badge turns to Cancelled without a full reload, and the events list and that event's page are refreshed.
 - Bookings of deleted events show as Cancelled like any other (E8).
 - Empty states per tab: "No bookings yet" with a "Browse events" button; "No upcoming bookings"; "No past bookings"; "No cancelled bookings".
 
@@ -321,11 +325,11 @@ Card: "Choose a new password", New password, Confirm password, **Save password**
 - **Seats only appear when creating** (E6). Editing never shows them.
 - 409 "Event code is already used" → error under the Code field (E2).
 - 409 "This event has already started" → **error** popup, then the table refreshes (E7).
-- Success → the dialog closes, a short success popup, the table refreshes.
+- Success → the dialog closes, a toast 'Event saved', the table refreshes.
 
 **Add seats (small dialog)**: "Add seats to Rock Night", one whole-number field (at least 1), current seats shown below it ("Now 48, after: 73").
 
-**Delete**: **warning** popup "Delete Rock Night?" with "Its confirmed bookings will be cancelled. This cannot be undone." and "Yes, delete it" (E8).
+**Delete**: **warning** popup "Delete Rock Night?" with "Its confirmed bookings will be cancelled. This cannot be undone." and "Yes, delete it" (E8). Success → toast 'Event deleted'.
 
 ### 5.10 Not found
 
@@ -381,4 +385,4 @@ Field errors stay **under the field**, never in a popup or a toast.
 
 ## 9. Not in this design
 
-Dark theme, an event details page, event images, payment screens, and the job-queue dashboard (later, admin only).
+Event images, payment screens, and the job-queue dashboard (later, admin only). The event page and dark theme are designed in [frontend/04-pages-and-components.md](frontend/04-pages-and-components.md).

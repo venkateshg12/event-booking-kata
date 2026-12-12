@@ -54,7 +54,7 @@ As you asked: **total seats = `seatsAvailable` + tickets in CONFIRMED bookings.*
 
 It can't drift, because it is never stored. A stored `totalSeats` column would need updating inside every booking, cancel and add-seats transaction, and a migration filling it for old rows; one missed path and it is wrong forever. **I agree with deriving it.** The cost is one grouped query (`SUM(tickets) … WHERE status = 'CONFIRMED' GROUP BY eventId`) per page of 12 events, served by the existing `Booking(eventId)` index. I'd only switch to a stored column if lists ever got slow, which needs far more data than this app will have.
 
-**One choice for you (X7):** the public reply gets a **`sellingFast: boolean`** worked out on the server, not the sold count. Reasons: the rule lives in one place (the API) instead of being copied into the web; and guests don't see exact sales numbers, which real sites keep private (they show "Selling fast", not "312 sold"). Admins get the numbers in X6.
+**Decided (X7):** the public reply gets a **`sellingFast: boolean`** worked out on the server, not the sold count. Reasons: the rule lives in one place (the API) instead of being copied into the web; and guests don't see exact sales numbers, which real sites keep private (they show "Selling fast", not "312 sold"). Admins get the numbers in X6. The 70% is one named constant, `SELLING_FAST_SHARE = 0.7`, in `packages/shared/src/event.ts`.
 
 ### Left out, and why
 
@@ -246,7 +246,7 @@ EventDetailPage
 | Share           | `navigator.share({ title, url })` where the browser has it (phones); otherwise copies the link and shows a toast "Link copied".                              |
 | Add to calendar | Menu: **Google Calendar** (a link with the event's details) and **Download .ics** (Apple, Outlook). The `.ics` file is made in the browser (`utils/ics.ts`). |
 
-Events have no end time. **Assumption for you to confirm:** calendar entries last **2 hours** (`DURATION:PT2H`) and say so in the description. Also offered on confirmed upcoming booking cards.
+Events have no end time. **Decided (DECISIONS UI1):** calendar entries last **2 hours**, from one constant `CALENDAR_DURATION_MINUTES = 120` in `constants/calendar.ts`, so a real end time can replace it later in one place. Also offered on confirmed upcoming booking cards.
 
 ---
 

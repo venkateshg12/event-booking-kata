@@ -56,7 +56,7 @@ Full design, flows and code: [auth/JWT_AUTHENTICATION.md](auth/JWT_AUTHENTICATIO
 - Cookies use `SameSite=Lax`, and `Secure` in production. The frontend proxies `/api/*` (Vite locally, Vercel in production), so there is **no CORS** and **no Axios `withCredentials`**.
 - **On a 401, the frontend refreshes once and retries the request.** Requests that fail meanwhile wait for the same refresh. If the refresh fails, the user is logged out.
 - A wrong email and a wrong password give the **same** message: `"Invalid email or password"`.
-- **Register** creates a normal user and does **not** log in; the frontend calls login right after. Any `role` sent by the client is ignored. Admins come from the seed script.
+- **Register** creates a normal user, does **not** log in, and emails an activation link. The frontend shows "Check your email"; the user logs in after activating. Any `role` sent by the client is ignored. Admins come from the seed script.
 - Passwords are hashed with **bcrypt**.
 - Later, after the core features: **forgot / reset password** and **Google sign-in / sign-up**.
 
@@ -114,6 +114,12 @@ Every response uses one envelope, built with `ok()` and `fail()`:
 | B8  | **Cancelling twice at once:** one transaction; mark cancelled only where the status is still confirmed, and return the tickets only if that changed a row. |
 | B9  | **My Bookings** has tabs: **All, Upcoming, Past, Cancelled**, newest first.                                                                                |
 
+### Web app
+
+| #   | Rule                                                                                                                                                                                                 |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UI1 | **Add to calendar:** events have no end time, so calendar entries last **2 hours** from the start. The length is one constant, `CALENDAR_DURATION_MINUTES`, so a real end time can replace it later. |
+
 ### Time
 
 All times are stored in UTC (`timestamptz`) and sent as ISO 8601. The server's clock decides. An event has **started** when its start time ≤ now.
@@ -126,4 +132,4 @@ All times are stored in UTC (`timestamptz`) and sent as ISO 8601. The server's c
 4. Bookings
 5. Frontend
 
-Only after those work: forgot / reset password, Google sign-in, the background job, and the rate limiter.
+Forgot / reset password and Google sign-in were built before events. The background job and the rate limiter come after the frontend.

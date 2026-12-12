@@ -33,6 +33,7 @@ _Written: 2026-12-12._
 - Runs against the **real API on the test database** (port 5441) and the built web app (`vite preview`), started by `playwright.config.ts` `webServer`. Chromium only in CI to keep it fast; Firefox and WebKit locally if wanted.
 - One worker: the test database is shared (same reason API test files run one at a time).
 - Data: a small test-only script `apps/api/test/e2e/seed.ts` clears the tables and inserts a verified user, an admin and a few events (some nearly sold out). It reuses the existing seed helper, adds no product code, and runs before each spec file.
+- **The seed only ever touches the test database.** Before anything else it checks that `DATABASE_URL` points at `localhost:5441/event_booking_test` and stops with an error otherwise, so it can't run against dev (5440) or production. A unit test covers that check: dev and production-looking URLs are refused.
 - Every spec runs `new AxeBuilder({ page }).analyze()` on each page it visits and expects no violations.
 - CI: a new `e2e` job after the current one: install Chromium (`pnpm exec playwright install --with-deps chromium`), migrate the test DB, run, upload the report on failure.
 
@@ -43,9 +44,9 @@ _Written: 2026-12-12._
 ```
 D0 docs ─► W0 scaffold ─► W1 foundation ─► W2 shell + guards ─► W3 auth pages
    ─► B1 public events ─► B2 event by id ─► W4 events list ─► W5 event page + booking
-   ─► W6 my bookings ─► W7 admin ─► E1 core user flows
+   ─► W6 my bookings ─► W7 admin ─► P1 core user flows
    ─► extras: W8 (X2) ─► W9 (X3) ─► W10 (X4) ─► B3+W11 (X1) ─► B4+W12 (X6) ─► B5+W13 (X5)
-              ─► B6+W14 (X7) ─► B7+W15 (X8) ─► B8+W16 (X9) ─► B9+W17 (X10) ─► E2 extra flows
+              ─► B6+W14 (X7) ─► B7+W15 (X8) ─► B8+W16 (X9) ─► B9+W17 (X10) ─► P2 extra flows
 ```
 
 **B1 comes before the events page (W4)**, as you asked: the events page is built public from its first line, so it never has a "login required" version to undo.
@@ -161,14 +162,14 @@ DECISIONS entry:
 
 | Red: tests                                                                                                              | Green: code                                    |
 | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Admin route is a separate chunk (build output has an admin file; guest's first load doesn't request it — checked in E1) | lazy routes                                    |
+| Admin route is a separate chunk (build output has an admin file; guest's first load doesn't request it — checked in P1) | lazy routes                                    |
 | Table: code in mono, seats amber ≤ 10, red at 0; phone → cards                                                          | `EventTable`, `EventRowCard`                   |
 | Create: code uppercased; rupees → paise; local time → ISO; seats only when creating; 409 code → under Code              | `EventFormDialog`, `features/admin/schemas.ts` |
 | Edit: no seats field; 409 started → "Could not save" popup, table reloads                                               |                                                |
 | Add seats: "Now 48, after: 73"; success toast                                                                           | `AddSeatsDialog`                               |
 | Delete: warning popup → toast; lists, bookings and event page reload                                                    | `useDeleteEvent`                               |
 
-### E1 — Core user flows (Playwright)
+### P1 — Core user flows (Playwright)
 
 | Spec                      | Flow                                                                                                                           |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -192,18 +193,18 @@ DECISIONS entry:
 
 ### W9 — X3 share and calendar (frontend)
 
-| Red                                                                                                          | Green                           |
-| ------------------------------------------------------------------------------------------------------------ | ------------------------------- |
-| Share uses `navigator.share` when present, else copies and shows "Link copied"                               | `ShareButton`                   |
-| `.ics` text has the name, venue, start in UTC, `DURATION:PT2H`, and escapes commas; Google link has the same | `utils/ics.ts`, `AddToCalendar` |
-| Shown on confirmed upcoming booking cards only                                                               | `BookingCard`                   |
+| Red                                                                                                                                                        | Green                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Share uses `navigator.share` when present, else copies and shows "Link copied"                                                                             | `ShareButton`                   |
+| `.ics` text has the name, venue, start in UTC, a duration from `CALENDAR_DURATION_MINUTES` (`PT2H`), and escapes commas; Google link has the same end time | `utils/ics.ts`, `AddToCalendar` |
+| Shown on confirmed upcoming booking cards only                                                                                                             | `BookingCard`                   |
 
 ### W10 — X4 dark mode (frontend)
 
 | Red                                                                                                         | Green                                                  |
 | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | Choosing Dark adds `dark` to `<html>` and is remembered after reload; System follows `prefers-color-scheme` | `ThemeProvider`, `ThemeToggle`, script in `index.html` |
-| axe passes in dark mode (E2)                                                                                | dark colour variables                                  |
+| axe passes in dark mode (P2)                                                                                | dark colour variables                                  |
 
 ### B3 + W11 — X1 sorting
 
@@ -256,13 +257,13 @@ DECISIONS entry:
 
 **B6 (backend)**
 
-| Red                                                                                                                        | Green                                                             |
-| -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `sellingFast` is true when confirmed tickets ≥ 70% of total seats **and** seats are left; false when sold out or below 70% | worked out in the event service from the same grouped query as B4 |
-| It is in list, search and `GET /:id` replies; no sold count is exposed                                                     | `PublicEvent.sellingFast`                                         |
-| After a cancel drops sales below 70%, it turns false                                                                       |                                                                   |
+| Red                                                                                                                                              | Green                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| `sellingFast` is true when confirmed tickets ≥ `SELLING_FAST_SHARE` (0.7) of total seats **and** seats are left; false when sold out or below it | worked out in the event service from the same grouped query as B4 |
+| It is in list, search and `GET /:id` replies; no sold count is exposed                                                                           | `PublicEvent.sellingFast`                                         |
+| After a cancel drops sales below the share, it turns false                                                                                       |                                                                   |
 
-> | E16 | **Selling fast:** an event is "selling fast" when at least 70% of its total seats (E15) are in confirmed bookings and some are left. The API sends only `sellingFast: true/false`, never sales numbers. |
+> | E16 | **Selling fast:** an event is "selling fast" when at least 70% of its total seats (E15) are in confirmed bookings and some are left. The 70% is one constant, `SELLING_FAST_SHARE`, in `packages/shared`. The API sends only `sellingFast: true/false`, never sales numbers. |
 
 **W14 (web):** `seatState` gains `sellingFast` (order: Started, Sold out, Only _n_ left, Selling fast); factories gain the field.
 
@@ -308,7 +309,7 @@ DECISIONS entry:
 
 **W17 (web):** `useMyBookings` becomes `useInfiniteQuery`; **Load more** button with "Showing 10 of 23"; cancel still updates the card in place.
 
-### E2 — Extra user flows (Playwright)
+### P2 — Extra user flows (Playwright)
 
 Sort and quick filters survive a reload; share copies the link; dark mode passes axe; admin stats change after a booking; profile name change shows in the top bar; selling fast appears after enough bookings; past tab shows a started event with its menu disabled; Load more on My bookings.
 
@@ -338,6 +339,6 @@ Sort and quick filters survive a reload; share copies the link; dark mode passes
 | Web core   | W0–W7                         | 8     |
 | Backend    | B1, B2 (core); B3–B9 (extras) | 9     |
 | Web extra  | W8–W17                        | 10    |
-| End-to-end | E1, E2                        | 2     |
+| End-to-end | P1, P2                        | 2     |
 
 New DECISIONS.md entries: **E12–E18, U1, B10**, plus the fixes F1–F9.

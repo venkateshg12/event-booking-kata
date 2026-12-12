@@ -2024,6 +2024,13 @@ One OAuth client does both jobs. If you already have one, you only need these ch
 
 Paste these once `apps/web` exists.
 
+> The final file locations and four changes are in [frontend/02-routing-and-auth.md](../frontend/02-routing-and-auth.md) §6 and [frontend/03-data-layer.md](../frontend/03-data-layer.md):
+>
+> 1. Files live under `src/features/auth/` (store, api, hooks, google, components) and `src/lib/http.ts`; imports use `@/…`, not `../`.
+> 2. `http.ts` does not import the store. It exports `onSessionExpired(callback)`; the auth feature registers `clearSession`, which clears the store **and** the TanStack cache.
+> 3. Replies are typed with `ApiEnvelope<T, M>` from `@event-booking/shared` (it has `meta` for pagination), not a local `Envelope<T>`.
+> 4. The store also has `status: 'loading' | 'ready'`.
+
 ### 🟢 NEW `apps/web/src/lib/http.ts`
 
 ```ts
@@ -2245,10 +2252,10 @@ export function GoogleSignInButton() {
 
 ### Pages to build
 
-| Page                     | Calls            | Notes                                                      |
-| ------------------------ | ---------------- | ---------------------------------------------------------- |
-| `/register`              | `register`       | Then show "Check your email". Add `<GoogleSignInButton />` |
-| `/login`                 | `login`          | On code `EMAIL_NOT_VERIFIED`, offer `resendActivation`     |
-| `/auth/verify/:token`    | `verifyEmail`    | Save the user, go to the home page                         |
-| `/forgot-password`       | `forgotPassword` | Show "Check your email"                                    |
-| `/password/reset/:token` | `resetPassword`  | Then go to `/login`                                        |
+| Page                     | Calls            | Notes                                                                                                                                                                                  |
+| ------------------------ | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/register`              | `register`       | Then show "Check your email". Add `<GoogleSignInButton />`                                                                                                                             |
+| `/login`                 | `login`          | On code `EMAIL_NOT_VERIFIED`, show the 'Activate your account' popup; the API has already sent a new link. `resendActivation` stays for the expired-link card on `/auth/verify/:token` |
+| `/auth/verify/:token`    | `verifyEmail`    | Save the user, go to the home page                                                                                                                                                     |
+| `/forgot-password`       | `forgotPassword` | Show "Check your email"                                                                                                                                                                |
+| `/password/reset/:token` | `resetPassword`  | Then go to `/login`                                                                                                                                                                    |

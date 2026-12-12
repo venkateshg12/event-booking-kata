@@ -146,7 +146,7 @@ return (
 | When                                | Type      | Button           |
 | ----------------------------------- | --------- | ---------------- |
 | Registered                          | `success` | Go to login      |
-| Login before activating the account | `info`    | Send a new link  |
+| Login before activating the account | `info`    | OK               |
 | Forgot password sent                | `success` | Back to login    |
 | Password changed                    | `success` | Log in           |
 | Booking confirmed                   | `success` | View my bookings |
@@ -155,3 +155,5 @@ return (
 | Any failed request                  | `error`   | OK               |
 
 For the two warnings, closing the popup without pressing the button does nothing.
+
+The API has already emailed a fresh link when it returns `EMAIL_NOT_VERIFIED`, so the popup only says so.

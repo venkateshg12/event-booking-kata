@@ -125,53 +125,32 @@ Response types never include a password or its hash. Dates are ISO strings.
 
 ## Frontend (`apps/web`)
 
-### Data flow
+Full plan: [frontend/01-architecture.md](frontend/01-architecture.md). In short:
 
 ```
-page  →  component  →  hook (TanStack Query)  →  api function  →  Axios (lib/http.ts)  →  backend
+page → feature component → feature hook (TanStack Query) → feature api function → lib/http.ts (Axios) → backend
 ```
 
-### Folder structure
-
 ```
-apps/web/
-├── index.html
-├── vite.config.ts              forwards /api to the backend locally
-├── vercel.json                 forwards /api to the backend in production
-├── components.json             shadcn/ui configuration
-└── src/
-    ├── main.tsx
-    ├── App.tsx
-    ├── router.tsx              all routes and their guards
-    │
-    ├── api/                    one file per feature: auth, event, booking
-    ├── hooks/                  one folder per feature, one hook per action
-    │   ├── auth/               useRegister, useLogin, useLogout, useCurrentUser
-    │   ├── events/             useEvents, useCreateEvent, useUpdateEvent, useDeleteEvent, useAddSeats
-    │   └── bookings/           useBookTickets, useMyBookings, useCancelBooking
-    ├── pages/                  Events, MyBookings, NotFound, admin/ (ManageEvents),
-    │                           auth/ (Login, Register, Verify, ForgotPassword, ResetPassword)
-    ├── components/
-    │   ├── admin/              event table, event form, add-seats dialog
-    │   ├── user/               event card, filters, booking dialog, booking card
-    │   ├── auth/               auth loader, route guards, Google button (later)
-    │   ├── common/             loader, empty state, error message, pagination
-    │   ├── layout/             user and admin layouts
-    │   └── ui/                 shadcn/ui components
-    ├── store/                  auth.store.ts: the logged-in user only
-    ├── lib/                    http.ts (Axios + refresh-and-retry), queryClient.ts, utils.ts
-    ├── types/                  types used only by the frontend
-    ├── constants/              fixed values, such as category labels and page size
-    └── utils/                  formatting for dates and prices (paise → rupees)
+apps/web/src/
+├── app/          router (routes, guards, lazy admin/profile), layouts, providers, error pages
+├── features/     auth, events, bookings, admin, profile — each with api/, hooks/, components/, pages/, index.ts
+├── components/   ui/ (shadcn) and common/ (AlertPopup, EmptyState, Pagination…)
+├── hooks/        usePopup, useDebouncedValue
+├── lib/          http.ts (Axios + refresh-and-retry), apiError.ts, queryClient.ts
+├── utils/        format/ — dates, prices (paise → rupees), seats
+├── constants/    categories, config
+└── test/         MSW server and handlers, factories, render helpers
 ```
 
 ### Rules
 
-- **One hook per action.** Components call hooks, never Axios directly.
-- **One Axios instance** in `lib/http.ts`. On a 401 it refreshes once and retries; other failing requests wait for that refresh; if it fails, the user is logged out.
-- **Zustand holds only the logged-in user.** Server data lives in TanStack Query.
-- **Search filters and the page number live in the URL.**
-- **Route guards live in `router.tsx`**, not inside each page.
+- **One hook per API call.** Components call hooks, never Axios.
+- **Features import each other only through `index.ts`**; shared folders never import features. ESLint enforces both.
+- **One Axios instance** in `lib/http.ts`. On a 401 it refreshes once and retries; other requests wait for that refresh; if it fails, the session is cleared.
+- **Zustand holds only the logged-in user** and whether the first session check is done. Server data lives in TanStack Query.
+- **Filters, page, sort and tabs live in the URL.**
+- **Route guards are layout routes in `app/router/router.tsx`**, not checks inside pages.
 
 ---
 
