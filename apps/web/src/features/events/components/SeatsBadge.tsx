@@ -12,9 +12,9 @@ export function SeatsBadge({ state, seats }: { state: SeatState; seats: number }
       className={cn(
         'text-sm tabular-nums',
         state === 'available' && 'text-zinc-500',
-        state === 'few' && 'font-medium text-amber-600',
+        state === 'few' && 'font-medium text-amber-700',
         (state === 'soldOut' || state === 'started') &&
-          'rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-500',
+          'rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-600',
       )}
     >
       {text}

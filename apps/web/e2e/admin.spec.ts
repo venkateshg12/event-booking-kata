@@ -42,7 +42,7 @@ test('an admin creates, edits, adds seats to and deletes an event', async ({ pag
   // The seeded events, with seats in colour.
   await expect(row(page, 'Rock Night').getByText('ROCK-E2E')).toBeVisible();
   await expect(row(page, 'City Marathon').getByText('6', { exact: true })).toHaveClass(
-    /text-amber-600/,
+    /text-amber-700/,
   );
   await expect(row(page, 'Hamlet').getByText('0', { exact: true })).toHaveClass(/text-red-600/);
   await expectNoA11yViolations(page);

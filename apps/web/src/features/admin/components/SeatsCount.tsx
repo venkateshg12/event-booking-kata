@@ -8,7 +8,7 @@ export function SeatsCount({ seats }: { seats: number }) {
       className={cn(
         'tabular-nums',
         seats === 0 && 'font-medium text-red-600',
-        seats > 0 && seats <= FEW_SEATS && 'font-medium text-amber-600',
+        seats > 0 && seats <= FEW_SEATS && 'font-medium text-amber-700',
       )}
     >
       {seats}

@@ -61,7 +61,7 @@ describe('ManageEventsPage: the table', () => {
     await openAdmin([makeEvent({ startsAt: rock.startsAt, seatsAvailable: seats })]);
 
     const cell = rowFor('Rock Night').getByText(String(seats));
-    expect(cell.classList.contains('text-amber-600')).toBe(colour === 'amber');
+    expect(cell.classList.contains('text-amber-700')).toBe(colour === 'amber');
     expect(cell.classList.contains('text-red-600')).toBe(colour === 'red');
   });
 
@@ -115,7 +115,7 @@ describe('ManageEventsPage: on a phone', () => {
     await openAdmin();
 
     const [, marathonCard, hamletCard] = cards().getAllByRole('listitem');
-    expect(within(marathonCard!).getByText('6')).toHaveClass('text-amber-600');
+    expect(within(marathonCard!).getByText('6')).toHaveClass('text-amber-700');
     expect(within(hamletCard!).getByText('0')).toHaveClass('text-red-600');
   });
 
