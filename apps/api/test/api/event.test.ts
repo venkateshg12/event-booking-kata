@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -57,6 +59,7 @@ let user: ReturnType<typeof request.agent>;
 const codes = (res: request.Response) => res.body.data.map((event: { code: string }) => event.code);
 
 beforeEach(async () => {
+  await prisma.booking.deleteMany(); // a test books tickets; bookings point at events and users
   await prisma.event.deleteMany();
   await prisma.user.deleteMany();
   admin = await loggedInAs('ADMIN');
@@ -64,6 +67,7 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
+  await prisma.booking.deleteMany();
   await prisma.event.deleteMany();
   await prisma.$disconnect();
 });
@@ -137,6 +141,92 @@ describe.each(['/api/events', '/api/events/search'])('GET %s is open to everyone
     await insert();
 
     expect(codes(await guest().expect(200))).toEqual(['ROCK-2027']);
+  });
+});
+
+// E12: one event, open to everyone. Started events still open (old shared
+// links, My bookings); deleted or unknown ones are 404.
+describe('GET /api/events/:id (E12)', () => {
+  const PUBLIC_EVENT_KEYS = [
+    'category',
+    'code',
+    'id',
+    'name',
+    'price',
+    'seatsAvailable',
+    'startsAt',
+    'venue',
+  ];
+
+  it('returns the event to a guest, with only the PublicEvent fields', async () => {
+    const { id, startsAt } = await insert();
+
+    const res = await request(app).get(`/api/events/${id}`).expect(200);
+
+    expect(Object.keys(res.body.data).sort()).toEqual(PUBLIC_EVENT_KEYS);
+    expect(res.body.data).toEqual({
+      id,
+      code: 'ROCK-2027',
+      name: 'Rock Night',
+      venue: 'Palace Grounds',
+      category: 'concert',
+      startsAt: new Date(startsAt).toISOString(),
+      price: 50000,
+      seatsAvailable: 100,
+    });
+  });
+
+  it('gives guests, users and admins the same reply', async () => {
+    const { id } = await insert();
+
+    const forGuest = (await request(app).get(`/api/events/${id}`).expect(200)).body;
+
+    expect((await user.get(`/api/events/${id}`).expect(200)).body).toEqual(forGuest);
+    expect((await admin.get(`/api/events/${id}`).expect(200)).body).toEqual(forGuest);
+  });
+
+  it('still returns an event that has started', async () => {
+    const { id } = await insert({ code: 'OLD-2026', startsAt: inDays(-1) });
+
+    const res = await request(app).get(`/api/events/${id}`).expect(200);
+
+    expect(res.body.data.code).toBe('OLD-2026');
+  });
+
+  it.each([
+    ['a guest', () => request(app)],
+    ['a user', () => user],
+    ['an admin', () => admin],
+  ])('returns 404 "Event not found" for a deleted event, to %s', async (_who, as) => {
+    const { id } = await insert({ deletedAt: new Date() });
+
+    const res = await as().get(`/api/events/${id}`).expect(404);
+
+    expect(res.body.status).toBe('error');
+    expect(res.body.errors[0].message).toBe('Event not found');
+  });
+
+  it('returns 404 for a deleted event even to the user whose booking it cancelled (E8)', async () => {
+    const { id } = await insert();
+    await user.post('/api/bookings').send({ eventId: id, tickets: 2 }).expect(201);
+    await admin.delete(`/api/events/${id}`).expect(200);
+
+    const res = await user.get(`/api/events/${id}`).expect(404);
+
+    expect(res.body.errors[0].message).toBe('Event not found');
+  });
+
+  it.each([
+    ['an unknown id', randomUUID()],
+    ['a malformed id', 'not-an-id'],
+    ['a very long id', 'x'.repeat(500)],
+    ['an id with quotes', encodeURIComponent("1' OR '1'='1")],
+  ])('returns 404, not 500, for %s', async (_case, id) => {
+    await insert();
+
+    const res = await request(app).get(`/api/events/${id}`).expect(404);
+
+    expect(res.body.errors[0].message).toBe('Event not found');
   });
 });
 

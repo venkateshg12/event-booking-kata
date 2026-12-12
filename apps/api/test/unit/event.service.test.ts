@@ -70,6 +70,50 @@ describe('create', () => {
   });
 });
 
+// E12: one event for anyone. Checks only deletedAt, never the start time.
+describe('get', () => {
+  it('returns the public fields of an upcoming event', async () => {
+    const { id } = await events.create(newEvent());
+
+    const event = await events.get(id);
+
+    expect(event).toEqual({
+      id,
+      code: 'ROCK-2027',
+      name: 'Rock Night',
+      venue: 'Palace Grounds',
+      category: 'concert',
+      startsAt: expect.any(String),
+      price: 50000,
+      seatsAvailable: 100,
+    });
+  });
+
+  it('returns an event that has started', async () => {
+    const { id } = await events.create(newEvent({ startsAt: fromNow(DAY_MS) }));
+    fakes.advanceTime(2 * DAY_MS);
+
+    await expect(events.get(id)).resolves.toMatchObject({ id });
+  });
+
+  it('throws 404 for a deleted event', async () => {
+    const { id } = await events.create(newEvent());
+    await events.remove(id);
+
+    await expect(events.get(id)).rejects.toMatchObject({
+      statusCode: 404,
+      message: 'Event not found',
+    });
+  });
+
+  it('throws 404 for an unknown id', async () => {
+    await expect(events.get('no-such-id')).rejects.toMatchObject({
+      statusCode: 404,
+      message: 'Event not found',
+    });
+  });
+});
+
 describe('update', () => {
   it('changes the details and leaves the seats alone (E6)', async () => {
     const { id } = await events.create(newEvent());
