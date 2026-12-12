@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Vite bundles the code, so modules resolve the way a bundler does.
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    // TS 6 defaults `types` to []: only Vite's browser types here, no Node.
+    "types": ["vite/client"],
+    // TS 6 rejects `baseUrl` (TS5101); `paths` alone is relative to this file.
+    "paths": { "@/*": ["./src/*"] },
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false
+  },
+  "include": ["src"]
+}
