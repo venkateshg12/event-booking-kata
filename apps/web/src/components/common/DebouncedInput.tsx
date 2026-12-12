@@ -1,8 +1,15 @@
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type FocusEvent,
+  type FormEvent,
+} from 'react';
 
 import { Input } from '@/components/ui/input';
 
-type Props = Omit<ComponentProps<typeof Input>, 'value' | 'onChange'> & {
+type Props = Omit<ComponentProps<typeof Input>, 'value' | 'onChange' | 'onInput' | 'onBlur'> & {
   value: string; // what the URL holds now
   onCommit: (value: string) => void;
   delay?: number;
@@ -36,20 +43,30 @@ export function DebouncedInput({ value, onCommit, delay = 300, resetKey = 0, ...
   // A pending commit must not outlive the box, or a reset.
   useEffect(() => () => clearTimeout(timer.current), [resetKey]);
 
-  return (
-    <Input
-      {...props}
-      value={text}
-      onChange={(event) => {
-        const next = event.target.value;
-        setText(next);
-        clearTimeout(timer.current);
-        timer.current = setTimeout(() => {
-          const committed = next.trim();
-          setSeen(committed); // our own change: not "the URL changed on its own"
-          onCommit(committed);
-        }, delay);
-      }}
-    />
-  );
+  function type(event: FormEvent<HTMLInputElement>) {
+    const box = event.currentTarget;
+    const next = box.value;
+    setText(next);
+    clearTimeout(timer.current);
+    // A number box reports '' for half-typed text ("-", "1e") as it does when
+    // empty. Half-typed text is not sent: the value in use stays.
+    if (box.validity.badInput) return;
+    timer.current = setTimeout(() => {
+      const committed = next.trim();
+      setSeen(committed); // our own change: not "the URL changed on its own"
+      onCommit(committed);
+    }, delay);
+  }
+
+  // Left half-typed: show what is in use again.
+  function leave(event: FocusEvent<HTMLInputElement>) {
+    const box = event.currentTarget;
+    if (!box.validity.badInput) return;
+    box.value = value; // React won't write '' over '': clear the box itself
+    setText(value);
+  }
+
+  // onInput too: React's onChange stays silent when "-" is erased, because the
+  // value was '' before and after, yet the box is now empty on purpose.
+  return <Input {...props} value={text} onChange={type} onInput={type} onBlur={leave} />;
 }

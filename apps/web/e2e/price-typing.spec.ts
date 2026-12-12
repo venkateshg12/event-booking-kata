@@ -50,6 +50,21 @@ for (const { name, path, asAdmin } of [
       });
     }
 
+    test('with no price set, half-typed text is gone after leaving the box', async ({ page }) => {
+      await page.clock.install();
+      await page.goto(path);
+      const box = page.getByLabel('Max price');
+      await box.click();
+
+      await page.keyboard.type('1e');
+      await pause(page);
+      await box.blur();
+
+      expect(await halfTyped(box)).toBe(false);
+      await expect(box).toHaveValue('');
+      await expect(page).toHaveURL(path);
+    });
+
     test('a pause in the middle of 1e3 does not stop it being typed', async ({ page }) => {
       await openWithMaxPrice(page, path);
 
@@ -57,9 +72,11 @@ for (const { name, path, asAdmin } of [
       await pause(page);
       await expect(page).toHaveURL(`${path}?maxPrice=500`);
 
+      const asked = page.waitForRequest(/maxPrice=100000(&|$)/); // 1000 rupees, in paise
       await page.keyboard.type('3');
       await pause(page);
-      await expect(page).toHaveURL(`${path}?maxPrice=1000`);
+      await expect(page).toHaveURL(`${path}?maxPrice=1e3`);
+      await asked;
     });
 
     test('emptying the box after half-typed text still removes the price', async ({ page }) => {
