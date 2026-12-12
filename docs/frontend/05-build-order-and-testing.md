@@ -177,7 +177,7 @@ DECISIONS entry: **E12** (text in [02](02-routing-and-auth.md) §8.6), added in 
 | `book-and-cancel.spec.ts` | Guest clicks Book → logs in → back on the event with the dialog open → books 2 → sees it in My bookings → cancels → seats back |
 | `auth.spec.ts`            | Register shows "Check your email"; wrong password message; logout returns to guest view                                        |
 | `admin.spec.ts`           | Admin creates an event, edits it, adds seats, deletes it; a user can't open `/admin/events`                                    |
-| `last-seats.spec.ts`      | Two browser contexts book the last seats; one gets "Could not book" (not built in P1; may be added later)                      |
+| `last-seats.spec.ts`      | Two browser contexts book the last seats; one gets "Could not book"                                                            |
 | `accessibility.spec.ts`   | axe on guest pages, the booking dialog, My bookings, Manage events and its dialogs, at 1280 and 375 px                         |
 | Every spec                | axe finds no violations; one run at 375 px wide                                                                                |
 
