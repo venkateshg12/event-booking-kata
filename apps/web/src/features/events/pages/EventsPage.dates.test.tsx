@@ -101,3 +101,64 @@ describe('EventsPage: typing a date', () => {
     await waitFor(() => expect(box('From')).toHaveValue(''));
   });
 });
+
+// Retyping a month as 12 applies January, then December. One stay in a date box
+// is one history entry, so one Back press undoes it.
+describe('EventsPage: editing a date and the history', () => {
+  const APRIL = '/events?from=2027-04-01';
+
+  // Sets the box and waits for the URL to follow.
+  const enter = async (url: () => string, date: string) => {
+    put('From', date);
+    await waitFor(() => expect(url()).toBe(`/events?from=${date}`));
+  };
+  const back = async (router: ReturnType<typeof renderApp>['router'], url: () => string) => {
+    await router.navigate(-1);
+    await waitFor(() => expect(url()).toBe(APRIL));
+    await waitFor(() => expect(box('From')).toHaveValue('2027-04-01'));
+  };
+
+  it('later edits without leaving the box replace the first one', async () => {
+    const { url, router } = await openEvents(APRIL);
+
+    await enter(url, '2027-01-01');
+    await enter(url, '2027-12-01');
+
+    await back(router, url);
+  });
+
+  it('after leaving the box, the next edit adds its own entry', async () => {
+    const { url, router } = await openEvents(APRIL);
+
+    await enter(url, '2027-05-01');
+    fireEvent.blur(box('From'));
+    await enter(url, '2027-06-01');
+
+    await router.navigate(-1);
+    await waitFor(() => expect(url()).toBe('/events?from=2027-05-01'));
+  });
+
+  it('after Back, still in the box, the next date adds an entry', async () => {
+    const { url, router } = await openEvents(APRIL);
+
+    await enter(url, '2027-05-01');
+    await back(router, url);
+    await enter(url, '2027-06-01');
+
+    // Replacing here would lose April.
+    await back(router, url);
+  });
+
+  it('erasing a half-typed date first does not replace an older entry', async () => {
+    const { user, url, router } = await openEvents();
+    await user.click(screen.getByRole('button', { name: 'Concert' }));
+
+    put('From', HALF_TYPED);
+    put('From', ''); // nothing was applied, so there is nothing to replace
+    put('From', '2027-04-01');
+    await waitFor(() => expect(url()).toBe('/events?category=concert&from=2027-04-01'));
+
+    await router.navigate(-1);
+    await waitFor(() => expect(url()).toBe('/events?category=concert'));
+  });
+});
