@@ -472,6 +472,66 @@ describe('EventsPage: quick filters', () => {
   });
 });
 
+// A price the API can't take filters nothing, so typing one over a working
+// price must not take that price away. The box is set in one step, as a paste is.
+describe('EventsPage: an unusable price with Free off', () => {
+  const put = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+  it.each([
+    ['Min price', 'minPrice', '-5'],
+    ['Max price', 'maxPrice', '-5'],
+    ['Min price', 'minPrice', '21474837'],
+    ['Max price', 'maxPrice', '99999999'],
+  ])('%s: the working price stays when %s=%s is typed over it', async (label, key, text) => {
+    const sent = replyWith();
+    const { url, router } = await openEvents(`/events?${key}=500`);
+    await screen.findByRole('article', { name: 'Rock Night' });
+
+    put(label, text);
+    await afterTypingWait();
+
+    expect(url()).toBe(`/events?${key}=500`);
+    expect(router.state.historyAction).toBe('POP'); // no new history entry
+    expect(sent).toHaveLength(1); // nothing new was asked
+    expect(screen.getByLabelText(label)).toHaveValue(500); // what is filtering
+  });
+
+  it('with no price set, it changes nothing and the box empties', async () => {
+    const sent = replyWith();
+    const { url, router } = await openEvents();
+    await screen.findByRole('article', { name: 'Rock Night' });
+
+    put('Max price', '-5');
+    await afterTypingWait();
+
+    expect(url()).toBe('/events');
+    expect(router.state.historyAction).toBe('POP');
+    expect(sent).toHaveLength(1);
+    expect(screen.getByLabelText('Max price')).toHaveValue(null);
+  });
+
+  it('does not send a later page back to page 1', async () => {
+    replyWith(() => paged({ page: 2 }));
+    const { url } = await openEvents('/events?maxPrice=500&page=2');
+    await screen.findByRole('article', { name: 'Rock Night' });
+
+    put('Max price', '-5');
+    await afterTypingWait();
+
+    expect(url()).toBe('/events?maxPrice=500&page=2');
+  });
+
+  it('emptying the box still removes the price', async () => {
+    replyWith();
+    const { url } = await openEvents('/events?maxPrice=500');
+
+    put('Max price', '');
+
+    await waitFor(() => expect(url()).toBe('/events'));
+  });
+});
+
 describe('EventsPage: Clear filters', () => {
   it('is not shown when no filter is set', async () => {
     replyWith();
