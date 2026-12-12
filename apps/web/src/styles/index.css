@@ -18,6 +18,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -46,6 +47,7 @@
   --popover: var(--color-white);
   --popover-foreground: var(--color-zinc-900);
   --primary: var(--color-indigo-600); /* buttons */
+  --primary-hover: var(--color-indigo-700); /* white text stays above 4.5:1 */
   --primary-foreground: var(--color-white);
   --secondary: var(--color-zinc-100);
   --secondary-foreground: var(--color-zinc-900);

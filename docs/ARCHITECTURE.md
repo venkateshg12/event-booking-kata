@@ -56,14 +56,14 @@ apps/api/
 │   ├── worker.ts                (later) runs the background worker
 │   ├── seed/                    seedAdmin.ts: a verified admin, used by prisma/seed.ts
 │   │
-│   ├── config/                  db.ts (Prisma client), deps.ts (real dependencies)
+│   ├── config/                  db.ts (Prisma client), redis.ts (Redis clients), deps.ts (real dependencies)
 │   ├── constants/               env.ts, http.ts, appErrorCode.ts, verificationLinkType.ts
 │   ├── routes/                  auth.route.ts, event.route.ts, booking.route.ts
 │   ├── controllers/             auth, event, booking controllers
 │   ├── services/                auth, event, booking services
 │   ├── repositories/            user, session, verificationLink, event, booking
 │   ├── middleware/              securityHeaders, authenticate, requireAdmin, errorHandler,
-│   │                            notFound, rateLimiter (later)
+│   │                            notFound, rateLimit (one limit), routeLimits (the policy table per route)
 │   ├── types/                   auth.types.ts, express.d.ts
 │   │
 │   ├── utils/
@@ -72,7 +72,8 @@ apps/api/
 │   │   ├── date/                durations and a clock tests can control
 │   │   ├── email/               mailer interface, console and Gmail API mailers, templates
 │   │   ├── errors/              AppError, appAssert
-│   │   └── rateLimiter/         (later) Redis store, in-memory fallback, circuit breaker
+│   │   ├── rateLimiter/         policies, sliding window, memory / Redis / resilient stores, client IP
+│   │   └── resilience/          circuit breaker (reused by the cache)
 │   │
 │   ├── jobs/                    (later) email users when their event is deleted
 │   │   ├── interfaces/          the data each job carries
@@ -88,6 +89,9 @@ apps/api/
 └── test/
     ├── api/                     API tests against the test database
     ├── unit/                    service tests with fakes
+    ├── contracts/               test suites every implementation must pass (rate-limit stores)
+    ├── redis/                   tests against the test Redis (port 6391)
+    ├── e2e/                     the seed and API server for the browser tests
     └── fakes/                   in-memory repositories and other fakes
 ```
 
@@ -105,7 +109,7 @@ apps/api/
 - **Same-time requests are settled by the database.** Booking takes seats with one conditional update ("only where seats ≥ n") inside a transaction; cancelling changes the status only where it is still confirmed, and returns seats only if that changed a row. Unique indexes back up the email and event-code checks (409, not 500).
 - **Deleting an event is a soft delete** that cancels its confirmed bookings in the same transaction.
 - **`constants/env.ts` stops the app at startup** if a required variable is missing.
-- **Rate limiter (later):** Redis-backed. If Redis fails, a circuit breaker switches to an in-memory store and retries Redis after a pause.
+- **Rate limiter:** Redis-backed (a Lua script per hit). If Redis fails, a circuit breaker switches to an in-memory store and retries Redis after 30 seconds. Without `REDIS_URL` it counts in memory. Every limit is in `utils/rateLimiter/policies.ts` ([platform/01](platform/01-rate-limiting.md)).
 
 ---
 

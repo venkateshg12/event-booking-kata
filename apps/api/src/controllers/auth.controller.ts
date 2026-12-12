@@ -14,6 +14,7 @@ import { ok } from '../utils/api/apiEnvelope.js';
 import { clearAuthCookies, setAuthCookies } from '../utils/auth/cookies.js';
 import { readExpiredAccessToken } from '../utils/auth/jwt.js';
 import { appAssert } from '../utils/errors/appAssert.js';
+import { clearOnSuccess } from '../middleware/rateLimit.js';
 
 type Handler =
   | 'register'
@@ -40,6 +41,7 @@ export const createAuthController = (auth: AuthService): AuthController => ({
   login: async (req, res) => {
     const data = loginInSchema.parse({ ...req.body, userAgent: req.get('user-agent') });
     const { user, accessToken, refreshToken } = await auth.login(data);
+    await clearOnSuccess(res); // a user who mistyped starts fresh (platform/01 §2)
     setAuthCookies(res, accessToken, refreshToken);
     res.status(OK).json(ok(user));
   },

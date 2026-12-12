@@ -11,6 +11,8 @@ export type ApiError = {
 
 const GENERAL = 'Something went wrong. Please try again.';
 const OFFLINE = "Can't reach the server. Check your connection.";
+// A 429 from a host in front of the API (Vercel, Render) has no envelope.
+const RATE_LIMITED = 'Too many requests. Please wait a moment and try again.';
 
 const isEnvelope = (body: unknown): body is ApiEnvelope<unknown> =>
   typeof body === 'object' && body !== null && Array.isArray((body as ApiEnvelope<unknown>).errors);
@@ -28,6 +30,9 @@ export function toApiError(error: unknown): ApiError {
   }
 
   const first = errors[0];
+  if (status === 429 && !first) {
+    return { status, code: 'RATE_LIMITED', message: RATE_LIMITED, fieldErrors };
+  }
   return {
     status,
     ...(first?.code && { code: first.code }),

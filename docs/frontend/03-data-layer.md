@@ -176,6 +176,8 @@ export const errorMessage = (error: unknown) => toApiError(error).message; // PO
 | 403 other                | "You don't have access to this."                                         | Error popup.                                                                 |
 | 404 on an event page     | —                                                                        | "Event not found" state with "Browse events".                                |
 | 409                      | Server's message ("Not enough seats left", "Event code is already used") | Field error for the code; otherwise error popup.                             |
+| 429 `RATE_LIMITED`       | Server's message ("Too many attempts. Try again in 12 minutes.")         | Line above the button on login, register and forgot password; never retried. |
+| 429 without envelope     | "Too many requests. Please wait a moment and try again." (from a host)   | Same.                                                                        |
 | 5xx                      | "Something went wrong. Please try again."                                | Error popup / page error state.                                              |
 | No reply                 | "Can't reach the server. Check your connection."                         | Same.                                                                        |
 

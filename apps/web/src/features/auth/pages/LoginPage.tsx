@@ -7,6 +7,7 @@ import type { z } from 'zod';
 
 import { paths } from '@/app/router/paths';
 import { AlertPopup } from '@/components/common/AlertPopup';
+import { FormAlert } from '@/components/common/FormAlert';
 import { FormField } from '@/components/common/FormField';
 import { usePopup } from '@/hooks/usePopup';
 import { toApiError } from '@/lib/apiError';
@@ -45,6 +46,7 @@ export function LoginPage() {
       onError: (error) => {
         const apiError = toApiError(error);
         if (apiError.status === 401) return setFailed('Invalid email or password'); // never which one
+        if (apiError.status === 429) return setFailed(apiError.message); // "Try again in …"
         if (apiError.code === 'EMAIL_NOT_VERIFIED') {
           // The API has already emailed a new link, so the popup only says so.
           return show({ type: 'info', title: 'Activate your account', message: apiError.message });
@@ -88,11 +90,7 @@ export function LoginPage() {
             renderInput={(props) => <PasswordInput {...props} />}
             {...register('password')}
           />
-          {failed && (
-            <p role="alert" className="text-sm text-red-600">
-              {failed}
-            </p>
-          )}
+          <FormAlert message={failed} />
           <SubmitButton pending={isPending} label="Log in" pendingLabel="Logging in…" />
         </fieldset>
       </form>

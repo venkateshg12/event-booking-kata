@@ -104,7 +104,7 @@ interface RateLimitStore {
 - **One Lua script** reads both counters, decides, and increments only when allowed. A script runs atomically in Redis, so two requests at the same moment cannot both take the last slot. It is registered once with ioredis `defineCommand`, which sends it by hash (`EVALSHA`) after the first call.
 - **The script uses Redis's clock** (`TIME`), not the API server's, so several API processes agree on the window.
 - **Keys:** `rl:{policy}:{window number}:{key}`, with an expiry of two windows. No cleanup job is needed.
-- **Client options** (in `config/redis.ts`): `enableOfflineQueue: false` and `maxRetriesPerRequest: 1`, so a command fails at once when Redis is down instead of waiting, plus a 100 ms command timeout.
+- **Client options** (in `config/redis.ts`, `createLimiterRedis`): `maxRetriesPerRequest: 1` and a 100 ms command timeout. The offline queue is on only until the first connect or the first error, then off for good: the first request after start-up waits for the connection instead of failing, and after that a command fails at once while Redis is down instead of waiting. A dropped connection is logged once per outage.
 
 ### Memory store
 
@@ -127,11 +127,14 @@ State changes are logged once each (`rate limiter: Redis circuit open`), not onc
 ### Middleware (`middleware/rateLimit.ts`)
 
 ```ts
-rateLimit(policy, keyFrom: (req) => string | undefined)
+const limit = createRateLimit(store);
+limit(policy, keyFrom?: (req) => string | undefined, { whenLimited?, clearable? })
 ```
 
 - If `keyFrom` returns `undefined` (for example, no email in the body), it falls back to the IP.
-- Sets headers on **every** response: `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` (seconds), from the IETF RateLimit header draft.
+- Sets headers on **every** response: `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` (seconds), from the IETF RateLimit header draft. A route with two limits shows the one closest to running out.
+- `whenLimited` replaces the 429 with the route's usual reply (`email-send`). `clearable` lets the controller call `clearOnSuccess(res)` after a good login.
+- `middleware/routeLimits.ts` turns the policy table into one middleware per kind of route; `app.ts` passes it to the routers.
 - When blocked: **429**, `Retry-After` in seconds, and the usual envelope: `fail({ message: 'Too many attempts. Try again in 12 minutes.', code: 'RATE_LIMITED' })`.
 - Never throws because of the store: `ResilientStore` always answers.
 
@@ -162,7 +165,7 @@ The most common bug in rate limiting is limiting the proxy instead of the user. 
 | API          | Redis unreachable (pointed at a closed port): limits still apply                                                                            | Supertest                                                                      |
 | Web          | 429 shows the message and does not trigger a refresh                                                                                        | Vitest + MSW                                                                   |
 
-**Playwright logs in many times from one IP.** The end-to-end server passes generous policies through `createApp(deps)` so browser tests never hit a limit by accident, and one browser test checks that the 6th wrong password shows the message.
+**Tests make many requests from one IP.** Under `NODE_ENV=test`, `config/deps.ts` multiplies every limit by 1,000 (`relaxed()` in `policies.ts`) and counts in memory; the rate-limit tests pass their own policies and store. The end-to-end server multiplies every limit but `login` by 100 and counts in the test Redis, database 1 (the API tests use database 0), so browser tests never hit a limit by accident, and one browser test checks that the 6th wrong password shows the message.
 
 ## 7. Phases
 
@@ -216,6 +219,8 @@ Each phase is one red commit (tests) and one green commit (code), unless it is s
 - DECISIONS.md: the policy table and the algorithm choice. ARCHITECTURE.md: the new folders. README: Redis in the setup steps.
 
 **Done when:** all tests pass with and without Redis running, and a deployed login is limited by the user's real IP.
+
+**Status:** RL0–RL8 done (audit group 2, batch B). Left for the deploy: `TRUST_PROXY` on Render and the `req.ip` check in §4.
 
 ## 8. Trade-offs and limits
 

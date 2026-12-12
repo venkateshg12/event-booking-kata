@@ -1,11 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { emailSchema } from '@event-booking/shared';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router';
 import type { z } from 'zod';
 
 import { paths } from '@/app/router/paths';
 import { AlertPopup } from '@/components/common/AlertPopup';
+import { FormAlert } from '@/components/common/FormAlert';
 import { FormField } from '@/components/common/FormField';
 import { usePopup } from '@/hooks/usePopup';
 import { toApiError } from '@/lib/apiError';
@@ -19,6 +21,7 @@ import { useForgotPassword } from '../hooks/useAuthMutations';
 export function ForgotPasswordPage() {
   const navigate = useNavigate();
   const { show, popup } = usePopup();
+  const [limited, setLimited] = useState<string | null>(null);
   const { mutate, isPending } = useForgotPassword();
   const { register, handleSubmit, setError, formState } = useForm<
     z.input<typeof emailSchema>,
@@ -30,7 +33,8 @@ export function ForgotPasswordPage() {
     defaultValues: { email: '' },
   });
 
-  const onSubmit = handleSubmit(({ email }) =>
+  const onSubmit = handleSubmit(({ email }) => {
+    setLimited(null);
     mutate(email, {
       onSuccess: () =>
         show({
@@ -43,12 +47,14 @@ export function ForgotPasswordPage() {
         }),
       onError: (error) => {
         const apiError = toApiError(error);
+        // A reached limit is shown under the form, next to what was tried.
+        if (apiError.status === 429) return setLimited(apiError.message);
         if (apiError.fieldErrors.email)
           return setError('email', { message: apiError.fieldErrors.email });
         show({ type: 'error', title: 'Could not send the link', message: apiError.message });
       },
-    }),
-  );
+    });
+  });
 
   return (
     <AuthCard
@@ -69,6 +75,7 @@ export function ForgotPasswordPage() {
             error={formState.errors.email?.message}
             {...register('email')}
           />
+          <FormAlert message={limited} />
           <SubmitButton pending={isPending} label="Send reset link" pendingLabel="Sending…" />
         </fieldset>
       </form>

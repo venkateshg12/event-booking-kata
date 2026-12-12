@@ -25,3 +25,13 @@ export const GOOGLE_CLIENT_ID = getEnv('GOOGLE_CLIENT_ID', '');
 export const GOOGLE_CLIENT_SECRET = getEnv('GOOGLE_CLIENT_SECRET', '');
 export const GMAIL_SENDER_REFRESH_TOKEN = getEnv('GMAIL_SENDER_REFRESH_TOKEN', '');
 export const GMAIL_SENDER_EMAIL = getEnv('GMAIL_SENDER_EMAIL', '');
+
+// Redis (platform/00). Optional: without REDIS_URL the rate limiter counts in
+// memory, per process; without REDIS_CACHE_URL nothing is cached.
+export const REDIS_URL = getEnv('REDIS_URL', '');
+export const REDIS_CACHE_URL = getEnv('REDIS_CACHE_URL', '');
+
+// How many proxies stand in front of the API (Vercel's rewrite, Render's
+// proxy). Express then reads the user's address from X-Forwarded-For. Never
+// "true": a client could then pick its own address.
+export const TRUST_PROXY = Number(getEnv('TRUST_PROXY', '0'));

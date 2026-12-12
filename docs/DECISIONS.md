@@ -23,7 +23,7 @@ _Last updated: 2026-12-11_
 | Redux           | **Not used**                                                              | TanStack Query, Zustand and the URL already cover all state.                                                        |
 | Tests           | Vitest everywhere, Supertest for the API                                  | One test runner across the repo.                                                                                    |
 | Background jobs | Redis + a job queue, with an admin-only dashboard                         | One job: email users when their event is deleted. Built after the core features.                                    |
-| Rate limiting   | Redis, with an in-memory fallback and a circuit breaker                   | Protects login and forgot-password. Keeps working if Redis goes down. Built after the core features.                |
+| Rate limiting   | Redis, with an in-memory fallback and a circuit breaker                   | Protects login, sign-up, emails, tokens and booking. Keeps working if Redis goes down. See §5 "Rate limits".        |
 | Hosting         | Frontend on **Vercel**, API on **Render**, PostgreSQL on **Neon**         | Vercel rewrites `/api/*` to the API, so the browser sees one origin. Neon's Postgres major version must match 18.x. |
 
 ## 2. Repository layout
@@ -86,6 +86,30 @@ Every response uses one envelope, built with `ok()` and `fail()`:
 - **Security headers on every reply**, errors included (helmet, mounted first). The API only sends JSON, so: `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, HSTS for a year with subdomains (no `preload`: hard to undo on a domain that isn't ours), and same-origin opener and resource policies. No `X-Powered-By`. The web app's headers are set by its host, at deploy.
 - **Dependencies:** CI's `audit` job fails on any high or critical advisory. A fix that a dependency hasn't shipped yet goes in `overrides` in `pnpm-workspace.yaml`, with a note saying when to remove it.
 - The one exception is `GET /api/health`, which returns `{ "status": "ok" }`.
+
+### Rate limits
+
+Every limit is in one table, `apps/api/src/utils/rateLimiter/policies.ts`; the reasons are in [platform/01](platform/01-rate-limiting.md).
+
+| Policy          | Routes                             | Key        | Limit       |
+| --------------- | ---------------------------------- | ---------- | ----------- |
+| `api`           | every `/api` route except health   | IP         | 300 / min   |
+| `login`         | login                              | IP + email | 5 / 15 min  |
+| `login-ip`      | login                              | IP         | 30 / 15 min |
+| `register`      | register                           | IP         | 5 / hour    |
+| `email-send`    | forgot password, resend activation | email      | 3 / hour    |
+| `email-send-ip` | the same two                       | IP         | 10 / hour   |
+| `token`         | activation and reset links         | IP         | 10 / 15 min |
+| `google`        | Google sign-in                     | IP         | 20 / 15 min |
+| `refresh`       | refresh                            | IP         | 60 / min    |
+| `booking`       | book, cancel                       | user       | 20 / min    |
+| `admin-write`   | create, edit, delete, add seats    | user       | 60 / min    |
+
+- **Algorithm: sliding window counter.** Two numbers per key, never lets through twice the limit at a window edge (a fixed window does), and "5 per 15 minutes" is easy to say to a user (a token bucket is not). Rejected requests are not counted, so a blocked client is let in again on time.
+- A limit reached is **429** with `Retry-After` and `code: "RATE_LIMITED"`, "Too many attempts. Try again in 12 minutes." Every reply carries `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`.
+- A good login clears its `login` count. The email limits answer with the route's usual reply instead of 429, so they never tell whether an account exists. Email keys are hashed. Limits run before validation, so bad input counts too.
+- The client's IP comes from `trust proxy` set to the number of proxies in front (`TRUST_PROXY`), never `true`; IPv6 counts per `/64`.
+- No account lockout: it would let anyone lock a real user out.
 
 ### Paths
 

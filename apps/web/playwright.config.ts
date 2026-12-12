@@ -34,6 +34,10 @@ export default defineConfig({
         CLIENT_URL: WEB_URL, // the links in emails point here
         E2E_MAIL_DIR: MAIL_DIR,
         NODE_ENV: 'test',
+        // The test Redis, database 1, so the API tests (database 0) never
+        // share counters with it.
+        REDIS_URL: 'redis://localhost:6391/1',
+        TRUST_PROXY: '0',
         // No real Google or Gmail, whatever the shell has.
         GOOGLE_CLIENT_ID: '',
         GOOGLE_CLIENT_SECRET: '',

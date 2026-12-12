@@ -163,6 +163,7 @@ Every screen that loads data has four states: **loading** (skeletons the shape o
 Same card: Email, Password, **Log in**, "Forgot password?" link on the right of the password label, Google button, "New here? Create an account".
 
 - 401 → one message above the button: "Invalid email or password". Never says which one was wrong.
+- 429 → the server's message in the same place: "Too many attempts. Try again in 12 minutes." Register and forgot password show it the same way, and clear it when sent again.
 - 403 `EMAIL_NOT_VERIFIED` → **info** popup "Activate your account": the server has already emailed a new link.
 - Success → `/events` (or the page the user first asked for).
 

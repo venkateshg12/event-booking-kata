@@ -1,11 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { registerSchema } from '@event-booking/shared';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import type { z } from 'zod';
 
 import { paths } from '@/app/router/paths';
 import { AlertPopup } from '@/components/common/AlertPopup';
+import { FormAlert } from '@/components/common/FormAlert';
 import { FormField } from '@/components/common/FormField';
 import { usePopup } from '@/hooks/usePopup';
 import { toApiError } from '@/lib/apiError';
@@ -24,6 +26,7 @@ export function RegisterPage() {
   const navigate = useNavigate();
   const redirect = useSearchParams()[0].get('redirect') ?? undefined;
   const { show, popup } = usePopup();
+  const [limited, setLimited] = useState<string | null>(null);
   const { mutate, isPending } = useRegister();
   const { register, handleSubmit, setError, setFocus, formState } = useForm<
     Fields,
@@ -36,7 +39,8 @@ export function RegisterPage() {
   });
   const { errors } = formState;
 
-  const onSubmit = handleSubmit((values) =>
+  const onSubmit = handleSubmit((values) => {
+    setLimited(null);
     mutate(values, {
       onSuccess: () =>
         show({
@@ -48,6 +52,8 @@ export function RegisterPage() {
         }),
       onError: (error) => {
         const apiError = toApiError(error);
+        // A reached limit is shown under the form, next to what was tried.
+        if (apiError.status === 429) return setLimited(apiError.message);
         // The API's 409 names no field, but it is always about the email.
         const fieldErrors =
           apiError.status === 409 ? { email: 'Email is already registered' } : apiError.fieldErrors;
@@ -60,8 +66,8 @@ export function RegisterPage() {
         }
         show({ type: 'error', title: 'Could not sign up', message: apiError.message });
       },
-    }),
-  );
+    });
+  });
 
   return (
     <AuthCard
@@ -106,6 +112,7 @@ export function RegisterPage() {
             renderInput={(props) => <PasswordInput {...props} />}
             {...register('confirmPassword')}
           />
+          <FormAlert message={limited} />
           <SubmitButton
             pending={isPending}
             label="Create account"

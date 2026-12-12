@@ -25,7 +25,7 @@ _Last updated: 2026-12-12._
 | 6   | Forgot / reset password                       | ✅ Done (API and pages)  |
 | 7   | Google sign-in                                | ✅ Done (API and button) |
 | 8   | Background job (email users on event delete)  | ⬜ After core            |
-| 9   | Rate limiter (Redis + fallback + breaker)     | ⬜ After core            |
+| 9   | Rate limiter (Redis + fallback + breaker)     | ✅ Done (audit group 2)  |
 | 10  | Deploy (Vercel, Render, Neon), README, report | ⬜ Last                  |
 
 Steps 6 and 7 were moved ahead of events, together with email activation, so the auth files were finished before event code was added.
@@ -35,9 +35,9 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 **Setup**
 
 - pnpm 11 + Turborepo monorepo: `apps/api`, `apps/web`, `packages/shared`.
-- Docker Compose: Postgres 18.7, dev on port **5440**, test on **5441** (in memory).
+- Docker Compose: Postgres 18.7, dev on port **5440**, test on **5441** (in memory); Redis 8.12: `redis` on **6390** (rate limits, later queues; kept on disk), `redis-cache` on **6392** (for the cache, next), `redis-test` on **6391** (in memory).
 - ESLint + Prettier; `prompts/` is excluded from both.
-- GitHub Actions: install, lint, format check, typecheck, migrate the test DB, test, build; a separate `audit` job (`pnpm audit --audit-level=high`).
+- GitHub Actions: install, lint, format check, typecheck, migrate the test DB, test, build; a separate `audit` job (`pnpm audit --audit-level=high`). The `ci` and `e2e` jobs each run a Postgres and a Redis test service.
 - `GET /api/health` → `{ "status": "ok" }`.
 
 **Web app (`apps/web`)** — plan in [frontend/](frontend/01-architecture.md)
@@ -95,6 +95,8 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 
 **API: security (audit group 2, batch A):** helmet security headers on every reply, errors included, and no `X-Powered-By`; a login for an unknown email or a Google-only account still runs one bcrypt compare (against a stand-in hash made once by the same hasher), so the reply time doesn't tell which emails exist; the `effect` ReDoS advisory (through Prisma) is fixed with a pnpm override, and CI's new `audit` job fails on any high advisory.
 
+**API: rate limiting (audit group 2, batch B; [platform/01](platform/01-rate-limiting.md)):** one policy table (`utils/rateLimiter/policies.ts`, also in DECISIONS §5) on every route: 300 a minute per IP on all of `/api` except health; login 5 per 15 minutes per IP + email (a good login clears it) and 30 per IP; register, the two email-sending routes (per email and per IP; over the limit they give their usual reply, never a 429), activation and reset links, Google, refresh; booking and cancelling 20 a minute and admin changes 60 a minute, per user. Sliding window counter (rejected tries not counted), in Redis through one Lua script on Redis's clock; a circuit breaker (`utils/resilience/`) switches to an in-memory count after 5 failures and tries Redis again after 30 s; no `REDIS_URL` means memory only. 429 with `Retry-After`, `code: "RATE_LIMITED"` and "Try again in 12 minutes."; `RateLimit-*` headers on every reply. Email keys are hashed, IPv6 counts per /64, `trust proxy` is the number of proxies (`TRUST_PROXY`). The web app shows the message above the button on login, register and forgot password, never retries a 429, and says "Too many requests…" for a host's 429 without our envelope. The primary button's hover is now indigo-700 as DESIGN §2 says (the browser test of the limit found white on the old hover was 4.39:1, under AA's 4.5:1).
+
 **Admin:** `pnpm --filter @event-booking/api db:seed` creates a **verified** admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Safe to run again.
 
 **Demo events:** `pnpm --filter @event-booking/api db:seed:demo` adds 16 upcoming events (`DEMO-` codes, all four categories, two free, one with 6 seats left, one sold out; enough for two pages) so the events page has something to show. A separate command: the admin seed never runs it, it skips events that are already there (safe to run again, keeps their seats), and it refuses to run when `NODE_ENV=production`.
@@ -103,7 +105,7 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 
 **Install:** `pnpm install` builds the shared package and generates the Prisma client (root `postinstall`), so a fresh clone can run `db:seed` straight away.
 
-**Tests:** 280 API (unit + Supertest, 26 of them for the end-to-end seed), 104 shared and 488 web (Vitest + Testing Library + MSW), all passing; plus 44 Playwright tests (`pnpm --filter @event-booking/web e2e`, run in CI by the `e2e` job).
+**Tests:** 368 API (unit + Supertest, 26 of them for the end-to-end seed, 9 against the test Redis; one contract suite runs on both rate-limit stores), 104 shared and 495 web (Vitest + Testing Library + MSW), all passing; plus 45 Playwright tests (`pnpm --filter @event-booking/web e2e`, run in CI by the `e2e` job). Without Redis, every API test passes but the 9 Redis ones.
 
 ## Next: frontend (step 5)
 
@@ -149,18 +151,18 @@ E12 reviewed (goes in with B2). Waiting on review: E14–E18, U1, B10 (E13 no lo
 
 An audit against the brief found 24 problems (numbered in the audit). They are fixed in five groups, each one red commit and one green commit.
 
-| Group | Problems                                                                                                                                                                                     | Status          |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| 1     | 1 brief's paths, 4 double booking + Idempotency-Key, 5 Book turned off, 8 500s on limits, 9 fresh clone, 10 text box flicker, 22 race on edit/delete/add-seats, 14 CHECKs, 19 plain messages | ✅ Done         |
-| 2     | 12 security headers, 13 login timing, 15 dependency advisory (batch A ✅); then rate limiting ([platform/01](platform/01-rate-limiting.md)), which covers 7 (batch B)                        | 🔄 Batch B next |
-| 3     | Caching ([platform/02](platform/02-caching.md)), then background jobs ([platform/03](platform/03-background-jobs.md)), which cover 17 and 18                                                 | ⬜              |
-| 4     | 16 bundle size, 20 failing requests on a guest's load, 21 "Started" only on load, 23 silent redirect from /admin/events                                                                      | ⬜              |
-| 5     | 11 coverage report, deploy, README (3), prompts/ (2)                                                                                                                                         | ⬜              |
+| Group | Problems                                                                                                                                                                                     | Status  |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 1     | 1 brief's paths, 4 double booking + Idempotency-Key, 5 Book turned off, 8 500s on limits, 9 fresh clone, 10 text box flicker, 22 race on edit/delete/add-seats, 14 CHECKs, 19 plain messages | ✅ Done |
+| 2     | 12 security headers, 13 login timing, 15 dependency advisory (batch A); then rate limiting ([platform/01](platform/01-rate-limiting.md)), which covers 7 (batch B)                           | ✅ Done |
+| 3     | Caching ([platform/02](platform/02-caching.md)), then background jobs ([platform/03](platform/03-background-jobs.md)), which cover 17 and 18                                                 | ⬜ Next |
+| 4     | 16 bundle size, 20 failing requests on a guest's load, 21 "Started" only on load, 23 silent redirect from /admin/events                                                                      | ⬜      |
+| 5     | 11 coverage report, deploy, README (3), prompts/ (2)                                                                                                                                         | ⬜      |
 
 ## Run it locally
 
 ```bash
-docker compose up -d --wait      # dev and test databases
+docker compose up -d --wait      # dev and test databases, and Redis (dev, cache, test)
 cp .env.example .env             # then fill JWT_SECRET and JWT_REFRESH_SECRET (openssl rand -hex 32),
                                  # ADMIN_EMAIL and ADMIN_PASSWORD; Google/Gmail values are optional
 pnpm install                     # also builds the shared package and the Prisma client
@@ -182,3 +184,5 @@ pnpm --filter @event-booking/web dev    # the web app on http://localhost:5173 (
 - Express 5 sends errors from async handlers to `errorHandler` by itself, so there is no `catchError` wrapper.
 - Deleted events' codes stay reserved; seats change only by booking, cancelling and add-seats.
 - Accounts made before activation existed are "not activated"; logging in emails them a link.
+- The limiter's Redis client keeps its offline queue only until the first connect or error: with it off from the start, the first command after start-up fails before the connection is up.
+- The API tests multiply every limit by 1,000 (`NODE_ENV=test`); the e2e API keeps the real login limit and counts in Redis database 1.

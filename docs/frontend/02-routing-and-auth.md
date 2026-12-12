@@ -309,7 +309,7 @@ Lists and search stay **upcoming only** (E9). Only the single-event route also r
 
 The tests in 8.4 (and B2's tests in [05](05-build-order-and-testing.md)) pin all four, so a later change can't break them quietly.
 
-**Abuse:** open endpoints can be scraped or hammered. Step 9 (rate limiter) will add a generous per-IP limit on these two GETs as well as on login.
+**Abuse:** open endpoints can be scraped or hammered. The rate limiter (platform/01) puts a per-IP limit of 300 a minute on these two GETs, like every API route, and stricter ones on login.
 
 ### 8.4 Tests
 

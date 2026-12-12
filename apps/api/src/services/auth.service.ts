@@ -35,8 +35,8 @@ const REUSE_GRACE_MS = 10 * 1000;
 
 const INVALID_LOGIN = 'Invalid email or password';
 // Same reply whether or not the account exists, so nobody can find out.
-const ACTIVATION_SENT = 'If that account needs activating, we have sent a new link.';
-const RESET_SENT = 'If an account with that email exists, we have sent a reset link.';
+export const ACTIVATION_SENT = 'If that account needs activating, we have sent a new link.';
+export const RESET_SENT = 'If an account with that email exists, we have sent a reset link.';
 
 // Never send the password hash to the client.
 const toPublicUser = ({ id, name, email, role, createdAt }: UserRecord): PublicUser => ({

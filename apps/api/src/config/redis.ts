@@ -1,0 +1,36 @@
+import { Redis } from 'ioredis';
+
+// One function per use, each with the options that use needs (platform/00).
+
+// For rate limit counters. Commands wait for the first connection, so the
+// first requests after start-up don't all miss Redis; after that (connected,
+// or the first attempt failed) a command fails at once while Redis is down,
+// instead of waiting in a queue, and the limiter counts in memory. A command
+// that gets no answer in 100 ms fails too.
+export function createLimiterRedis(url: string): Redis {
+  const redis = new Redis(url, {
+    enableOfflineQueue: true,
+    maxRetriesPerRequest: 1,
+    commandTimeout: 100,
+    // Keep trying to reconnect, at most every 2 s.
+    retryStrategy: (times) => Math.min(times * 200, 2000),
+  });
+  const failFast = () => {
+    redis.options.enableOfflineQueue = false;
+  };
+
+  // The circuit breaker reports outages; the client's own errors are noted
+  // once per outage, not once per reconnect attempt.
+  let down = false;
+  redis.on('error', (error: Error) => {
+    failFast();
+    if (down) return;
+    down = true;
+    console.warn(`rate limiter: Redis connection error (${error.message})`);
+  });
+  redis.on('ready', () => {
+    failFast();
+    down = false;
+  });
+  return redis;
+}
