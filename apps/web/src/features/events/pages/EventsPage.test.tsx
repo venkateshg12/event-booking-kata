@@ -1,0 +1,375 @@
+import type { PageMeta, PublicEvent } from '@event-booking/shared';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { delay, http } from 'msw';
+import { describe, expect, it } from 'vitest';
+
+import { failReply, pageReply } from '@/test/envelope';
+import { makeEvent } from '@/test/factories/event';
+import { renderApp } from '@/test/renderApp';
+import { server } from '@/test/server';
+
+type Sent = { path: string; params: Record<string, string>; at: number };
+
+const rock = makeEvent();
+const marathon = makeEvent({
+  id: 'evt-2',
+  code: 'RUN-2027',
+  name: 'City Marathon',
+  venue: 'Cubbon Park',
+  category: 'sports',
+  price: 0,
+  seatsAvailable: 6,
+});
+const hamlet = makeEvent({
+  id: 'evt-3',
+  code: 'HAMLET-2027',
+  name: 'Hamlet',
+  venue: 'Ranga Shankara',
+  category: 'theatre',
+  price: 75000,
+  seatsAvailable: 0,
+});
+
+// Answers both list endpoints and records what was asked, and when.
+function replyWith(
+  reply: (sent: Sent) => Response | Promise<Response> = () => pageReply([rock, marathon, hamlet]),
+) {
+  const sent: Sent[] = [];
+  const handle = ({ request }: { request: Request }) => {
+    const url = new URL(request.url);
+    const entry = {
+      path: url.pathname,
+      params: Object.fromEntries(url.searchParams),
+      at: performance.now(),
+    };
+    sent.push(entry);
+    return reply(entry);
+  };
+  server.use(http.get('/api/events', handle), http.get('/api/events/search', handle));
+  return sent;
+}
+
+const paged = (meta: Partial<PageMeta>, items: PublicEvent[] = [rock, marathon, hamlet]) =>
+  pageReply(items, { total: 36, totalPages: 3, ...meta });
+
+const card = (name: string) => screen.getByRole('article', { name });
+const openEvents = async (route = '/events') => {
+  const result = renderApp({ route });
+  await screen.findByRole('heading', { level: 1, name: 'Upcoming events' });
+  return result;
+};
+
+describe('EventsPage: filters and page live in the URL', () => {
+  it('asks GET /api/events for page 1 when no filter is set', async () => {
+    const sent = replyWith();
+    await openEvents();
+
+    await screen.findByRole('article', { name: 'Rock Night' });
+    expect(sent[0]).toMatchObject({ path: '/api/events', params: { page: '1' } });
+  });
+
+  it('a shared link shows the same results: every filter and the page come from the URL', async () => {
+    const sent = replyWith(() => paged({ page: 2 }));
+    await openEvents(
+      '/events?name=rock&venue=palace&category=concert&from=2027-03-01&to=2027-03-08&minPrice=500&maxPrice=1000&page=2',
+    );
+
+    await screen.findByRole('article', { name: 'Rock Night' });
+    expect(sent[0]).toMatchObject({
+      path: '/api/events/search',
+      params: {
+        name: 'rock',
+        venue: 'palace',
+        category: 'concert',
+        from: '2027-02-28T18:30:00.000Z',
+        to: '2027-03-08T18:29:59.999Z',
+        minPrice: '50000',
+        maxPrice: '100000',
+        page: '2',
+      },
+    });
+    expect(screen.getByLabelText('Search by name')).toHaveValue('rock');
+    expect(screen.getByLabelText('Venue')).toHaveValue('palace');
+    expect(screen.getByRole('button', { name: 'Concert' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('From')).toHaveValue('2027-03-01');
+    expect(screen.getByLabelText('To')).toHaveValue('2027-03-08');
+    expect(screen.getByLabelText('Min price')).toHaveValue(500);
+    expect(screen.getByLabelText('Max price')).toHaveValue(1000);
+    expect(screen.getByText('Page 2 of 3')).toBeVisible();
+  });
+
+  it('ignores values in the URL that make no sense', async () => {
+    const sent = replyWith();
+    await openEvents('/events?page=abc&category=opera&minPrice=-5&from=not-a-day');
+
+    await screen.findByRole('article', { name: 'Rock Night' });
+    expect(sent[0]).toMatchObject({ path: '/api/events', params: { page: '1' } });
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('waits 300 ms after typing stops, then searches once with the whole text', async () => {
+    const sent = replyWith();
+    const { user, url } = await openEvents();
+    await screen.findByRole('article', { name: 'Rock Night' });
+
+    await user.type(screen.getByLabelText('Search by name'), 'rock');
+    const typedAt = performance.now();
+    const searches = () => sent.filter((request) => request.path === '/api/events/search');
+    expect(searches()).toHaveLength(0);
+
+    await waitFor(() => expect(searches()).toHaveLength(1));
+    expect(searches()[0]!.params).toEqual({ name: 'rock', page: '1' });
+    expect(searches()[0]!.at - typedAt).toBeGreaterThanOrEqual(250);
+    expect(url()).toBe('/events?name=rock');
+  });
+
+  it('typing replaces the history entry, but a category chip adds one that Back undoes', async () => {
+    replyWith();
+    const { user, url, router } = await openEvents();
+
+    await user.type(screen.getByLabelText('Search by name'), 'rock');
+    await waitFor(() => expect(url()).toBe('/events?name=rock'));
+    expect(router.state.historyAction).toBe('REPLACE');
+
+    await user.click(screen.getByRole('button', { name: 'Concert' }));
+    expect(url()).toBe('/events?name=rock&category=concert');
+    expect(router.state.historyAction).toBe('PUSH');
+
+    await router.navigate(-1);
+    await waitFor(() => expect(url()).toBe('/events?name=rock'));
+  });
+
+  it.each([
+    [
+      'choosing a category',
+      async (user: ReturnType<typeof renderApp>['user']) =>
+        user.click(screen.getByRole('button', { name: 'Concert' })),
+      '/events?category=concert',
+    ],
+    [
+      'typing a name',
+      async (user: ReturnType<typeof renderApp>['user']) =>
+        user.type(screen.getByLabelText('Search by name'), 'rock'),
+      '/events?name=rock',
+    ],
+  ])('goes back to page 1 after %s', async (_case, change, expected) => {
+    const sent = replyWith(() => paged({ page: 3 }));
+    const { user, url } = await openEvents('/events?page=3');
+    await screen.findByRole('article', { name: 'Rock Night' });
+
+    await change(user);
+
+    await waitFor(() => expect(url()).toBe(expected));
+    await waitFor(() => expect(sent.at(-1)!.params.page).toBe('1'));
+  });
+
+  it('takes prices in rupees and sends them in paise', async () => {
+    const sent = replyWith();
+    const { user, url } = await openEvents();
+    await screen.findByRole('article', { name: 'Rock Night' });
+
+    await user.type(screen.getByLabelText('Min price'), '500');
+    await user.type(screen.getByLabelText('Max price'), '1000');
+
+    await waitFor(() =>
+      expect(sent.at(-1)).toMatchObject({
+        path: '/api/events/search',
+        params: { minPrice: '50000', maxPrice: '100000', page: '1' },
+      }),
+    );
+    expect(url()).toBe('/events?minPrice=500&maxPrice=1000');
+  });
+
+  it('sends a date range as the start and end of those local days', async () => {
+    const sent = replyWith();
+    await openEvents();
+    await screen.findByRole('article', { name: 'Rock Night' });
+
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2027-03-01' } });
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2027-03-08' } });
+
+    await waitFor(() =>
+      expect(sent.at(-1)!.params).toEqual({
+        from: '2027-02-28T18:30:00.000Z',
+        to: '2027-03-08T18:29:59.999Z',
+        page: '1',
+      }),
+    );
+  });
+});
+
+describe('EventsPage: Clear filters', () => {
+  it('is not shown when no filter is set', async () => {
+    replyWith();
+    await openEvents();
+
+    await screen.findByRole('article', { name: 'Rock Night' });
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+  });
+
+  it('is shown when a filter is set, and removes every filter and the page', async () => {
+    const sent = replyWith();
+    const { user, url } = await openEvents('/events?name=rock&category=concert&page=2');
+    await screen.findByRole('article', { name: 'Rock Night' });
+
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+
+    expect(url()).toBe('/events');
+    expect(screen.getByLabelText('Search by name')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() =>
+      expect(sent.at(-1)).toMatchObject({ path: '/api/events', params: { page: '1' } }),
+    );
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+  });
+});
+
+describe('EventsPage: the four states', () => {
+  it('shows card skeletons while the first page loads', async () => {
+    replyWith(async () => {
+      await delay(100);
+      return pageReply([rock]);
+    });
+    await openEvents();
+
+    expect(await screen.findByRole('status', { name: 'Loading events' })).toBeInTheDocument();
+    await screen.findByRole('article', { name: 'Rock Night' });
+    expect(screen.queryByRole('status', { name: 'Loading events' })).not.toBeInTheDocument();
+  });
+
+  it('says there are no events yet when nothing is on and no filter is set', async () => {
+    replyWith(() => pageReply([]));
+    await openEvents();
+
+    expect(await screen.findByText('No upcoming events yet.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+  });
+
+  it('says nothing matches when filters are set, with a way to clear them', async () => {
+    replyWith(() => pageReply([]));
+    const { user, url } = await openEvents('/events?category=sports');
+
+    expect(await screen.findByText('No events match your filters')).toBeVisible();
+    const buttons = screen.getAllByRole('button', { name: 'Clear filters' });
+    await user.click(buttons.at(-1)!);
+
+    expect(url()).toBe('/events');
+  });
+
+  it('shows the error with Try again, which loads the events', async () => {
+    let calls = 0;
+    replyWith(() => (++calls === 1 ? failReply(500, { message: 'boom' }) : pageReply([rock])));
+    const { user } = await openEvents();
+
+    expect(await screen.findByText("Couldn't load events")).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('article', { name: 'Rock Night' })).toBeVisible();
+  });
+
+  it('shows the events, and how many match', async () => {
+    replyWith(() => pageReply([rock, marathon, hamlet]));
+    await openEvents();
+
+    expect(await screen.findAllByRole('article')).toHaveLength(3);
+    expect(screen.getByText('3 events')).toBeVisible();
+  });
+});
+
+describe('EventsPage: pages', () => {
+  it('shows no pagination when everything fits on one page', async () => {
+    replyWith(() => pageReply([rock]));
+    await openEvents();
+
+    await screen.findByRole('article', { name: 'Rock Night' });
+    expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument();
+  });
+
+  it('links to the next page, keeping the filters', async () => {
+    replyWith(() => paged({ page: 1 }));
+    const { user, url } = await openEvents('/events?category=concert');
+    await screen.findByRole('article', { name: 'Rock Night' });
+
+    const pagination = screen.getByRole('navigation', { name: 'Pagination' });
+    expect(within(pagination).getByText('Page 1 of 3')).toBeVisible();
+    expect(within(pagination).queryByRole('link', { name: 'Previous' })).not.toBeInTheDocument();
+    await user.click(within(pagination).getByRole('link', { name: 'Next' }));
+
+    expect(url()).toBe('/events?category=concert&page=2');
+  });
+
+  it('leaves page 1 out of the URL when going back to it', async () => {
+    replyWith(({ params }) => paged({ page: Number(params.page) }));
+    const { user, url } = await openEvents('/events?page=2');
+    await screen.findByText('Page 2 of 3');
+
+    await user.click(screen.getByRole('link', { name: 'Previous' }));
+
+    expect(url()).toBe('/events');
+  });
+
+  it('loads the next page ahead of time', async () => {
+    const sent = replyWith(({ params }) => paged({ page: Number(params.page) }));
+    await openEvents();
+
+    await waitFor(() =>
+      expect(sent).toContainEqual(
+        expect.objectContaining({ path: '/api/events', params: { page: '2' } }),
+      ),
+    );
+  });
+});
+
+describe('EventsPage: event cards', () => {
+  it('shows the date, name, venue, price and seats, and links to the event', async () => {
+    replyWith();
+    await openEvents();
+
+    const rockCard = within(await screen.findByRole('article', { name: 'Rock Night' }));
+    expect(rockCard.getByText('SAT, 6 MAR · 6:30 PM')).toBeVisible();
+    expect(rockCard.getByRole('link', { name: 'Rock Night' })).toHaveAttribute(
+      'href',
+      '/events/evt-1',
+    );
+    expect(rockCard.getByText('Palace Grounds')).toBeVisible();
+    expect(rockCard.getByText('₹500')).toBeVisible();
+    expect(rockCard.getByText('48 seats left')).toBeVisible();
+    expect(rockCard.getByRole('button', { name: 'Book Rock Night' })).toBeEnabled();
+  });
+
+  it('shows "Free" and "Only 6 left" when few seats remain', async () => {
+    replyWith();
+    await openEvents();
+
+    const marathonCard = within(await screen.findByRole('article', { name: 'City Marathon' }));
+    expect(marathonCard.getByText('Free')).toBeVisible();
+    expect(marathonCard.getByText('Only 6 left')).toBeVisible();
+    expect(marathonCard.getByRole('button', { name: 'Book City Marathon' })).toBeVisible();
+  });
+
+  it('shows "Sold out" instead of the Book button when no seats are left', async () => {
+    replyWith();
+    await openEvents();
+
+    const hamletCard = within(await screen.findByRole('article', { name: 'Hamlet' }));
+    expect(hamletCard.getByText('Sold out')).toBeVisible();
+    expect(hamletCard.queryByRole('button', { name: /book/i })).not.toBeInTheDocument();
+  });
+
+  it('sends a guest who presses Book to log in, then back to that event', async () => {
+    replyWith();
+    const { user, url } = await openEvents();
+
+    await user.click(await screen.findByRole('button', { name: 'Book Rock Night' }));
+
+    await waitFor(() => expect(url()).toBe('/login?redirect=%2Fevents%2Fevt-1%3Fbook%3D1'));
+  });
+
+  it('turns Book off while the session is still loading', async () => {
+    replyWith();
+    renderApp({ route: '/events', sessionLoading: true });
+
+    expect(await screen.findByRole('button', { name: 'Book Rock Night' })).toBeDisabled();
+    expect(card('Rock Night')).toBeVisible();
+  });
+});

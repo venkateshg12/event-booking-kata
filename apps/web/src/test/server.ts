@@ -1,5 +1,7 @@
 import { setupServer } from 'msw/node';
 
-// Fakes the API in tests. Each feature adds its handlers; a test can
-// change one reply with server.use(...).
-export const server = setupServer();
+import { defaultHandlers } from './handlers';
+
+// Fakes the API in tests. A test can change one reply with server.use(...);
+// resetHandlers() after each test goes back to the defaults.
+export const server = setupServer(...defaultHandlers);
