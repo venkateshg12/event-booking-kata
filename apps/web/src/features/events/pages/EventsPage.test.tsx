@@ -542,6 +542,42 @@ describe('EventsPage: an unusable price with Free off', () => {
   });
 });
 
+// The search takes 100 characters. A longer name or venue was dropped, and the
+// box emptied.
+describe('EventsPage: a name or venue longer than the search takes', () => {
+  const kept = 'a'.repeat(100);
+
+  it.each([
+    ['Search by name', 'name'],
+    ['Venue', 'venue'],
+  ])('%s: a longer paste is cut to 100 characters and searched', async (label, key) => {
+    const sent = replyWith();
+    const { user, url } = await openEvents();
+    await screen.findByRole('article', { name: 'Rock Night' });
+
+    await user.click(screen.getByLabelText(label));
+    await user.paste(`${kept}b`);
+    await afterTypingWait();
+
+    expect(screen.getByLabelText(label)).toHaveValue(kept);
+    expect(url()).toBe(`/events?${key}=${kept}`);
+    await waitFor(() => expect(sent.at(-1)!.params).toMatchObject({ [key]: kept }));
+  });
+
+  it('typing past 100 characters keeps the text and its results', async () => {
+    const sent = replyWith();
+    const { user, url } = await openEvents(`/events?name=${kept}`);
+    await screen.findByRole('article', { name: 'Rock Night' });
+
+    await user.type(screen.getByLabelText('Search by name'), 'b');
+    await afterTypingWait();
+
+    expect(screen.getByLabelText('Search by name')).toHaveValue(kept);
+    expect(url()).toBe(`/events?name=${kept}`);
+    expect(sent).toHaveLength(1); // nothing new was asked
+  });
+});
+
 describe('EventsPage: Clear filters', () => {
   it('is not shown when no filter is set', async () => {
     replyWith();
@@ -830,6 +866,14 @@ describe('EventsPage: the four states', () => {
     await user.click(buttons.at(-1)!);
 
     expect(url()).toBe('/events');
+  });
+
+  it('does not speak of words when only a chip is filtering', async () => {
+    replyWith(() => pageReply([]));
+    await openEvents('/events?free=1');
+
+    expect(await screen.findByText('No events match your filters')).toBeVisible();
+    expect(screen.getByText('Change the filters, or clear them.')).toBeVisible();
   });
 
   it('shows the error with Try again, which loads the events', async () => {

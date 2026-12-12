@@ -275,6 +275,22 @@ describe('ManageEventsPage: filters and page live in the URL, like the events pa
     );
   });
 
+  it.each([
+    ['Search by name', 'name'],
+    ['Venue', 'venue'],
+  ])('%s: a longer paste is cut to the 100 characters the search takes', async (label, key) => {
+    const kept = 'a'.repeat(100);
+    const { api, user, url } = await openAdmin();
+
+    await user.click(screen.getByLabelText(label));
+    await user.paste(`${kept}b`);
+    await delay(400); // longer than the box waits
+
+    expect(screen.getByLabelText(label)).toHaveValue(kept);
+    expect(url()).toBe(`/admin/events?${key}=${kept}`);
+    await waitFor(() => expect(api.lists.at(-1)!.params).toMatchObject({ [key]: kept }));
+  });
+
   it('"Clear filters" empties the URL', async () => {
     const { user, url } = await openAdmin([rock], {}, '/admin/events?category=concert&page=2');
 
@@ -325,6 +341,16 @@ describe('ManageEventsPage: the four states', () => {
     expect(await screen.findByRole('table', { name: 'Events' })).toBeVisible();
     expect(url()).toBe('/admin/events');
     expect(api.lists.length).toBeGreaterThan(1);
+  });
+
+  it('does not speak of words when only a chip is filtering', async () => {
+    fakeAdminApi([rock], { list: () => pageReply([]) });
+    renderApp({ route: '/admin/events?when=today', signedIn: admin });
+
+    expect(
+      await screen.findByRole('heading', { name: 'No events match your filters' }),
+    ).toBeVisible();
+    expect(screen.getByText('Change the filters above, or clear them.')).toBeVisible();
   });
 
   it('shows an error with Try again, and the table once it works', async () => {
