@@ -2,6 +2,9 @@ import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { makeUser } from '@/test/factories/user';
+import routesSource from './routes.tsx?raw';
+import { routes } from './routes';
+import type { RouteObject } from 'react-router';
 import { renderApp } from '@/test/renderApp';
 
 const user = makeUser();
@@ -76,6 +79,30 @@ describe('RequireAdmin', () => {
     renderApp({ route: '/admin/events', signedIn: admin });
 
     expect(await heading('Manage events')).toBeVisible();
+  });
+});
+
+describe('the admin route is loaded lazily', () => {
+  const find = (list: RouteObject[], path: string): RouteObject | undefined => {
+    for (const route of list) {
+      if (route.path === path) return route;
+      const inside = route.children && find(route.children, path);
+      if (inside) return inside;
+    }
+  };
+
+  it('loads its page on demand: the route has `lazy`, not an element', () => {
+    const route = find(routes, 'admin/events');
+
+    expect(route).toBeDefined();
+    expect(typeof route?.lazy).toBe('function');
+    expect(route?.Component).toBeUndefined();
+    expect(route?.element).toBeUndefined();
+  });
+
+  it('never imports the admin feature at the top of the router, so it stays out of the first download', () => {
+    expect(routesSource).not.toMatch(/^import .*features\/admin/m);
+    expect(routesSource).toMatch(/import\('@\/features\/admin\//);
   });
 });
 
