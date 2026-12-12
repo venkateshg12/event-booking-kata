@@ -691,7 +691,7 @@ describe('EventsPage: going somewhere else while still typing', () => {
   const open = async (from: string, as?: PublicUser) => {
     replyWith(() => paged({ page: 1 }));
     server.use(
-      http.get('/api/bookings', () => okReply([])),
+      http.get('/api/bookings/me', () => okReply([])),
       http.post('/api/auth/logout', () => okReply(null)),
     );
     const app = renderApp({ route: from, signedIn: as, routeTree: onSlowNetwork(routes) });
@@ -967,13 +967,15 @@ describe('EventsPage: event cards', () => {
     expect(marathonCard.getByRole('button', { name: 'Book City Marathon' })).toBeVisible();
   });
 
-  it('shows "Sold out" instead of the Book button when no seats are left', async () => {
+  it('turns Book off and shows "Sold out" on it when no seats are left', async () => {
     replyWith();
     await openEvents();
 
     const hamletCard = within(await screen.findByRole('article', { name: 'Hamlet' }));
-    expect(hamletCard.getByText('Sold out')).toBeVisible();
-    expect(hamletCard.queryByRole('button', { name: /book/i })).not.toBeInTheDocument();
+    const button = hamletCard.getByRole('button', { name: 'Book Hamlet, Sold out' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveTextContent(/^Sold out$/);
+    expect(hamletCard.getAllByText('Sold out')).toHaveLength(1); // not again in a badge
   });
 
   it('sends a guest who presses Book to log in, then back to that event', async () => {

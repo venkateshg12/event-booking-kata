@@ -1,5 +1,5 @@
-import { screen, waitFor, within } from '@testing-library/react';
-import { delay } from 'msw';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { delay, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
 import { queryClient } from '@/lib/queryClient';
@@ -163,7 +163,7 @@ describe('BookingDialog: booking', () => {
     const { api } = await book(2);
 
     await screen.findByRole('dialog', { name: 'Booking confirmed' });
-    expect(api.bookings).toEqual([{ eventId: 'evt-1', tickets: 2 }]);
+    expect(api.bookings).toEqual([{ tickets: 2 }]); // the event is in the URL
   });
 
   it('closes the dialog and shows "Booking confirmed" with what was booked', async () => {
@@ -230,6 +230,89 @@ describe('BookingDialog: booking', () => {
     expect(dialog.getByRole('button', { name: 'Booking…' })).toBeDisabled();
     await screen.findByRole('dialog', { name: 'Booking confirmed' });
     expect(api.bookings).toHaveLength(1); // sent once
+  });
+});
+
+describe('BookingDialog: one booking per click', () => {
+  const slowBooking = {
+    book: async () => {
+      await delay(100);
+      return okReply(makeBooking(), { status: 201 });
+    },
+  };
+
+  it('a double click sends one booking', async () => {
+    const { api, dialog } = await openDialog(rock, slowBooking);
+    const button = dialog.getByRole('button', { name: 'Book 1 ticket' });
+
+    // Two clicks before React has drawn the busy button.
+    fireEvent.click(button);
+    fireEvent.click(button);
+
+    await screen.findByRole('dialog', { name: 'Booking confirmed' });
+    expect(api.bookings).toHaveLength(1);
+  });
+
+  it('sends an Idempotency-Key with the booking', async () => {
+    const { api, user, dialog } = await openDialog();
+
+    await user.click(dialog.getByRole('button', { name: 'Book 1 ticket' }));
+
+    await screen.findByRole('dialog', { name: 'Booking confirmed' });
+    expect(api.keys).toHaveLength(1);
+    expect(api.keys[0]).toMatch(/^[\x21-\x7e]{1,255}$/);
+  });
+
+  // Fails the first booking without a reply (the network dropped), then
+  // books again from the page; returns the keys of both tries.
+  const retryAfterNetworkFailure = async (change?: 'more tickets') => {
+    let tries = 0;
+    const { api, user, dialog } = await openDialog(rock, {
+      book: () => (++tries === 1 ? HttpResponse.error() : okReply(makeBooking(), { status: 201 })),
+    });
+    await user.click(dialog.getByRole('button', { name: 'Book 1 ticket' }));
+    const popup = within(await screen.findByRole('dialog', { name: 'Could not book' }));
+    await user.click(popup.getByRole('button', { name: 'OK' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: 'Book Rock Night' }));
+    const again = within(await screen.findByRole('dialog', { name: 'Rock Night' }));
+    if (change) await user.click(again.getByRole('button', { name: 'More tickets' }));
+    await user.click(again.getByRole('button', { name: /^Book \d tickets?$/ }));
+    await screen.findByRole('dialog', { name: 'Booking confirmed' });
+    return api.keys;
+  };
+
+  it('sends the same key again after the network failed, so the retry cannot book twice', async () => {
+    const keys = await retryAfterNetworkFailure();
+
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it('sends a new key when the ticket count changed since the failed try', async () => {
+    const keys = await retryAfterNetworkFailure('more tickets');
+
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).toBeTruthy();
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+
+  it('sends a new key for the next booking after one succeeded', async () => {
+    const { api, user, dialog } = await openDialog();
+    await user.click(dialog.getByRole('button', { name: 'Book 1 ticket' }));
+    await screen.findByRole('dialog', { name: 'Booking confirmed' });
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: 'Book Rock Night' }));
+    const again = within(await screen.findByRole('dialog', { name: 'Rock Night' }));
+    await user.click(again.getByRole('button', { name: 'Book 1 ticket' }));
+    await waitFor(() => expect(api.keys).toHaveLength(2));
+
+    expect(api.keys[1]).toBeTruthy();
+    expect(api.keys[1]).not.toBe(api.keys[0]);
   });
 });
 

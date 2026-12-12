@@ -64,6 +64,21 @@ describe('AddSeatsDialog', () => {
     expect(api.seatAdds).toEqual([]);
   });
 
+  it.each(['1000001', '99999999999999999999'])(
+    'rejects %j: more than 1,000,000, and sends nothing',
+    async (value) => {
+      const { api, dialog, user } = await openAddSeats();
+
+      await user.type(dialog.getByLabelText('Seats to add'), value);
+      await user.click(dialog.getByRole('button', { name: 'Add seats' }));
+
+      expect(dialog.getByLabelText('Seats to add')).toHaveAccessibleDescription(
+        /Seats must be a whole number from 1 to 1,000,000/,
+      );
+      expect(api.seatAdds).toEqual([]);
+    },
+  );
+
   it('sends nothing when it is closed', async () => {
     const { api, dialog, user } = await openAddSeats();
 

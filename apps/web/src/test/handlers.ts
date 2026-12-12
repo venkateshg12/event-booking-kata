@@ -8,5 +8,5 @@ import { okReply, pageReply } from './envelope';
 export const defaultHandlers = [
   http.get('/api/events', () => pageReply([])),
   http.get('/api/events/search', () => pageReply([])),
-  http.get('/api/bookings', () => okReply([])),
+  http.get('/api/bookings/me', () => okReply([])),
 ];

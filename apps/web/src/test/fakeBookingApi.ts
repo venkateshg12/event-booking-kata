@@ -9,7 +9,7 @@ type Options = {
   cancel?: (id: string) => Response | Promise<Response>;
   // Runs after a default cancel worked, e.g. to give the seats back to a fake event.
   onCancel?: (booking: PublicBooking) => void;
-  // Answers GET /api/bookings. By default the real API's rules for each tab.
+  // Answers GET /api/bookings/me. By default the real API's rules for each tab.
   list?: (tab: string) => Response | Promise<Response>;
 };
 
@@ -45,7 +45,7 @@ export function fakeBookingApi(initial: PublicBooking[], options: Options = {}) 
   };
 
   server.use(
-    http.get('/api/bookings', async ({ request }) => {
+    http.get('/api/bookings/me', async ({ request }) => {
       const tab = new URL(request.url).searchParams.get('tab') ?? 'all';
       state.tabs.push(tab);
       await state.gate;

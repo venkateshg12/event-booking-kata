@@ -123,22 +123,27 @@ describe('EventDetailPage: other states', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Rock Night' })).toBeVisible();
   });
 
-  it('shows "Started" and "This event has started" with no Book button', async () => {
+  // The Book button stays where it was, turned off, and says why; the
+  // reason is not repeated beside it.
+  it('turns Book off and shows "Started" on it once the event has started', async () => {
     fakeEventApi(started);
     await openEvent('/events/evt-old', { signedIn: asha });
 
     expect(screen.getByRole('heading', { level: 1, name: 'Old Gig' })).toBeVisible();
-    expect(screen.getByText('Started')).toBeVisible();
-    expect(screen.getByText('This event has started')).toBeVisible();
-    expect(screen.queryByRole('button', { name: /book/i })).not.toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'Book Old Gig, Started' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveTextContent(/^Started$/);
+    expect(screen.getAllByText('Started')).toHaveLength(1);
   });
 
-  it('shows "Sold out" with no Book button', async () => {
+  it('turns Book off and shows "Sold out" on it when no seats are left', async () => {
     fakeEventApi(makeEvent({ seatsAvailable: 0 }));
     await openEvent();
 
-    expect(screen.getAllByText('Sold out').length).toBeGreaterThan(0);
-    expect(screen.queryByRole('button', { name: /book/i })).not.toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'Book Rock Night, Sold out' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveTextContent(/^Sold out$/);
+    expect(screen.getAllByText('Sold out')).toHaveLength(1);
   });
 });
 

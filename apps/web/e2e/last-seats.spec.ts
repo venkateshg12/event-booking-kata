@@ -44,7 +44,7 @@ test('two people book the last seats at once: one gets them, the other "Could no
   let release!: () => void;
   const bothWaiting = new Promise<void>((resolve) => (release = resolve));
   for (const page of pages) {
-    await page.route('**/api/bookings', async (route) => {
+    await page.route(/\/api\/events\/[^/]+\/book$/, async (route) => {
       if (route.request().method() === 'POST') {
         if (++waiting === pages.length) release();
         await bothWaiting;
@@ -76,8 +76,9 @@ test('two people book the last seats at once: one gets them, the other "Could no
   // The one who missed out sees what is really there now.
   await lost.getByRole('button', { name: 'OK' }).click();
   const card = lost.getByRole('article', { name: 'City Marathon' });
-  await expect(card.getByText('Sold out')).toBeVisible();
-  await expect(card.getByRole('button', { name: 'Book City Marathon' })).toHaveCount(0);
+  const book = card.getByRole('button', { name: 'Book City Marathon, Sold out', exact: true });
+  await expect(book).toBeDisabled();
+  await expect(book).toHaveText('Sold out');
 
   // Only the winner has a booking.
   await won.goto('/bookings');

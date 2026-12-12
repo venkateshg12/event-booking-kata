@@ -233,6 +233,46 @@ describe('EventFormDialog: what the form checks before sending', () => {
     expect(api.creates).toEqual([]);
   });
 
+  it.each(['3000000.01', '99999999999999999999'])(
+    'rejects the price "%s": more than ₹30,00,000',
+    async (price) => {
+      const { api, form, user } = await openNew();
+
+      await fill(user, form, { ...good, price });
+      await user.click(submit(form));
+
+      expect(form.getByLabelText('Price (₹)')).toHaveAccessibleDescription(
+        /Price can be at most ₹30,00,000/,
+      );
+      expect(api.creates).toEqual([]);
+    },
+  );
+
+  it.each(['1000001', '99999999999999999999'])(
+    'rejects %j seats: more than 1,000,000',
+    async (seats) => {
+      const { api, form, user } = await openNew();
+
+      await fill(user, form, { ...good, seats });
+      await user.click(submit(form));
+
+      expect(form.getByLabelText('Seats')).toHaveAccessibleDescription(
+        /Seats must be a whole number from 1 to 1,000,000/,
+      );
+      expect(api.creates).toEqual([]);
+    },
+  );
+
+  it('takes the largest price and seats: ₹30,00,000 and 1,000,000', async () => {
+    const { api, form, user } = await openNew();
+
+    await fill(user, form, { ...good, price: '3000000', seats: '1000000' });
+    await user.click(submit(form));
+
+    await waitFor(() => expect(api.creates).toHaveLength(1));
+    expect(api.creates[0]).toMatchObject({ price: 300_000_000, seatsAvailable: 1_000_000 });
+  });
+
   it('rejects a code that is too short', async () => {
     const { api, form, user } = await openNew();
 

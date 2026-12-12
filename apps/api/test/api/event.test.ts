@@ -266,6 +266,26 @@ describe('POST /api/events', () => {
     );
   });
 
+  it.each([
+    ['price', { price: 300_000_001 }, 'Price can be at most ₹30,00,000'],
+    [
+      'seatsAvailable',
+      { seatsAvailable: 1_000_001 },
+      'Seats must be a whole number from 1 to 1,000,000',
+    ],
+  ])('returns 400 when %s is over its limit', async (field, changes, message) => {
+    const res = await admin.post('/api/events').send(newEvent(changes)).expect(400);
+
+    expect(res.body.errors).toEqual([{ field, message }]);
+  });
+
+  it('accepts the limits themselves', async () => {
+    await admin
+      .post('/api/events')
+      .send(newEvent({ price: 300_000_000, seatsAvailable: 1_000_000 }))
+      .expect(201);
+  });
+
   it('returns 400 for a start time in the past (E5)', async () => {
     await admin
       .post('/api/events')
@@ -372,10 +392,112 @@ describe('POST /api/events/:id/add-seats', () => {
     expect(res.body.data.seatsAvailable).toBe(125);
   });
 
-  it.each([0, -5, 1.5])('returns 400 for %s seats', async (seats) => {
+  it.each([0, -5, 1.5, 1_000_001])('returns 400 for %s seats', async (seats) => {
     const { id } = await insert();
 
-    await admin.post(`/api/events/${id}/add-seats`).send({ seats }).expect(400);
+    const res = await admin.post(`/api/events/${id}/add-seats`).send({ seats }).expect(400);
+
+    expect(res.body.errors).toEqual([
+      { field: 'seats', message: 'Seats must be a whole number from 1 to 1,000,000' },
+    ]);
+  });
+
+  it('returns 409, not 500, when the total would be over 1,000,000 seats', async () => {
+    const { id } = await insert({ seatsAvailable: 999_990 });
+
+    const res = await admin.post(`/api/events/${id}/add-seats`).send({ seats: 11 }).expect(409);
+
+    expect(res.body.errors[0].message).toBe('An event can have at most 1,000,000 seats');
+    expect((await prisma.event.findUniqueOrThrow({ where: { id } })).seatsAvailable).toBe(999_990);
+  });
+
+  it('allows exactly 1,000,000 seats in total', async () => {
+    const { id } = await insert({ seatsAvailable: 999_990 });
+
+    await admin.post(`/api/events/${id}/add-seats`).send({ seats: 10 }).expect(200);
+  });
+});
+
+// The service checks the event first, then writes. An event can start, or be
+// deleted, between the two, so the write itself must check again. These apps
+// read the event as it was a moment ago; only the database knows better.
+describe('a change that loses a race with the clock or a delete', () => {
+  const racingAdmin = async (seen: { startsAt?: Date; deletedAt?: null }) => {
+    const racingApp = createApp({
+      ...deps,
+      events: {
+        ...deps.events,
+        findById: async (id) => {
+          const event = await deps.events.findById(id);
+          return event && { ...event, ...seen };
+        },
+      },
+    });
+    const agent = request.agent(racingApp);
+    await agent
+      .post('/api/auth/login')
+      .send({ email: 'admin@example.com', password: 'secret123' })
+      .expect(200);
+    return agent;
+  };
+  const row = (id: string) => prisma.event.findUniqueOrThrow({ where: { id } });
+  const stillUpcoming = { startsAt: new Date(Date.now() + 30 * DAY_MS) };
+
+  it('does not edit an event that has started meanwhile', async () => {
+    const { id } = await insert({ startsAt: inDays(-1) });
+    const agent = await racingAdmin(stillUpcoming);
+
+    const res = await agent
+      .put(`/api/events/${id}`)
+      .send(newEvent({ name: 'Too late' }))
+      .expect(409);
+
+    expect(res.body.errors[0].message).toBe('This event has already started');
+    expect((await row(id)).name).toBe('Rock Night');
+  });
+
+  it('does not delete an event that has started meanwhile', async () => {
+    const { id } = await insert({ startsAt: inDays(-1) });
+    const agent = await racingAdmin(stillUpcoming);
+
+    await agent.delete(`/api/events/${id}`).expect(409);
+
+    expect((await row(id)).deletedAt).toBeNull();
+  });
+
+  it('does not add seats to an event that has started meanwhile', async () => {
+    const { id } = await insert({ startsAt: inDays(-1) });
+    const agent = await racingAdmin(stillUpcoming);
+
+    await agent.post(`/api/events/${id}/add-seats`).send({ seats: 5 }).expect(409);
+
+    expect((await row(id)).seatsAvailable).toBe(100);
+  });
+
+  it.each([
+    [
+      'edit',
+      (agent: ReturnType<typeof request.agent>, id: string) =>
+        agent.put(`/api/events/${id}`).send(newEvent({ name: 'Too late' })),
+    ],
+    [
+      'delete',
+      (agent: ReturnType<typeof request.agent>, id: string) => agent.delete(`/api/events/${id}`),
+    ],
+    [
+      'add seats to',
+      (agent: ReturnType<typeof request.agent>, id: string) =>
+        agent.post(`/api/events/${id}/add-seats`).send({ seats: 5 }),
+    ],
+  ])('does not %s an event deleted meanwhile', async (_case, change) => {
+    const deletedAt = new Date();
+    const { id } = await insert({ deletedAt });
+    const agent = await racingAdmin({ deletedAt: null });
+
+    await change(agent, id).expect(404);
+
+    const after = await row(id);
+    expect(after).toMatchObject({ name: 'Rock Night', seatsAvailable: 100, deletedAt });
   });
 });
 

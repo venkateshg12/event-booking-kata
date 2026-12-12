@@ -16,8 +16,12 @@ test('a guest sees the upcoming events', async ({ page }) => {
   for (const name of SEEDED) await expect(card(page, name)).toBeVisible();
   // Seat states: few left, sold out.
   await expect(card(page, 'City Marathon').getByText('Only 6 left')).toBeVisible();
-  await expect(card(page, 'Hamlet').getByText('Sold out')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Book Hamlet' })).toHaveCount(0);
+  const hamletBook = card(page, 'Hamlet').getByRole('button', {
+    name: 'Book Hamlet, Sold out',
+    exact: true,
+  });
+  await expect(hamletBook).toBeDisabled();
+  await expect(hamletBook).toHaveText('Sold out');
   await expectNoA11yViolations(page);
 });
 

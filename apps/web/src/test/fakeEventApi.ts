@@ -6,8 +6,8 @@ import { makeBooking } from './factories/booking';
 import { server } from './server';
 
 type Options = {
-  // Answers POST /api/bookings. By default the booking works and takes the seats.
-  book?: (body: { eventId: string; tickets: number }) => Response | Promise<Response>;
+  // Answers POST /api/events/:id/book. By default the booking works and takes the seats.
+  book?: (body: { tickets: number }) => Response | Promise<Response>;
   // Answers GET /api/events/:id. By default the event, as it is right now.
   detail?: () => Response | Promise<Response>;
 };
@@ -16,7 +16,13 @@ type Options = {
 // live: a test can change `state.event` to play "someone else booked", and
 // read how often each endpoint was called.
 export function fakeEventApi(initial: PublicEvent, options: Options = {}) {
-  const state = { event: initial, detailGets: 0, listGets: 0, bookings: [] as unknown[] };
+  const state = {
+    event: initial,
+    detailGets: 0,
+    listGets: 0,
+    bookings: [] as unknown[], // the body of each booking request
+    keys: [] as Array<string | null>, // the Idempotency-Key header of each
+  };
 
   const list = () => {
     state.listGets += 1;
@@ -32,9 +38,11 @@ export function fakeEventApi(initial: PublicEvent, options: Options = {}) {
       if (params.id !== state.event.id) return failReply(404, { message: 'Event not found' });
       return options.detail ? options.detail() : okReply(state.event);
     }),
-    http.post('/api/bookings', async ({ request }) => {
-      const body = (await request.json()) as { eventId: string; tickets: number };
+    http.post('/api/events/:id/book', async ({ request, params }) => {
+      if (params.id !== state.event.id) return failReply(404, { message: 'Event not found' });
+      const body = (await request.json()) as { tickets: number };
       state.bookings.push(body);
+      state.keys.push(request.headers.get('Idempotency-Key'));
       if (options.book) return options.book(body);
 
       state.event = { ...state.event, seatsAvailable: state.event.seatsAvailable - body.tickets };

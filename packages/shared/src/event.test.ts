@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   addSeatsSchema,
   createEventSchema,
+  MAX_PRICE,
+  MAX_SEATS,
   searchEventsSchema,
   updateEventSchema,
 } from './event.js';
@@ -67,6 +69,18 @@ describe('createEventSchema', () => {
   });
 
   describe('price (E4)', () => {
+    // 7 tickets at the highest price must still fit the database's whole number.
+    it('accepts up to ₹30,00,000 (300,000,000 paise)', () => {
+      expect(createEventSchema.safeParse({ ...validEvent, price: MAX_PRICE }).success).toBe(true);
+      expect(MAX_PRICE).toBe(300_000_000);
+      expect(MAX_PRICE * 7).toBeLessThanOrEqual(2_147_483_647);
+    });
+
+    it('says what the limit is when the price is over it', () => {
+      const result = createEventSchema.safeParse({ ...validEvent, price: MAX_PRICE + 1 });
+      expect(result.error?.issues[0]?.message).toBe('Price can be at most ₹30,00,000');
+    });
+
     it('allows free events', () => {
       expect(accepts({ price: 0 })).toBe(true);
     });
@@ -77,6 +91,20 @@ describe('createEventSchema', () => {
   });
 
   describe('seats (E5)', () => {
+    it('accepts up to 1,000,000 seats', () => {
+      expect(
+        createEventSchema.safeParse({ ...validEvent, seatsAvailable: MAX_SEATS }).success,
+      ).toBe(true);
+      expect(MAX_SEATS).toBe(1_000_000);
+    });
+
+    it.each([0, MAX_SEATS + 1, 1.5])('says what the rule is for %j', (seatsAvailable) => {
+      const result = createEventSchema.safeParse({ ...validEvent, seatsAvailable });
+      expect(result.error?.issues[0]?.message).toBe(
+        'Seats must be a whole number from 1 to 1,000,000',
+      );
+    });
+
     it('accepts 1 seat', () => {
       expect(accepts({ seatsAvailable: 1 })).toBe(true);
     });
@@ -101,6 +129,13 @@ describe('updateEventSchema', () => {
 });
 
 describe('addSeatsSchema (E6)', () => {
+  it('takes at most 1,000,000 at once, with the same message', () => {
+    expect(addSeatsSchema.safeParse({ seats: MAX_SEATS }).success).toBe(true);
+    expect(addSeatsSchema.safeParse({ seats: MAX_SEATS + 1 }).error?.issues[0]?.message).toBe(
+      'Seats must be a whole number from 1 to 1,000,000',
+    );
+  });
+
   it('accepts a positive whole number', () => {
     expect(addSeatsSchema.parse({ seats: 25 })).toEqual({ seats: 25 });
   });

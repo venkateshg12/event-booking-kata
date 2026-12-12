@@ -48,8 +48,14 @@ const insertEvent = (changes: object = {}) =>
     },
   });
 
-const book = (agent: Agent, eventId: string, tickets: number) =>
-  agent.post('/api/bookings').send({ eventId, tickets });
+// The PDF's path: the event in the URL, only the ticket count in the body.
+const book = (agent: Agent, eventId: string, tickets: number, key?: string) => {
+  const req = agent.post(`/api/events/${eventId}/book`);
+  if (key !== undefined) void req.set('Idempotency-Key', key);
+  return req.send({ tickets });
+};
+
+const myBookings = (agent: Agent) => agent.get('/api/bookings/me');
 
 const cancel = (agent: Agent, bookingId: string) => agent.post(`/api/bookings/${bookingId}/cancel`);
 
@@ -80,15 +86,39 @@ afterAll(async () => {
 
 describe('bookings need a login', () => {
   it.each([
-    ['get', '/api/bookings'],
-    ['post', '/api/bookings'],
+    ['get', '/api/bookings/me'],
+    ['post', '/api/events/some-id/book'],
     ['post', '/api/bookings/some-id/cancel'],
   ] as const)('%s %s returns 401 when not logged in', async (method, path) => {
     await request(app)[method](path).expect(401);
   });
 });
 
-describe('POST /api/bookings', () => {
+describe('the paths are the ones the brief names', () => {
+  it('no longer answers the old ones', async () => {
+    const event = await insertEvent();
+
+    await asha.post('/api/bookings').send({ eventId: event.id, tickets: 1 }).expect(404);
+    await asha.get('/api/bookings').expect(404);
+
+    expect(await seatsLeft(event.id)).toBe(100);
+  });
+
+  it('books the event in the URL, whatever the body says', async () => {
+    const event = await insertEvent();
+    const other = await insertEvent();
+
+    const res = await asha
+      .post(`/api/events/${event.id}/book`)
+      .send({ eventId: other.id, tickets: 1 })
+      .expect(201);
+
+    expect(res.body.data.event.id).toBe(event.id);
+    expect(await seatsLeft(other.id)).toBe(100);
+  });
+});
+
+describe('POST /api/events/:id/book', () => {
   it('returns 201 with the booking and takes the seats (B1, B6)', async () => {
     const event = await insertEvent();
 
@@ -107,9 +137,23 @@ describe('POST /api/bookings', () => {
   it.each([0, 8, 1.5])('returns 400 for %s tickets and keeps the seats (B1)', async (tickets) => {
     const event = await insertEvent();
 
-    await book(asha, event.id, tickets).expect(400);
+    const res = await book(asha, event.id, tickets).expect(400);
 
+    expect(res.body.errors).toEqual([
+      { field: 'tickets', message: 'Choose a whole number of tickets from 1 to 7' },
+    ]);
     expect(await seatsLeft(event.id)).toBe(100);
+  });
+
+  it('returns 409, not 500, when the total is more than the database can hold', async () => {
+    // Older rows may predate the price limit: 7 × ₹2 crore does not fit.
+    const event = await insertEvent({ price: 2_000_000_000 });
+
+    const res = await book(asha, event.id, 7).expect(409);
+
+    expect(res.body.errors[0].message).toBe('This booking costs more than we can take at once');
+    expect(await seatsLeft(event.id)).toBe(100);
+    expect(await prisma.booking.count()).toBe(0);
   });
 
   it('returns 409 for more tickets than the seats left, and keeps the seats (B1)', async () => {
@@ -151,6 +195,123 @@ describe('POST /api/bookings', () => {
 
   it('returns 404 for an event that does not exist', async () => {
     await book(asha, 'missing-id', 1).expect(404);
+  });
+});
+
+// A client may send an Idempotency-Key header. Sending the same request again
+// with it (a retry after no reply, a double click) returns the first booking
+// instead of making another one. Without the header, every request books.
+describe('Idempotency-Key', () => {
+  it('returns the first booking for a repeat, and takes the seats once', async () => {
+    const event = await insertEvent();
+
+    const first = await book(asha, event.id, 2, 'key-1').expect(201);
+    const again = await book(asha, event.id, 2, 'key-1').expect(200);
+
+    expect(again.body.data).toEqual(first.body.data);
+    expect(await seatsLeft(event.id)).toBe(98);
+    expect(await prisma.booking.count()).toBe(1);
+  });
+
+  it.each([
+    ['another ticket count', 3, false],
+    ['another event', 2, true],
+  ])('refuses the same key with %s, and books nothing', async (_case, tickets, otherEvent) => {
+    const event = await insertEvent();
+    const other = await insertEvent();
+    await book(asha, event.id, 2, 'key-1').expect(201);
+
+    const res = await book(asha, otherEvent ? other.id : event.id, tickets, 'key-1').expect(422);
+
+    expect(res.body.errors[0]).toEqual({
+      message: 'This Idempotency-Key was already used for a different booking',
+      code: 'IdempotencyKeyReused',
+    });
+    expect(await seatsLeft(event.id)).toBe(98);
+    expect(await seatsLeft(other.id)).toBe(100);
+    expect(await prisma.booking.count()).toBe(1);
+  });
+
+  it('belongs to one user: the same key from someone else is their own booking', async () => {
+    const event = await insertEvent();
+
+    await book(asha, event.id, 2, 'key-1').expect(201);
+    await book(ravi, event.id, 2, 'key-1').expect(201);
+
+    expect(await seatsLeft(event.id)).toBe(96);
+  });
+
+  it('is not used up by a refused booking: the retry can still book', async () => {
+    const event = await insertEvent({ seatsAvailable: 1 });
+    await book(asha, event.id, 2, 'key-1').expect(409);
+    await prisma.event.update({ where: { id: event.id }, data: { seatsAvailable: 5 } });
+
+    await book(asha, event.id, 2, 'key-1').expect(201);
+
+    expect(await seatsLeft(event.id)).toBe(3);
+  });
+
+  it.each([
+    ['empty', ''],
+    ['too long', 'k'.repeat(256)],
+    ['with spaces', 'my key'],
+  ])('returns 400 for a key that is %s, and books nothing', async (_case, key) => {
+    const event = await insertEvent();
+
+    const res = await book(asha, event.id, 1, key).expect(400);
+
+    expect(res.body.errors).toEqual([
+      {
+        field: 'Idempotency-Key',
+        message: 'Idempotency-Key must be 1 to 255 visible characters, with no spaces',
+      },
+    ]);
+    expect(await seatsLeft(event.id)).toBe(100);
+  });
+
+  it('makes one booking when the same key arrives several times at once', async () => {
+    const event = await insertEvent();
+
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => book(asha, event.id, 2, 'key-1')),
+    );
+
+    expect(results.map((res) => res.status).sort()).toEqual([200, 200, 200, 200, 201]);
+    expect(new Set(results.map((res) => res.body.data.id)).size).toBe(1);
+    expect(await seatsLeft(event.id)).toBe(98);
+    expect(await prisma.booking.count()).toBe(1);
+  });
+
+  it('relies on the database, not on an earlier lookup of the key', async () => {
+    // This app never finds the key beforehand, like two requests that both
+    // looked before either had saved. Only the database can stop the second.
+    const racingApp = createApp({
+      ...deps,
+      bookings: { ...deps.bookings, findByIdempotencyKey: async () => null },
+    });
+    const racingAsha = await logIn('asha@example.com', racingApp);
+    const event = await insertEvent();
+    const first = await book(asha, event.id, 2, 'key-1').expect(201);
+
+    const again = await book(racingAsha, event.id, 2, 'key-1').expect(200);
+
+    expect(again.body.data.id).toBe(first.body.data.id);
+    expect(await seatsLeft(event.id)).toBe(98);
+    expect(await prisma.booking.count()).toBe(1);
+  });
+
+  it('still refuses another ticket count when the earlier lookup misses', async () => {
+    const racingApp = createApp({
+      ...deps,
+      bookings: { ...deps.bookings, findByIdempotencyKey: async () => null },
+    });
+    const racingAsha = await logIn('asha@example.com', racingApp);
+    const event = await insertEvent();
+    await book(asha, event.id, 2, 'key-1').expect(201);
+
+    await book(racingAsha, event.id, 3, 'key-1').expect(422);
+
+    expect(await seatsLeft(event.id)).toBe(98);
   });
 });
 
@@ -284,7 +445,7 @@ describe('cancelling twice at the same time (B8)', () => {
   });
 });
 
-describe('GET /api/bookings (B9)', () => {
+describe('GET /api/bookings/me (B9)', () => {
   beforeEach(async () => {
     const upcoming = await insertEvent({ startsAt: daysFromNow(10) });
     const started = await insertEvent({ startsAt: daysFromNow(-1) });
@@ -325,19 +486,19 @@ describe('GET /api/bookings (B9)', () => {
     ['past: confirmed, event started', { tab: 'past' }, [2]],
     ['cancelled', { tab: 'cancelled' }, [3]],
   ])("shows the user's own bookings, newest first, for %s", async (_case, query, expected) => {
-    const res = await asha.get('/api/bookings').query(query).expect(200);
+    const res = await asha.get('/api/bookings/me').query(query).expect(200);
 
     expect(tickets(res)).toEqual(expected);
   });
 
   it('includes the event details', async () => {
-    const res = await asha.get('/api/bookings').query({ tab: 'past' }).expect(200);
+    const res = await asha.get('/api/bookings/me').query({ tab: 'past' }).expect(200);
 
     expect(res.body.data[0].event).toMatchObject({ name: 'Rock Night', venue: 'Palace Grounds' });
   });
 
   it('returns 400 for an unknown tab', async () => {
-    await asha.get('/api/bookings').query({ tab: 'old' }).expect(400);
+    await asha.get('/api/bookings/me').query({ tab: 'old' }).expect(400);
   });
 });
 
@@ -350,9 +511,9 @@ describe('deleting an event (E8)', () => {
 
     const booking = await prisma.booking.findUniqueOrThrow({ where: { id: body.data.id } });
     expect(booking.status).toBe('CANCELLED');
-    const upcoming = await asha.get('/api/bookings').query({ tab: 'upcoming' }).expect(200);
+    const upcoming = await asha.get('/api/bookings/me').query({ tab: 'upcoming' }).expect(200);
     expect(upcoming.body.data).toEqual([]);
-    const cancelled = await asha.get('/api/bookings').query({ tab: 'cancelled' }).expect(200);
+    const cancelled = await asha.get('/api/bookings/me').query({ tab: 'cancelled' }).expect(200);
     expect(cancelled.body.data).toHaveLength(1);
     expect(cancelled.body.data[0].event.name).toBe('Rock Night');
   });
@@ -387,7 +548,7 @@ describe('changing the price (E11)', () => {
       .expect(200);
     const later = await book(asha, event.id, 2).expect(201);
 
-    const res = await asha.get('/api/bookings').expect(200);
+    const res = await myBookings(asha).expect(200);
     const totals = res.body.data.map((booking: { totalPrice: number }) => booking.totalPrice);
     expect(totals.sort((a: number, b: number) => a - b)).toEqual([100000, 180000]);
     expect(later.body.data.totalPrice).toBe(180000);

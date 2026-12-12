@@ -116,9 +116,9 @@ describe('loadSession', () => {
     await loadSession();
     queryClient.setQueryData(['bookings', 'list', 'all'], ['a booking']);
 
-    server.use(rest.get('/api/bookings', () => failReply(401, { message: 'Token expired' })));
+    server.use(rest.get('/api/bookings/me', () => failReply(401, { message: 'Token expired' })));
     refreshReturns(401);
-    await http.get('/bookings').catch(() => {});
+    await http.get('/bookings/me').catch(() => {});
 
     expect(useAuthStore.getState()).toMatchObject({ user: null, status: 'ready' });
     expect(queryClient.getQueryData(['bookings', 'list', 'all'])).toBeUndefined();
