@@ -51,6 +51,7 @@ test('book 2 tickets, see them in My bookings, cancel, and the seats come back',
   await page.goto('/bookings');
   await page.getByRole('button', { name: 'Cancel booking for Rock Night' }).click();
   const warning = page.getByRole('dialog', { name: 'Cancel this booking?' });
+  await expect(warning).toBeVisible();
   await expectNoA11yViolations(page);
   await warning.getByRole('button', { name: 'Yes, cancel it' }).click();
   await expect(page.getByText('Booking cancelled')).toBeVisible();
