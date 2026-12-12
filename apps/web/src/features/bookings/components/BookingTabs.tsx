@@ -21,7 +21,9 @@ export function BookingTabs({
     <Tabs value={value} onValueChange={(next) => onChange(next as BookingTab)}>
       <TabsList>
         {BOOKING_TABS.map((tab) => (
-          <TabsTrigger key={tab} value={tab}>
+          // No panel exists to point at (the page shows the list), so a leftover
+          // aria-controls would name a missing id.
+          <TabsTrigger key={tab} value={tab} aria-controls={undefined}>
             {labels[tab]}
           </TabsTrigger>
         ))}

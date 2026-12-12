@@ -108,6 +108,14 @@ describe('My bookings: the tabs', () => {
     expect(await namesOnPage()).toHaveLength(4);
   });
 
+  it('points no tab at a panel, because the page has none', async () => {
+    await openBookings();
+
+    for (const tab of await screen.findAllByRole('tab')) {
+      expect(tab).not.toHaveAttribute('aria-controls');
+    }
+  });
+
   it.each([
     ['upcoming', 'Upcoming', ['Rock Night', 'Jazz Evening']],
     ['past', 'Past', ['Old Fest']],

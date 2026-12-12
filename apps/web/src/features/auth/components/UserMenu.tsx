@@ -33,7 +33,8 @@ export function UserMenu({ user }: { user: PublicUser }) {
           variant="ghost"
           size="icon"
           className="rounded-full"
-          aria-label={`Account menu for ${user.name}`}
+          // The visible letters end the name: axe (WCAG 2.5.3, label in name) wants them in it.
+          aria-label={`Account menu for ${user.name}, ${initials(user.name)}`}
         >
           <Avatar>
             <AvatarFallback className="bg-indigo-100 text-xs font-semibold text-indigo-700">

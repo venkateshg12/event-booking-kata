@@ -57,9 +57,9 @@ describe('top bar', () => {
       '/bookings',
     );
     expect(mainNav().queryByRole('link', { name: 'Manage events' })).not.toBeInTheDocument();
-    expect(topBar().getByRole('button', { name: 'Account menu for Asha Rao' })).toHaveTextContent(
-      'AR',
-    );
+    expect(
+      topBar().getByRole('button', { name: 'Account menu for Asha Rao, AR' }),
+    ).toHaveTextContent('AR');
     expect(topBar().queryByRole('link', { name: 'Log in' })).not.toBeInTheDocument();
   });
 
@@ -127,7 +127,7 @@ describe('account menu', () => {
   const openMenu = async () => {
     const result = renderApp({ route: '/bookings', signedIn: user });
     await screen.findByRole('heading', { name: 'My bookings' });
-    await result.user.click(screen.getByRole('button', { name: 'Account menu for Asha Rao' }));
+    await result.user.click(screen.getByRole('button', { name: 'Account menu for Asha Rao, AR' }));
     return result;
   };
 
