@@ -2,12 +2,12 @@ import '@testing-library/jest-dom/vitest';
 
 import { cleanup } from '@testing-library/react';
 import { toast } from 'sonner';
-import { afterAll, afterEach, beforeAll } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect } from 'vitest';
 
 import { useAuthStore } from '@/features/auth';
 import { queryClient } from '@/lib/queryClient';
 
-import { server } from './server';
+import { server, unplanned } from './server';
 
 // jsdom has no layout engine. Radix menus and dialogs call these, so give
 // them harmless stand-ins.
@@ -36,8 +36,9 @@ window.matchMedia ??= (query: string) =>
     dispatchEvent: () => false,
   }) as MediaQueryList;
 
-// MSW 3 calls this option onUnhandledFrame (onUnhandledRequest is gone).
-// 'error' fails any request a test didn't plan for.
+// A request a test didn't plan for gets an error reply (MSW 3 calls the option
+// onUnhandledFrame). A page can absorb that and the test still pass, leaving
+// only a line on stderr, so the test is failed as well (afterEach).
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 
 // Tests should fail fast, not wait for retries.
@@ -51,6 +52,8 @@ afterEach(() => {
   // Every test starts as if the app had just opened.
   useAuthStore.setState(useAuthStore.getInitialState());
   queryClient.clear();
+  // Last, so a failure here still leaves a clean start for the next test.
+  expect(unplanned.splice(0), 'requests with no fake reply').toEqual([]);
 });
 
 afterAll(() => server.close());

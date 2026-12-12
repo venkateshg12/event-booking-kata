@@ -55,6 +55,7 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 - Fixed after W8: the start-up session check could log out someone who had just activated their account (its late "no session" wiped the new sign-in, found by an intermittent Playwright failure). Its answer is now used only if nobody has signed in meanwhile. Login and Google were never exposed: `GuestOnly` shows a splash until the check ends.
 - Fixed after W8: half-typed text in a price box (`-`, `1e`, `5-`) removed the price in use, because a number box reports it as empty. It is no longer sent; it stays in the box while typing (so `1e3` can be finished) and leaving the box shows the price in use again. Covered in Playwright only: jsdom can't produce this state.
 - Fixed after W8: a name or venue over 100 characters (the most the search takes) emptied the box and dropped that filter; both boxes now stop at 100. The "nothing matches" message said "Try different words" even with only a chip on; it now says to change or clear the filters.
+- Test warnings fixed: web tests that only passed through My bookings had no fake reply for its list, which printed MSW errors under load and still passed. The default replies now include an empty list, and any request without a reply fails its test.
 
 **Shared package**
 
