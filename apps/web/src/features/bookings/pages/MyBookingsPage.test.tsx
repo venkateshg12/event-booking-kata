@@ -153,7 +153,7 @@ describe('My bookings: the tabs', () => {
 
     await act(() => router.navigate(-1));
 
-    expect(url()).toBe('/bookings?tab=past');
+    await waitFor(() => expect(url()).toBe('/bookings?tab=past'));
     expect(await screen.findByRole('tab', { name: 'Past', selected: true })).toBeVisible();
     expect(await namesOnPage()).toEqual(['Old Fest']);
   });
@@ -410,6 +410,7 @@ describe('My bookings: when cancelling fails', () => {
 
     const error = within(await screen.findByRole('dialog', { name: 'Could not cancel' }));
     expect(error.getByText('Something went wrong. Please try again.')).toBeVisible();
+    await user.click(error.getByRole('button', { name: 'OK' })); // the page is hidden behind a popup
     expect((await cardFor('Rock Night')).getByText('Confirmed')).toBeVisible();
   });
 });

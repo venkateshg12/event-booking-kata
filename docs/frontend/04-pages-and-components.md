@@ -288,7 +288,7 @@ MyBookingsPage
 ├── BookingTabs      All · Upcoming · Past · Cancelled   (shadcn Tabs, value from ?tab=)
 ├── BookingList
 │   └── BookingCard ×n
-│       ├── DateTile
+│       ├── date tile (plain: no category colour, bookings cannot import events)
 │       ├── name (link to /events/:id), full date, venue
 │       ├── "2 tickets · ₹1,000 · booked 11 Dec"
 │       ├── BookingStatusBadge   Confirmed / Cancelled (+ "Cancelled on 12 Dec") / Ended
@@ -297,7 +297,7 @@ MyBookingsPage
 ```
 
 - Status rules (DESIGN §5.8): Confirmed (emerald), Cancelled (grey), **Ended** for confirmed bookings whose event started. The total is what was paid (E11).
-- **Cancel** → **warning** popup "Cancel this booking?" → "Yes, cancel it". Closing does nothing. Success → toast "Booking cancelled" and the badge turns at once ([03](03-data-layer.md) §4). 409 → error popup, list reloads.
+- **Cancel** → **warning** popup "Cancel this booking?" → "Yes, cancel it". Closing does nothing. Success → toast "Booking cancelled" and the badge turns at once ([03](03-data-layer.md) §4). 409 or 404 → error popup "Could not cancel", list reloads. The popups live on the page, not on a card, because a reload can remove the card (a booking cancelled elsewhere leaves Upcoming) while its popup is open.
 - The event link goes to the event page; for a deleted event it shows the 404 state, which is honest.
 - Empty states per tab (DESIGN §5.8): "No bookings yet" + **Browse events**; "No upcoming bookings"; "No past bookings"; "No cancelled bookings".
 

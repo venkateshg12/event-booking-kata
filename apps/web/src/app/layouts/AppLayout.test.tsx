@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { useAuthStore } from '@/features/auth';
 import { queryClient } from '@/lib/queryClient';
 import { okReply } from '@/test/envelope';
+import { makeBooking } from '@/test/factories/booking';
 import { makeUser } from '@/test/factories/user';
 import { renderApp } from '@/test/renderApp';
 import { server } from '@/test/server';
@@ -146,7 +147,7 @@ describe('account menu', () => {
         return okReply(null);
       }),
     );
-    queryClient.setQueryData(['bookings', 'list', 'all'], ['a booking']);
+    queryClient.setQueryData(['bookings', 'list', 'all'], [makeBooking()]);
     const { user: person, url } = await openMenu();
 
     await person.click(await screen.findByRole('menuitem', { name: 'Log out' }));
