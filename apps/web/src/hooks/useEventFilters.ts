@@ -7,7 +7,7 @@ import {
   type EventFilters,
   type EventQuery,
 } from '@/utils/events/filtersToQuery';
-import { parseFilters } from '@/utils/events/parseFilters';
+import { isUsablePrice, parseFilters } from '@/utils/events/parseFilters';
 import { REPLACED_BY } from '@/utils/events/quickFilters';
 import { isSameList, SAME_LIST } from '@/utils/navigation/sameList';
 import { useRerenderOnNewDay } from './useRerenderOnNewDay';
@@ -27,6 +27,12 @@ function settleChips(params: URLSearchParams, changes: Changes) {
     if (chip in changes || typedOver) for (const key of replaced) params.delete(key);
     if (typedOver) params.delete(chip);
   }
+}
+
+// A price the API can't take changes nothing: the price in use stays, the
+// Free chip stays, and the page is not reset. The box then shows that again.
+function hasUnusablePrice({ minPrice, maxPrice }: Changes) {
+  return [minPrice, maxPrice].some((value) => value !== undefined && !isUsablePrice(String(value)));
 }
 
 // Typed text waits before it reaches the URL. It is thrown away when the user
@@ -89,6 +95,7 @@ export function useEventFilters() {
   // Any filter change goes back to page 1; defaults stay out of the URL.
   const setFilters = useCallback(
     (changes: Changes, options?: Options) => {
+      if (hasUnusablePrice(changes)) return;
       const next = new URLSearchParams(latest.current);
       settleChips(next, changes);
       if ('free' in changes) dropPrices();

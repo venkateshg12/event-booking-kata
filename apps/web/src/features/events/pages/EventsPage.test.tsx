@@ -112,6 +112,16 @@ describe('EventsPage: filters and page live in the URL', () => {
     expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('ignores a shared link price that is below zero or over what the API takes', async () => {
+    const sent = replyWith();
+    await openEvents('/events?minPrice=-5&maxPrice=99999999');
+
+    await screen.findByRole('article', { name: 'Rock Night' });
+    expect(sent[0]).toMatchObject({ path: '/api/events', params: { page: '1' } });
+    expect(screen.getByLabelText('Min price')).toHaveValue(null);
+    expect(screen.getByLabelText('Max price')).toHaveValue(null);
+  });
+
   it('waits 300 ms after typing stops, then searches once with the whole text', async () => {
     const sent = replyWith();
     const { user, url } = await openEvents();

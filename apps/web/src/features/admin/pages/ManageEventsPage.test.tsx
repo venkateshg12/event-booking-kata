@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { delay } from 'msw';
 import { describe, expect, it } from 'vitest';
 
@@ -186,6 +186,30 @@ describe('ManageEventsPage: filters and page live in the URL, like the events pa
 
     expect(api.lists[0]).toEqual({ path: '/api/events', params: { page: '1' } });
     expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('ignores a shared link price that is below zero or over what the API takes', async () => {
+    const { api } = await openAdmin([rock], {}, '/admin/events?minPrice=-5&maxPrice=99999999');
+
+    expect(api.lists[0]).toEqual({ path: '/api/events', params: { page: '1' } });
+    expect(screen.getByLabelText('Min price')).toHaveValue(null);
+    expect(screen.getByLabelText('Max price')).toHaveValue(null);
+  });
+
+  it.each([
+    ['/admin/events?maxPrice=500', 'Max price', 500, 'false'],
+    ['/admin/events?free=1', 'Max price', null, 'true'],
+  ])('%s: typing an unusable price changes nothing', async (route, label, shown, free) => {
+    const { api, url } = await openAdmin([rock], {}, route);
+    const before = api.lists.length;
+
+    fireEvent.change(screen.getByLabelText(label), { target: { value: '-5' } });
+    await delay(400); // longer than the box waits
+
+    expect(url()).toBe(route);
+    expect(api.lists).toHaveLength(before);
+    expect(screen.getByLabelText(label)).toHaveValue(shown);
+    expect(screen.getByRole('button', { name: 'Free' })).toHaveAttribute('aria-pressed', free);
   });
 
   it('waits 300 ms after typing stops, then searches once with the whole text', async () => {

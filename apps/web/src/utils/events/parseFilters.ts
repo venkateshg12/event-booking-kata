@@ -16,7 +16,11 @@ const day = z
   .optional()
   .catch(undefined);
 
-const rupees = z.coerce.number().min(0).max(MAX_RUPEES).optional().catch(undefined);
+const price = z.coerce.number().min(0).max(MAX_RUPEES);
+const rupees = price.optional().catch(undefined);
+
+// Can a price box's text be used? An empty box counts: it removes the price.
+export const isUsablePrice = (value: string) => value === '' || price.safeParse(value).success;
 
 const schema = z.object({
   name: text,
