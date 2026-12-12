@@ -1,10 +1,13 @@
-import type { PageMeta, PublicEvent } from '@event-booking/shared';
+import type { PageMeta, PublicEvent, PublicUser } from '@event-booking/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { delay, http } from 'msw';
+import type { RouteObject } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { failReply, pageReply } from '@/test/envelope';
+import { routes } from '@/app/router/routes';
+import { failReply, okReply, pageReply } from '@/test/envelope';
 import { makeEvent } from '@/test/factories/event';
+import { makeUser } from '@/test/factories/user';
 import { renderApp } from '@/test/renderApp';
 import { server } from '@/test/server';
 
@@ -507,6 +510,176 @@ describe('EventsPage: text still being typed', () => {
     await user.click(screen.getByRole('button', { name: 'Concert' }));
 
     await waitFor(() => expect(url()).toBe('/events?category=concert&maxPrice=500'));
+  });
+});
+
+// Leaving for another place within that time must not be undone, or changed,
+// by the text that was still waiting.
+describe('EventsPage: going somewhere else while still typing', () => {
+  type App = ReturnType<typeof renderApp>;
+  type Way = {
+    way: string;
+    from: string;
+    as?: PublicUser;
+    go: (app: App) => Promise<unknown>;
+    to: string;
+  };
+
+  const member = makeUser();
+  const boss = makeUser({ id: 'admin-1', name: 'Dev Admin', role: 'ADMIN' });
+
+  // The same routes, with every page that loads on demand (log in, sign up,
+  // Manage events) taking as long as it can on a slow network.
+  const onSlowNetwork = (list: RouteObject[]): RouteObject[] =>
+    list.map((route) => {
+      const load = route.lazy as (() => Promise<object>) | undefined;
+      return {
+        ...route,
+        ...(route.children && { children: onSlowNetwork(route.children) }),
+        ...(load && {
+          lazy: async () => {
+            await delay(600);
+            return load();
+          },
+        }),
+      } as RouteObject;
+    });
+  // Long enough for the typing wait and for a slow page to arrive.
+  const afterArriving = () => new Promise((resolve) => setTimeout(resolve, 900));
+
+  const open = async (from: string, as?: PublicUser) => {
+    replyWith(() => paged({ page: 1 }));
+    server.use(
+      http.get('/api/bookings', () => okReply([])),
+      http.post('/api/auth/logout', () => okReply(null)),
+    );
+    const app = renderApp({ route: from, signedIn: as, routeTree: onSlowNetwork(routes) });
+    await screen.findByRole('article', { name: 'Rock Night' }, { timeout: 3000 }).catch(() =>
+      // Manage events shows a table, not cards.
+      screen.findByRole('table', { name: 'Events' }),
+    );
+    return app;
+  };
+
+  const topBar = () => within(screen.getByRole('banner'));
+  const mainLink = (name: string) =>
+    within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name });
+
+  const ways: Way[] = [
+    {
+      way: 'the Events link, with a filter on',
+      from: '/events?category=concert',
+      go: ({ user }) => user.click(mainLink('Events')),
+      to: '/events',
+    },
+    {
+      way: 'the Events link, with no filter on',
+      from: '/events',
+      go: ({ user }) => user.click(mainLink('Events')),
+      to: '/events',
+    },
+    {
+      way: 'the logo',
+      from: '/events?category=concert',
+      go: ({ user }) => user.click(topBar().getByRole('link', { name: 'Event Booking' })),
+      to: '/events',
+    },
+    {
+      way: 'the phone menu',
+      from: '/events?category=concert',
+      go: async ({ user }) => {
+        await user.click(topBar().getByRole('button', { name: 'Open menu' }));
+        const menu = within(await screen.findByRole('dialog', { name: 'Menu' }));
+        await user.click(menu.getByRole('link', { name: 'Events' }));
+      },
+      to: '/events',
+    },
+    {
+      way: 'Log out in the account menu',
+      from: '/events?category=concert',
+      as: member,
+      go: async ({ user }) => {
+        await user.click(topBar().getByRole('button', { name: /^Account menu/ }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Log out' }));
+      },
+      to: '/events',
+    },
+    {
+      way: 'the My bookings link',
+      from: '/events',
+      as: member,
+      go: ({ user }) => user.click(mainLink('My bookings')),
+      to: '/bookings',
+    },
+    {
+      way: 'the Manage events link',
+      from: '/events',
+      as: boss,
+      go: ({ user }) => user.click(mainLink('Manage events')),
+      to: '/admin/events',
+    },
+    {
+      way: 'the Manage events link, when already there',
+      from: '/admin/events?category=concert',
+      as: boss,
+      go: ({ user }) => user.click(mainLink('Manage events')),
+      to: '/admin/events',
+    },
+    {
+      way: 'the Log in link',
+      from: '/events',
+      go: ({ user }) => user.click(topBar().getByRole('link', { name: 'Log in' })),
+      to: '/login?redirect=%2Fevents',
+    },
+    {
+      way: 'the Sign up link',
+      from: '/events',
+      go: ({ user }) => user.click(topBar().getByRole('link', { name: 'Sign up' })),
+      to: '/register',
+    },
+    {
+      way: "a guest's Book button",
+      from: '/events',
+      go: ({ user }) => user.click(screen.getByRole('button', { name: 'Book Rock Night' })),
+      to: '/login?redirect=%2Fevents%2Fevt-1%3Fbook%3D1',
+    },
+  ];
+
+  it.each(ways)('$way drops it', async ({ from, as, go, to }) => {
+    const app = await open(from, as);
+
+    await app.user.type(screen.getByLabelText('Search by name'), 'rock');
+    await go(app);
+    await afterArriving();
+
+    expect(app.url()).toBe(to);
+    // Where the box is still on screen, it must be empty again.
+    const box = screen.queryByLabelText('Search by name');
+    if (box) expect(box).toHaveValue('');
+  });
+
+  it('the Forward button drops it', async () => {
+    const { user, url, router } = await open('/events');
+    await user.click(screen.getByRole('button', { name: 'Concert' }));
+    await router.navigate(-1);
+    await waitFor(() => expect(url()).toBe('/events'));
+
+    await user.type(screen.getByLabelText('Search by name'), 'rock');
+    await router.navigate(1);
+    await afterArriving();
+
+    expect(url()).toBe('/events?category=concert');
+    expect(screen.getByLabelText('Search by name')).toHaveValue('');
+  });
+
+  it('Next keeps it: the same list, filtered, from its first page', async () => {
+    const { user, url } = await open('/events');
+
+    await user.type(screen.getByLabelText('Search by name'), 'rock');
+    await user.click(screen.getByRole('link', { name: 'Next' }));
+    await afterArriving();
+
+    expect(url()).toBe('/events?name=rock');
   });
 });
 
