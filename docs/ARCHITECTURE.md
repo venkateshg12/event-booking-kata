@@ -62,8 +62,8 @@ apps/api/
 │   ├── controllers/             auth, event, booking controllers
 │   ├── services/                auth, event, booking services
 │   ├── repositories/            user, session, verificationLink, event, booking
-│   ├── middleware/              authenticate, requireAdmin, errorHandler, notFound,
-│   │                            rateLimiter (later)
+│   ├── middleware/              securityHeaders, authenticate, requireAdmin, errorHandler,
+│   │                            notFound, rateLimiter (later)
 │   ├── types/                   auth.types.ts, express.d.ts
 │   │
 │   ├── utils/

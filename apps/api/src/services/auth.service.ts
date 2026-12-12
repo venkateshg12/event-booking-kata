@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 
 import type { LoginInSchema, PublicUser, RegisterSchema } from '@event-booking/shared';
 
@@ -49,6 +49,11 @@ const toPublicUser = ({ id, name, email, role, createdAt }: UserRecord): PublicU
 
 export function createAuthService(deps: AuthDeps) {
   const { users, sessions, links, hasher, mailer, google, clock } = deps;
+
+  // Made once, by the same hasher (so with the same bcrypt cost as real
+  // hashes), from random bytes nobody knows.
+  let standIn: Promise<string> | undefined;
+  const standInHash = () => (standIn ??= hasher.hash(randomBytes(32).toString('hex')));
   const thirtyDaysFromNow = () => new Date(clock().getTime() + THIRTY_DAYS_MS);
 
   const startSession = async (user: UserRecord, userAgent?: string) => {
@@ -101,9 +106,12 @@ export function createAuthService(deps: AuthDeps) {
 
     async login({ email, password, userAgent }: LoginInSchema) {
       const user = await users.findByEmail(email);
-      // Same message for both cases, so nobody can find out which emails exist.
-      appAssert(user?.passwordHash, UNAUTHORIZED, INVALID_LOGIN);
-      appAssert(await hasher.compare(password, user.passwordHash), UNAUTHORIZED, INVALID_LOGIN);
+      // Same message and the same work for every failure, so neither the
+      // reply nor its timing tells which emails exist: without a password
+      // hash, the password is compared against a stand-in that matches
+      // nothing anyone can type.
+      const matches = await hasher.compare(password, user?.passwordHash ?? (await standInHash()));
+      appAssert(user?.passwordHash && matches, UNAUTHORIZED, INVALID_LOGIN);
 
       // Checked after the password, so only the owner learns the account's state.
       if (!user.verified) {

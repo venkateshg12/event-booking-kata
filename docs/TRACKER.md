@@ -37,7 +37,7 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 - pnpm 11 + Turborepo monorepo: `apps/api`, `apps/web`, `packages/shared`.
 - Docker Compose: Postgres 18.7, dev on port **5440**, test on **5441** (in memory).
 - ESLint + Prettier; `prompts/` is excluded from both.
-- GitHub Actions: install, lint, format check, typecheck, migrate the test DB, test, build.
+- GitHub Actions: install, lint, format check, typecheck, migrate the test DB, test, build; a separate `audit` job (`pnpm audit --audit-level=high`).
 - `GET /api/health` → `{ "status": "ok" }`.
 
 **Web app (`apps/web`)** — plan in [frontend/](frontend/01-architecture.md)
@@ -93,6 +93,8 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 
 **API: limits and errors:** a body over 100 kB is 413 "The request is too large"; every validation message is plain English.
 
+**API: security (audit group 2, batch A):** helmet security headers on every reply, errors included, and no `X-Powered-By`; a login for an unknown email or a Google-only account still runs one bcrypt compare (against a stand-in hash made once by the same hasher), so the reply time doesn't tell which emails exist; the `effect` ReDoS advisory (through Prisma) is fixed with a pnpm override, and CI's new `audit` job fails on any high advisory.
+
 **Admin:** `pnpm --filter @event-booking/api db:seed` creates a **verified** admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Safe to run again.
 
 **Demo events:** `pnpm --filter @event-booking/api db:seed:demo` adds 16 upcoming events (`DEMO-` codes, all four categories, two free, one with 6 seats left, one sold out; enough for two pages) so the events page has something to show. A separate command: the admin seed never runs it, it skips events that are already there (safe to run again, keeps their seats), and it refuses to run when `NODE_ENV=production`.
@@ -101,7 +103,7 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 
 **Install:** `pnpm install` builds the shared package and generates the Prisma client (root `postinstall`), so a fresh clone can run `db:seed` straight away.
 
-**Tests:** 271 API (unit + Supertest, 26 of them for the end-to-end seed), 104 shared and 488 web (Vitest + Testing Library + MSW), all passing; plus 44 Playwright tests (`pnpm --filter @event-booking/web e2e`, run in CI by the `e2e` job).
+**Tests:** 280 API (unit + Supertest, 26 of them for the end-to-end seed), 104 shared and 488 web (Vitest + Testing Library + MSW), all passing; plus 44 Playwright tests (`pnpm --filter @event-booking/web e2e`, run in CI by the `e2e` job).
 
 ## Next: frontend (step 5)
 
@@ -147,13 +149,13 @@ E12 reviewed (goes in with B2). Waiting on review: E14–E18, U1, B10 (E13 no lo
 
 An audit against the brief found 24 problems (numbered in the audit). They are fixed in five groups, each one red commit and one green commit.
 
-| Group | Problems                                                                                                                                                                                     | Status      |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| 1     | 1 brief's paths, 4 double booking + Idempotency-Key, 5 Book turned off, 8 500s on limits, 9 fresh clone, 10 text box flicker, 22 race on edit/delete/add-seats, 14 CHECKs, 19 plain messages | ✅ Done     |
-| 2     | 12 security headers, 13 login timing, 15 dependency advisory; then rate limiting ([platform/01](platform/01-rate-limiting.md)), which covers 7                                               | ⏭️ **Next** |
-| 3     | Caching ([platform/02](platform/02-caching.md)), then background jobs ([platform/03](platform/03-background-jobs.md)), which cover 17 and 18                                                 | ⬜          |
-| 4     | 16 bundle size, 20 failing requests on a guest's load, 21 "Started" only on load, 23 silent redirect from /admin/events                                                                      | ⬜          |
-| 5     | 11 coverage report, deploy, README (3), prompts/ (2)                                                                                                                                         | ⬜          |
+| Group | Problems                                                                                                                                                                                     | Status          |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 1     | 1 brief's paths, 4 double booking + Idempotency-Key, 5 Book turned off, 8 500s on limits, 9 fresh clone, 10 text box flicker, 22 race on edit/delete/add-seats, 14 CHECKs, 19 plain messages | ✅ Done         |
+| 2     | 12 security headers, 13 login timing, 15 dependency advisory (batch A ✅); then rate limiting ([platform/01](platform/01-rate-limiting.md)), which covers 7 (batch B)                        | 🔄 Batch B next |
+| 3     | Caching ([platform/02](platform/02-caching.md)), then background jobs ([platform/03](platform/03-background-jobs.md)), which cover 17 and 18                                                 | ⬜              |
+| 4     | 16 bundle size, 20 failing requests on a guest's load, 21 "Started" only on load, 23 silent redirect from /admin/events                                                                      | ⬜              |
+| 5     | 11 coverage report, deploy, README (3), prompts/ (2)                                                                                                                                         | ⬜              |
 
 ## Run it locally
 

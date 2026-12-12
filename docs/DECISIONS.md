@@ -56,7 +56,7 @@ Full design, flows and code: [auth/JWT_AUTHENTICATION.md](auth/JWT_AUTHENTICATIO
 - **The refresh token is rotated on every refresh.** Each one works once. Reusing an old one deletes the session, except within a 10-second grace period for two tabs refreshing together.
 - Cookies use `SameSite=Lax`, and `Secure` in production. The frontend proxies `/api/*` (Vite locally, Vercel in production), so there is **no CORS** and **no Axios `withCredentials`**.
 - **On a 401, the frontend refreshes once and retries the request.** Requests that fail meanwhile wait for the same refresh. If the refresh fails, the user is logged out.
-- A wrong email and a wrong password give the **same** message: `"Invalid email or password"`.
+- A wrong email and a wrong password give the **same** message: `"Invalid email or password"`, and take the **same time**: an unknown email, or an account made with Google (no password), is still compared once, against a stand-in hash made by the same hasher at the same bcrypt cost. Otherwise the reply time would tell which emails have accounts.
 - **Register** creates a normal user, does **not** log in, and emails an activation link. The frontend shows "Check your email"; the user logs in after activating. Any `role` sent by the client is ignored. Admins come from the seed script.
 - Passwords are hashed with **bcrypt**.
 - Later, after the core features: **forgot / reset password** and **Google sign-in / sign-up**.
@@ -83,6 +83,8 @@ Every response uses one envelope, built with `ok()` and `fail()`:
 - `meta` carries pagination. `errors` lists every problem; Zod errors include the `field`.
 - Every message is written for people (the brief asks for clear errors): the shared schemas set their own messages, and a test fails if any is Zod's default wording. A bad `Idempotency-Key` header is reported with `field: "Idempotency-Key"`.
 - A body over 100 kB is **413** "The request is too large", not a 500.
+- **Security headers on every reply**, errors included (helmet, mounted first). The API only sends JSON, so: `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, HSTS for a year with subdomains (no `preload`: hard to undo on a domain that isn't ours), and same-origin opener and resource policies. No `X-Powered-By`. The web app's headers are set by its host, at deploy.
+- **Dependencies:** CI's `audit` job fails on any high or critical advisory. A fix that a dependency hasn't shipped yet goes in `overrides` in `pnpm-workspace.yaml`, with a note saying when to remove it.
 - The one exception is `GET /api/health`, which returns `{ "status": "ok" }`.
 
 ### Paths

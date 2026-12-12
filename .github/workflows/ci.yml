@@ -14,6 +14,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Fails on any known high or critical advisory in the dependencies. A
+  # separate job, so a new advisory shows on its own and doesn't hide test
+  # results. It reads pnpm-lock.yaml, so nothing is installed.
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm audit --audit-level=high
+
   ci:
     runs-on: ubuntu-latest
     timeout-minutes: 15

@@ -1616,9 +1616,12 @@ export function createAuthService(deps: AuthDeps) {
 
     async login({ email, password, userAgent }: LoginInSchema) {
       const user = await users.findByEmail(email);
-      // Same message for both cases, so nobody can find out which emails exist.
-      appAssert(user?.passwordHash, UNAUTHORIZED, INVALID_LOGIN);
-      appAssert(await hasher.compare(password, user.passwordHash), UNAUTHORIZED, INVALID_LOGIN);
+      // Same message and the same work for every failure, so neither the
+      // reply nor its timing tells which emails exist: without a password
+      // hash, the password is compared against a stand-in that matches
+      // nothing anyone can type.
+      const matches = await hasher.compare(password, user?.passwordHash ?? (await standInHash()));
+      appAssert(user?.passwordHash && matches, UNAUTHORIZED, INVALID_LOGIN);
 
       // Checked after the password, so only the owner learns the account's state.
       if (!user.verified) {
