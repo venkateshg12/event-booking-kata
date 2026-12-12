@@ -99,7 +99,7 @@ A small `QueryState` helper picks the right one from a query, so every page hand
 - The active link uses `NavLink`'s active state: `text-zinc-900 font-medium` (DESIGN §4), plus `aria-current="page"` (NavLink adds it).
 - **Skip to content** link, first in the tab order, visible on focus.
 - A thin progress bar at the top while a lazy page downloads.
-- `<Toaster />` (sonner) is mounted once in the root layout, bottom-right on desktop, top-centre on phones.
+- `<Toaster />` (sonner) is mounted once in the root layout, bottom-right; on phones sonner stretches it across the screen.
 
 ### `AuthLayout`
 
@@ -119,15 +119,15 @@ DESIGN §5.10. Also used for an event that doesn't exist (with "Event not found"
 
 All five follow DESIGN §5.1–5.5 and the behaviour in [02](02-routing-and-auth.md) §7.
 
-| Page               | Components                                                                              |
-| ------------------ | --------------------------------------------------------------------------------------- |
-| RegisterPage       | `RegisterForm` (`Field`, `Input`, `PasswordField`), `GoogleSignInButton`, link to login |
-| LoginPage          | `LoginForm`, "Forgot password?" link, `GoogleSignInButton`, link to register            |
-| VerifyEmailPage    | Card with spinner → success redirect, or the expired-link card                          |
-| ForgotPasswordPage | `EmailForm`                                                                             |
-| ResetPasswordPage  | `ResetPasswordForm`                                                                     |
+| Page               | Components                                                                                     |
+| ------------------ | ---------------------------------------------------------------------------------------------- |
+| RegisterPage       | `AuthCard`, `FormField` + `PasswordInput`, `SubmitButton`, `GoogleSignInButton`, link to login |
+| LoginPage          | The same parts, "Forgot password?" link, link to register                                      |
+| VerifyEmailPage    | Card with spinner → success redirect, or the expired-link card                                 |
+| ForgotPasswordPage | `EmailForm`                                                                                    |
+| ResetPasswordPage  | `ResetPasswordForm`                                                                            |
 
-Forms use React Hook Form + `zodResolver(sharedSchema)` + shadcn `Field`:
+Forms use React Hook Form + `zodResolver(sharedSchema, friendlyErrors)` + `components/common/FormField` (label, input, hint, error). `friendlyErrors` (`features/auth/schemas.ts`) swaps Zod's default texts for plain ones ("Enter your name"); messages the shared schema sets itself win, so client and server say the same thing:
 
 - Errors show **after the field is left or the form is sent** (`mode: 'onTouched'`), under the field, linked with `aria-describedby`; the field gets `aria-invalid`.
 - Sending: the button shows a spinner and says "Logging in…"; the fieldset is disabled.

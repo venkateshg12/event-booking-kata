@@ -16,9 +16,11 @@ describe('VerifyEmailPage', () => {
       await delay(100);
       return okReply(asha);
     });
-    renderApp({ route: '/auth/verify/link-token' });
+    const { url } = renderApp({ route: '/auth/verify/link-token' });
 
     expect(await screen.findByText('Activating your account…')).toBeVisible();
+    // Let the reply land, so it can't log the next test in.
+    await waitFor(() => expect(url()).toBe('/events'));
   });
 
   it('uses the one-time link once, logs the user in and goes to events', async () => {

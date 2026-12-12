@@ -118,9 +118,9 @@ apps/web/
     ├── features/               one folder per feature
     │   ├── auth/
     │   │   ├── api/            auth.api.ts, auth.keys.ts
-    │   │   ├── hooks/          useLogin, useRegister, useLogout, useVerifyEmail, useForgotPassword,
-    │   │   │                   useResetPassword, useGoogleLogin
-    │   │   ├── components/     LoginForm, RegisterForm, GoogleSignInButton, UserMenu, PasswordField
+    │   │   ├── hooks/          useAuthMutations.ts (useLogin, useRegister, useVerifyEmail, useForgotPassword,
+    │   │   │                   useResetPassword, useGoogleLogin), useLogout.ts
+    │   │   ├── components/     AuthCard, PasswordInput, SubmitButton, GoogleSignInButton, UserMenu
     │   │   ├── pages/          LoginPage, RegisterPage, VerifyEmailPage, ForgotPasswordPage, ResetPasswordPage
     │   │   ├── store/          auth.store.ts (user + session status)
     │   │   ├── session/        session.ts (loadSession, clearSession), safeRedirect.ts

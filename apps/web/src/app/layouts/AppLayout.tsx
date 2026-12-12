@@ -52,7 +52,7 @@ function AccountArea() {
         <Link to={paths.login({ redirect: pathname + search })}>Log in</Link>
       </Button>
       <Button asChild>
-        <Link to={paths.register}>Sign up</Link>
+        <Link to={paths.register()}>Sign up</Link>
       </Button>
     </div>
   );
@@ -86,16 +86,16 @@ function PhoneMenu({ items }: { items: NavItem[] }) {
 }
 
 // After moving to another page, focus its <h1> so screen readers announce it.
-// Not on the first load: the browser starts at the top already.
+// Not on the first load: the browser starts at the top already. Comparing
+// with the last path (not a "first run" flag) also holds under StrictMode,
+// which runs the effect twice on the first load.
 function useFocusTitleOnNavigate() {
   const { pathname } = useLocation();
-  const first = useRef(true);
+  const last = useRef(pathname);
 
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (last.current === pathname) return;
+    last.current = pathname;
     document.querySelector<HTMLElement>('main h1')?.focus();
   }, [pathname]);
 }

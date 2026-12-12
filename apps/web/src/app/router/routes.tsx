@@ -1,7 +1,13 @@
 import { Navigate, type RouteObject } from 'react-router';
 
 import { Splash } from '@/components/common/Splash';
-import { LoginPage } from '@/features/auth';
+import {
+  ForgotPasswordPage,
+  LoginPage,
+  RegisterPage,
+  ResetPasswordPage,
+  VerifyEmailPage,
+} from '@/features/auth';
 import { MyBookingsPage } from '@/features/bookings';
 import { EventsPage } from '@/features/events';
 
@@ -53,7 +59,19 @@ export const routes: RouteObject[] = [
 
       {
         Component: AuthLayout, // centred card, no top bar
-        children: [{ Component: GuestOnly, children: [{ path: 'login', Component: LoginPage }] }],
+        children: [
+          // Everyone: a user logged in on another account still sees it work.
+          { path: 'auth/verify/:token', Component: VerifyEmailPage },
+          {
+            Component: GuestOnly,
+            children: [
+              { path: 'login', Component: LoginPage },
+              { path: 'register', Component: RegisterPage },
+              { path: 'forgot-password', Component: ForgotPasswordPage },
+              { path: 'password/reset/:token', Component: ResetPasswordPage },
+            ],
+          },
+        ],
       },
     ],
   },

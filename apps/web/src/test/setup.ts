@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 
 import { cleanup } from '@testing-library/react';
+import { toast } from 'sonner';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
 import { useAuthStore } from '@/features/auth';
@@ -19,6 +20,18 @@ globalThis.ResizeObserver ??= NoResizeObserver;
 Element.prototype.hasPointerCapture ??= () => false;
 Element.prototype.releasePointerCapture ??= () => {};
 Element.prototype.scrollIntoView ??= () => {};
+// Sonner (toasts) asks for the colour scheme.
+window.matchMedia ??= (query: string) =>
+  ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  }) as MediaQueryList;
 
 // MSW 3 calls this option onUnhandledFrame (onUnhandledRequest is gone).
 // 'error' fails any request a test didn't plan for.
@@ -30,6 +43,7 @@ queryClient.setDefaultOptions({ ...defaults, queries: { ...defaults.queries, ret
 
 afterEach(() => {
   cleanup();
+  toast.dismiss(); // sonner keeps toasts in a module-level store
   server.resetHandlers();
   // Every test starts as if the app had just opened.
   useAuthStore.setState(useAuthStore.getInitialState());
