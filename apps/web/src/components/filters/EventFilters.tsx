@@ -99,7 +99,7 @@ export function EventFilters({ api }: { api: EventFiltersApi }) {
               className="w-40"
               resetKey={textKey}
               value={filters.from ?? ''}
-              onCommit={(from) => setFilters({ from })}
+              onCommit={(from, options) => setFilters({ from }, options)}
             />
           )}
         </Field>
@@ -110,7 +110,7 @@ export function EventFilters({ api }: { api: EventFiltersApi }) {
               className="w-40"
               resetKey={textKey}
               value={filters.to ?? ''}
-              onCommit={(to) => setFilters({ to })}
+              onCommit={(to, options) => setFilters({ to }, options)}
             />
           )}
         </Field>
