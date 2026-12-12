@@ -92,6 +92,78 @@ describe('login', () => {
   });
 });
 
+// Problem 13: an unknown email used to return at once, while a known one
+// waited for bcrypt, so the reply time told which emails have accounts. Every
+// failed login must do the same work: one compare against a hash made by the
+// same hasher (so with the same bcrypt cost).
+describe('login takes as long for an unknown email as for a wrong password', () => {
+  // Records every hash the service compares a password against.
+  const watchCompares = () => {
+    const compared: string[] = [];
+    const watched = createAuthService({
+      ...fakes.deps,
+      hasher: {
+        ...fakes.deps.hasher,
+        compare: async (password, hash) => {
+          compared.push(hash);
+          return fakes.deps.hasher.compare(password, hash);
+        },
+      },
+    });
+    return { watched, compared };
+  };
+
+  it('compares the password once for a wrong password', async () => {
+    await registerActive();
+    const { watched, compared } = watchCompares();
+
+    await expect(watched.login({ ...credentials, password: 'nope-nope' })).rejects.toMatchObject({
+      statusCode: 401,
+    });
+
+    expect(compared).toEqual(['hashed:secret123']);
+  });
+
+  it('compares the password once for an unknown email, against a hash from the same hasher', async () => {
+    const { watched, compared } = watchCompares();
+
+    await expect(watched.login({ ...credentials, email: 'who@example.com' })).rejects.toMatchObject(
+      { statusCode: 401, message: 'Invalid email or password' },
+    );
+
+    expect(compared).toHaveLength(1);
+    expect(compared[0]).toMatch(/^hashed:/); // made by hasher.hash, not a fixed string
+  });
+
+  it('compares once for an account made with Google, which has no password', async () => {
+    fakes.googleTokens.set('good', { googleId: 'g-1', email: input.email, name: input.name });
+    await auth.loginWithGoogle('good');
+    const { watched, compared } = watchCompares();
+
+    await expect(watched.login(credentials)).rejects.toMatchObject({
+      statusCode: 401,
+      message: 'Invalid email or password',
+    });
+
+    expect(compared).toHaveLength(1);
+    expect(compared[0]).toMatch(/^hashed:/);
+  });
+
+  it('never lets the stand-in hash log anyone in', async () => {
+    const { watched, compared } = watchCompares();
+    await expect(watched.login({ ...credentials, email: 'who@example.com' })).rejects.toThrow();
+
+    // Whatever the stand-in hash was made from, guessing it must not work.
+    expect(compared).toHaveLength(1);
+    const [standIn] = compared;
+    const guess = standIn!.replace(/^hashed:/, '');
+    await expect(
+      watched.login({ email: 'who@example.com', password: guess }),
+    ).rejects.toMatchObject({ statusCode: 401 });
+    expect(fakes.sessions.size).toBe(0);
+  });
+});
+
 describe('getUser', () => {
   it('returns the public user', async () => {
     const registered = await auth.register(input);
