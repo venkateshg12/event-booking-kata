@@ -13,5 +13,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    // Dates show in the user's time zone; tests pin one so results don't depend on the machine.
+    env: { TZ: 'Asia/Kolkata' },
   },
 });
