@@ -93,3 +93,33 @@ describe('errorMessage', () => {
     expect(errorMessage(error)).toBe('Not enough seats left');
   });
 });
+
+describe('toApiError: limits (429)', () => {
+  it("keeps the API's message and the RATE_LIMITED code", async () => {
+    const error = await errorFrom(() =>
+      failReply(429, {
+        message: 'Too many attempts. Try again in 12 minutes.',
+        code: 'RATE_LIMITED',
+      }),
+    );
+
+    expect(toApiError(error)).toEqual({
+      status: 429,
+      code: 'RATE_LIMITED',
+      message: 'Too many attempts. Try again in 12 minutes.',
+      fieldErrors: {},
+    });
+  });
+
+  // The hosts in front of the API (Vercel, Render) can answer 429 themselves,
+  // with no envelope. That must not read "Something went wrong".
+  it('says to wait when a 429 comes without our envelope', async () => {
+    const error = await errorFrom(() => new HttpResponse('Too Many Requests', { status: 429 }));
+
+    expect(toApiError(error)).toMatchObject({
+      status: 429,
+      code: 'RATE_LIMITED',
+      message: 'Too many requests. Please wait a moment and try again.',
+    });
+  });
+});

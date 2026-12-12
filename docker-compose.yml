@@ -1,6 +1,6 @@
-# Local PostgreSQL for development and for the API test suite.
-# Ports are non-default (5440/5441) so they never clash with other
-# projects' Postgres on 5432, and are bound to localhost only.
+# Local PostgreSQL and Redis for development and for the test suites.
+# Ports are non-default (Postgres 5440/5441, Redis 6390-6392) so they never
+# clash with other projects, and are bound to localhost only.
 name: event-booking
 
 services:
@@ -40,5 +40,59 @@ services:
       timeout: 3s
       retries: 10
 
+  # Redis for rate limit counters (and later job queues): it must never
+  # throw data away to make room, and keeps it on disk (platform/00).
+  redis:
+    image: redis:8.12.2-alpine
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    ports:
+      - '127.0.0.1:6390:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Redis for cached responses only: a cache should drop old entries when full.
+  redis-cache:
+    image: redis:8.12.2-alpine
+    command:
+      [
+        'redis-server',
+        '--maxmemory',
+        '64mb',
+        '--maxmemory-policy',
+        'allkeys-lru',
+        '--appendonly',
+        'no',
+        '--save',
+        '',
+      ]
+    ports:
+      - '127.0.0.1:6392:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Redis for tests and Playwright: in memory, empty on every start. Each
+  # concern uses its own logical database (the limiter uses 0).
+  redis-test:
+    image: redis:8.12.2-alpine
+    command: ['redis-server', '--appendonly', 'no', '--save', '']
+    ports:
+      - '127.0.0.1:6391:6379'
+    tmpfs:
+      - /data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   db-data:
+  redis-data:

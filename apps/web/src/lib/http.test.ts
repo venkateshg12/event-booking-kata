@@ -132,3 +132,24 @@ describe('http', () => {
     expect(refresh.count).toBe(0);
   });
 });
+
+describe('http: 429', () => {
+  it('does not refresh or retry when a limit is reached', async () => {
+    const refresh = refreshReturns(200);
+    const calls = { count: 0 };
+    server.use(
+      rest.get('/api/limited', () => {
+        calls.count += 1;
+        return failReply(429, {
+          message: 'Too many attempts. Try again in 1 minute.',
+          code: 'RATE_LIMITED',
+        });
+      }),
+    );
+
+    await expect(http.get('/limited')).rejects.toMatchObject({ response: { status: 429 } });
+
+    expect(refresh.count).toBe(0);
+    expect(calls.count).toBe(1);
+  });
+});
