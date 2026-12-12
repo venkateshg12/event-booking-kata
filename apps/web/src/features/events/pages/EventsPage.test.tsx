@@ -53,6 +53,8 @@ const paged = (meta: Partial<PageMeta>, items: PublicEvent[] = [rock, marathon, 
   pageReply(items, { total: 36, totalPages: 3, ...meta });
 
 const card = (name: string) => screen.getByRole('article', { name });
+// Longer than the 300 ms a typed field waits before it writes to the URL.
+const afterTypingWait = () => new Promise((resolve) => setTimeout(resolve, 400));
 const openEvents = async (route = '/events') => {
   const result = renderApp({ route });
   await screen.findByRole('heading', { level: 1, name: 'Upcoming events' });
@@ -341,6 +343,45 @@ describe('EventsPage: quick filters', () => {
     },
   );
 
+  it.each(['Min price', 'Max price'])(
+    'pressing Free right after typing a %s drops what was typed',
+    async (label) => {
+      const sent = replyWith();
+      const { user, url } = await openEvents();
+
+      await user.type(screen.getByLabelText(label), '500');
+      await user.click(chip('Free')); // before the typed price reaches the URL
+      await afterTypingWait();
+
+      expect(url()).toBe('/events?free=1');
+      expectPressed('Free', true);
+      expect(screen.getByLabelText(label)).toHaveValue(null);
+      expect(sent.at(-1)!.params).toEqual({ maxPrice: '0', page: '1' });
+    },
+  );
+
+  it('turning Free off right after typing a price drops it too', async () => {
+    replyWith();
+    const { user, url } = await openEvents('/events?free=1');
+
+    await user.type(screen.getByLabelText('Max price'), '500');
+    await user.click(chip('Free'));
+    await afterTypingWait();
+
+    expect(url()).toBe('/events');
+    expect(screen.getByLabelText('Max price')).toHaveValue(null);
+  });
+
+  it('pressing Free keeps a name that is still being typed', async () => {
+    replyWith();
+    const { user, url } = await openEvents();
+
+    await user.type(screen.getByLabelText('Search by name'), 'rock');
+    await user.click(chip('Free'));
+
+    await waitFor(() => expect(url()).toBe('/events?free=1&name=rock'));
+  });
+
   it('a shared link presses the chips and shows the same results', async () => {
     const sent = replyWith();
     await openEvents('/events?free=1&when=weekend');
@@ -420,6 +461,52 @@ describe('EventsPage: Clear filters', () => {
       expect(sent.at(-1)).toMatchObject({ path: '/api/events', params: { page: '1' } }),
     );
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+  });
+});
+
+// A typed field waits 300 ms. Anything that undoes or removes filters in that
+// time must also drop the text that has not reached the URL yet.
+describe('EventsPage: text still being typed', () => {
+  const boxes = [
+    ['Search by name', 'rock', ''],
+    ['Venue', 'palace', ''],
+    ['Min price', '500', null],
+    ['Max price', '500', null],
+  ] as const;
+
+  it.each(boxes)('Clear filters drops it (%s)', async (label, text, empty) => {
+    replyWith();
+    const { user, url } = await openEvents('/events?category=concert');
+
+    await user.type(screen.getByLabelText(label), text);
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await afterTypingWait();
+
+    expect(url()).toBe('/events');
+    expect(screen.getByLabelText(label)).toHaveValue(empty);
+  });
+
+  it.each(boxes)('the Back button drops it (%s)', async (label, text, empty) => {
+    replyWith();
+    const { user, url, router } = await openEvents();
+    await user.click(screen.getByRole('button', { name: 'Concert' }));
+
+    await user.type(screen.getByLabelText(label), text);
+    await router.navigate(-1);
+    await afterTypingWait();
+
+    expect(url()).toBe('/events');
+    expect(screen.getByLabelText(label)).toHaveValue(empty);
+  });
+
+  it('a category chip keeps it, because it only adds a filter', async () => {
+    replyWith();
+    const { user, url } = await openEvents();
+
+    await user.type(screen.getByLabelText('Max price'), '500');
+    await user.click(screen.getByRole('button', { name: 'Concert' }));
+
+    await waitFor(() => expect(url()).toBe('/events?category=concert&maxPrice=500'));
   });
 });
 
