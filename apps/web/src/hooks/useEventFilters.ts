@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigation, useNavigationType, useSearchParams } from 'react-router';
 
-import { filtersToQuery, hasFilters, type EventFilters } from '@/utils/events/filtersToQuery';
+import {
+  filtersToQuery,
+  hasFilters,
+  type EventFilters,
+  type EventQuery,
+} from '@/utils/events/filtersToQuery';
 import { parseFilters } from '@/utils/events/parseFilters';
 import { REPLACED_BY } from '@/utils/events/quickFilters';
 import { isSameList, SAME_LIST } from '@/utils/navigation/sameList';
+import { useRerenderOnNewDay } from './useRerenderOnNewDay';
 
 type FilterKey = Exclude<keyof EventFilters, 'page'>;
 type Changes = Partial<Record<FilterKey, string | number | undefined>>;
@@ -56,7 +62,11 @@ function useTypingResets() {
 export function useEventFilters() {
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
-  const query = useMemo(() => filtersToQuery(filters), [filters]);
+  // Today and This weekend are turned into dates on every render, and a new day
+  // brings a render. The query object changes only when what it asks for does.
+  useRerenderOnNewDay(!!filters.when);
+  const asked = JSON.stringify(filtersToQuery(filters));
+  const query = useMemo(() => JSON.parse(asked) as EventQuery, [asked]);
 
   const { textKey, priceKey, dropPrices } = useTypingResets();
 
