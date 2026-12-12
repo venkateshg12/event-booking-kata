@@ -56,13 +56,15 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 - Fixed after W8: half-typed text in a price box (`-`, `1e`, `5-`) removed the price in use, because a number box reports it as empty. It is no longer sent; it stays in the box while typing (so `1e3` can be finished) and leaving the box shows the price in use again. Covered in Playwright only: jsdom can't produce this state.
 - Fixed after W8: a name or venue over 100 characters (the most the search takes) emptied the box and dropped that filter; both boxes now stop at 100. The "nothing matches" message said "Try different words" even with only a chip on; it now says to change or clear the filters.
 - Test warnings fixed: web tests that only passed through My bookings had no fake reply for its list, which printed MSW errors under load and still passed. The default replies now include an empty list, and any request without a reply fails its test.
+- Audit group 1 (see "Audit fixes" below): the web app books with `POST /api/events/:id/book` and an `Idempotency-Key`, lists with `GET /api/bookings/me`; a double click sends one booking; Book is turned off with its reason ("Sold out", "Started") instead of removed; the admin forms say the price and seat limits; the filter text boxes no longer flash the old text while the URL catches up, and keep typing that is newer than the commit that arrives.
 
 **Shared package**
 
 - API: `ApiEnvelope`, `ApiErrorItem`, `PageMeta`, `Page<T>` (the API's `ok()` and `fail()` use them).
 - Auth: `registerSchema`, `loginInSchema`, `emailSchema`, `resetPasswordSchema`, `googleAuthSchema`, `PublicUser`.
 - Events: `createEventSchema`, `updateEventSchema` (no seats), `addSeatsSchema`, `searchEventsSchema`, `PublicEvent`, `EVENT_CATEGORIES`.
-- Bookings: `bookTicketsSchema` (1 to 7 tickets), `myBookingsSchema` (tabs), `PublicBooking`.
+- Bookings: `bookTicketsSchema` (`{ tickets }`, 1 to 7), `idempotencyKeySchema` and `IDEMPOTENCY_KEY_HEADER`, `myBookingsSchema` (tabs), `PublicBooking`.
+- Limits: `MAX_PRICE` (₹30,00,000 in paise), `MAX_SEATS` (1,000,000). Every schema sets its own plain messages; `messages.test.ts` fails on any Zod default wording.
 
 **API: auth** (`/api/auth`)
 
@@ -78,21 +80,28 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 - `GET /` (upcoming only, earliest first, 12 per page) and `GET /search` (name, venue, category, date and price ranges).
 - `GET /:id`: one event, upcoming or started, only the `PublicEvent` fields; a deleted, unknown or malformed id is 404.
 - `POST /`, `PUT /:id` (cannot change seats), `DELETE /:id` (soft delete, cancels confirmed bookings), `POST /:id/add-seats`.
-- Codes are uppercase and unique forever (409, also when two requests race). Started events cannot be changed (409).
+- Codes are uppercase and unique forever (409, also when two requests race). Started events cannot be changed (409). Edit, delete and add-seats check "not deleted, not started" in the write itself, so an event that starts or is deleted meanwhile is never changed (409 / 404).
+- Price up to ₹30,00,000; seats 1 to 1,000,000, and add-seats can't take an event past 1,000,000 (409).
 
-**API: bookings** (`/api/bookings`, login required, users and admins)
+**API: bookings** (login required, users and admins; the brief's paths)
 
-- `POST /` books 1 to 7 tickets; total = price at booking time × tickets. One transaction with a conditional update, so two people can't both get the last seats.
-- `POST /:id/cancel`: own bookings only (403 otherwise), before the event starts, once; seats come back once even when two cancels race.
-- `GET /?tab=all|upcoming|past|cancelled`, newest first, with the event's details.
+- `POST /api/events/:id/book` with `{ tickets }` books 1 to 7; total = price at booking time × tickets (409 if it would not fit the database). One transaction inserts the booking and takes the seats with a conditional update (there, not started, enough seats), so two people can't both get the last seats.
+- Optional `Idempotency-Key` header (DECISIONS B11): a repeat returns the first booking with 200; the same key for another event or count is 422 `IdempotencyKeyReused`; a refused booking doesn't use the key up. A unique `(userId, idempotencyKey)` makes the database decide, tested with five requests at once.
+- `POST /api/bookings/:id/cancel`: own bookings only (403 otherwise), before the event starts, once; seats come back once even when two cancels race.
+- `GET /api/bookings/me?tab=all|upcoming|past|cancelled`, newest first, with the event's details.
+- The old `POST /api/bookings` and `GET /api/bookings` are gone (404).
+
+**API: limits and errors:** a body over 100 kB is 413 "The request is too large"; every validation message is plain English.
 
 **Admin:** `pnpm --filter @event-booking/api db:seed` creates a **verified** admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Safe to run again.
 
 **Demo events:** `pnpm --filter @event-booking/api db:seed:demo` adds 16 upcoming events (`DEMO-` codes, all four categories, two free, one with 6 seats left, one sold out; enough for two pages) so the events page has something to show. A separate command: the admin seed never runs it, it skips events that are already there (safe to run again, keeps their seats), and it refuses to run when `NODE_ENV=production`.
 
-**Database (Prisma 7.10.1):** `User`, `Session`, `VerificationLink`, `Event`, `Booking`.
+**Database (Prisma 7.10.1):** `User`, `Session`, `VerificationLink`, `Event`, `Booking` (with `idempotencyKey`). CHECK constraints (hand-written in the migration): event seats 0 to 1,000,000, price 0 or more; booking tickets 1 or more, total 0 or more.
 
-**Tests:** 237 API (unit + Supertest, 26 of them for the end-to-end seed), 67 shared and 469 web (Vitest + Testing Library + MSW), all passing; plus 44 Playwright tests (`pnpm --filter @event-booking/web e2e`, run in CI by the `e2e` job).
+**Install:** `pnpm install` builds the shared package and generates the Prisma client (root `postinstall`), so a fresh clone can run `db:seed` straight away.
+
+**Tests:** 271 API (unit + Supertest, 26 of them for the end-to-end seed), 104 shared and 488 web (Vitest + Testing Library + MSW), all passing; plus 44 Playwright tests (`pnpm --filter @event-booking/web e2e`, run in CI by the `e2e` job).
 
 ## Next: frontend (step 5)
 
@@ -118,21 +127,33 @@ Each group is one red commit, then one green commit. **B** groups change the bac
 
 ### Extras (in this order)
 
-| Group    | Feature                                       | Status      |
-| -------- | --------------------------------------------- | ----------- |
-| W8       | X2 quick filters: Free, Today, This weekend   | ✅ Done     |
-| W9       | X3 share link, add to calendar                | ⏭️ **Next** |
-| W10      | X4 dark mode                                  | ⬜          |
-| B3 + W11 | X1 sorting (E14)                              | ⬜          |
-| B4 + W12 | X6 admin stats (E15)                          | ⬜          |
-| B5 + W13 | X5 profile: change name, change password (U1) | ⬜          |
-| B6 + W14 | X7 "Selling fast" badge (E16)                 | ⬜          |
-| B7 + W15 | X8 event description (E17)                    | ⬜          |
-| B8 + W16 | X9 admins see past events (E18)               | ⬜          |
-| B9 + W17 | X10 My bookings in pages (B10)                | ⬜          |
-| P2       | Playwright: extra user flows                  | ⬜          |
+| Group    | Feature                                       | Status                   |
+| -------- | --------------------------------------------- | ------------------------ |
+| W8       | X2 quick filters: Free, Today, This weekend   | ✅ Done                  |
+| W9       | X3 share link, add to calendar                | ⬜ After the audit fixes |
+| W10      | X4 dark mode                                  | ⬜                       |
+| B3 + W11 | X1 sorting (E14)                              | ⬜                       |
+| B4 + W12 | X6 admin stats (E15)                          | ⬜                       |
+| B5 + W13 | X5 profile: change name, change password (U1) | ⬜                       |
+| B6 + W14 | X7 "Selling fast" badge (E16)                 | ⬜                       |
+| B7 + W15 | X8 event description (E17)                    | ⬜                       |
+| B8 + W16 | X9 admins see past events (E18)               | ⬜                       |
+| B9 + W17 | X10 My bookings in pages (B10)                | ⬜                       |
+| P2       | Playwright: extra user flows                  | ⬜                       |
 
 E12 reviewed (goes in with B2). Waiting on review: E14–E18, U1, B10 (E13 no longer used).
+
+### Audit fixes (in this order, before the extras)
+
+An audit against the brief found 24 problems (numbered in the audit). They are fixed in five groups, each one red commit and one green commit.
+
+| Group | Problems                                                                                                                                                                                     | Status      |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| 1     | 1 brief's paths, 4 double booking + Idempotency-Key, 5 Book turned off, 8 500s on limits, 9 fresh clone, 10 text box flicker, 22 race on edit/delete/add-seats, 14 CHECKs, 19 plain messages | ✅ Done     |
+| 2     | 12 security headers, 13 login timing, 15 dependency advisory; then rate limiting ([platform/01](platform/01-rate-limiting.md)), which covers 7                                               | ⏭️ **Next** |
+| 3     | Caching ([platform/02](platform/02-caching.md)), then background jobs ([platform/03](platform/03-background-jobs.md)), which cover 17 and 18                                                 | ⬜          |
+| 4     | 16 bundle size, 20 failing requests on a guest's load, 21 "Started" only on load, 23 silent redirect from /admin/events                                                                      | ⬜          |
+| 5     | 11 coverage report, deploy, README (3), prompts/ (2)                                                                                                                                         | ⬜          |
 
 ## Run it locally
 
@@ -140,7 +161,7 @@ E12 reviewed (goes in with B2). Waiting on review: E14–E18, U1, B10 (E13 no lo
 docker compose up -d --wait      # dev and test databases
 cp .env.example .env             # then fill JWT_SECRET and JWT_REFRESH_SECRET (openssl rand -hex 32),
                                  # ADMIN_EMAIL and ADMIN_PASSWORD; Google/Gmail values are optional
-pnpm install
+pnpm install                     # also builds the shared package and the Prisma client
 cd apps/api && pnpm db:migrate && pnpm db:seed && cd ../..
 pnpm --filter @event-booking/api db:seed:demo   # optional: 16 sample events to look at (never runs by itself)
 pnpm test                        # the test DB is in memory: after restarting Docker, run

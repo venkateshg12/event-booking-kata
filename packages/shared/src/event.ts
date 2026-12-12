@@ -6,50 +6,78 @@ export type EventCategory = (typeof EVENT_CATEGORIES)[number];
 // The largest whole number the database column can hold.
 const MAX_INT = 2_147_483_647;
 
-const wholeNumber = z.number().int().max(MAX_INT);
-const textField = z.string().trim().min(1).max(100);
+// The highest price, in paise (₹30,00,000). Seven tickets at this price
+// (MAX_TICKETS) still fit the database's whole number, so a booking total
+// can never overflow.
+export const MAX_PRICE = 300_000_000;
+
+// The most seats an event can have, whether set when it is made or reached by
+// adding seats. The database checks it too.
+export const MAX_SEATS = 1_000_000;
+
+// The messages are sent to whoever called the API, so they are written for
+// people. A message given to the schema covers its checks too (Zod 4).
+const SEATS_RULE = 'Seats must be a whole number from 1 to 1,000,000';
+const seatsField = z.number(SEATS_RULE).int().min(1).max(MAX_SEATS);
+
+const priceField = z
+  .number('Enter the price in paise, as a whole number 0 or more')
+  .int()
+  .min(0)
+  .max(MAX_PRICE, 'Price can be at most ₹30,00,000');
+
+const textField = (label: string) =>
+  z.string(`Enter a ${label.toLowerCase()}`).trim().min(1).max(100, `${label} is too long`);
 
 // Stored uppercase, so "rock-1" and "ROCK-1" are the same code.
+const CODE_RULE = 'Use 3 to 20 letters, numbers or hyphens';
 const codeField = z
-  .string()
+  .string(CODE_RULE)
   .trim()
   .toUpperCase()
-  .pipe(z.string().regex(/^[A-Z0-9-]{3,20}$/, 'Use 3 to 20 letters, numbers or hyphens'));
+  .pipe(z.string().regex(/^[A-Z0-9-]{3,20}$/, CODE_RULE));
+
+const categoryField = z.enum(EVENT_CATEGORIES, 'Choose concert, conference, sports or theatre');
 
 // JSON has no date type: dates arrive as ISO 8601 text.
-const dateField = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
+const dateField = z.iso
+  .datetime({ offset: true, error: 'Use a date and time like 2027-03-06T18:30:00+05:30' })
+  .transform((value) => new Date(value));
 
 // Everything an update may change. Seats are left out on purpose: they change
 // only by booking, cancelling and add-seats. Zod drops any that are sent.
 export const updateEventSchema = z.object({
   code: codeField,
-  name: textField,
-  venue: textField,
-  category: z.enum(EVENT_CATEGORIES),
+  name: textField('Name'),
+  venue: textField('Venue'),
+  category: categoryField,
   startsAt: dateField,
-  price: wholeNumber.min(0), // in paise; 0 means free
+  price: priceField, // in paise; 0 means free
 });
 export type UpdateEventSchema = z.infer<typeof updateEventSchema>;
 
 export const createEventSchema = updateEventSchema.extend({
-  seatsAvailable: wholeNumber.min(1),
+  seatsAvailable: seatsField,
 });
 export type CreateEventSchema = z.infer<typeof createEventSchema>;
 
-export const addSeatsSchema = z.object({ seats: wholeNumber.min(1) });
+// The total after adding is checked by the database update (MAX_SEATS).
+export const addSeatsSchema = z.object({ seats: seatsField });
 
 // Query strings are all text, so numbers are converted.
-const queryNumber = z.coerce.number().int().max(MAX_INT);
+const queryNumber = (message: string, min: number) =>
+  z.coerce.number(message).int().min(min).max(MAX_INT);
+const queryText = z.string('Send text to search for').trim();
 
 export const searchEventsSchema = z.object({
-  name: z.string().trim().optional(),
-  venue: z.string().trim().optional(),
-  category: z.enum(EVENT_CATEGORIES).optional(),
+  name: queryText.optional(),
+  venue: queryText.optional(),
+  category: categoryField.optional(),
   from: dateField.optional(),
   to: dateField.optional(),
-  minPrice: queryNumber.min(0).optional(),
-  maxPrice: queryNumber.min(0).optional(),
-  page: queryNumber.min(1).default(1),
+  minPrice: queryNumber('Min price must be a whole number of paise, 0 or more', 0).optional(),
+  maxPrice: queryNumber('Max price must be a whole number of paise, 0 or more', 0).optional(),
+  page: queryNumber('Page must be a whole number, 1 or more', 1).default(1),
 });
 export type SearchEventsSchema = z.infer<typeof searchEventsSchema>;
 

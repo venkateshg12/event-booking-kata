@@ -93,9 +93,11 @@ export function useEventFilters() {
   );
 
   // Any filter change goes back to page 1; defaults stay out of the URL.
+  // False when the change was refused (a price that can't be used), so a
+  // text box can go back to the value in use.
   const setFilters = useCallback(
-    (changes: Changes, options?: Options) => {
-      if (hasUnusablePrice(changes)) return;
+    (changes: Changes, options?: Options): boolean => {
+      if (hasUnusablePrice(changes)) return false;
       const next = new URLSearchParams(latest.current);
       settleChips(next, changes);
       if ('free' in changes) dropPrices();
@@ -106,6 +108,7 @@ export function useEventFilters() {
       }
       next.delete('page');
       write(next, { ...options, state: SAME_LIST });
+      return true;
     },
     [write, dropPrices],
   );

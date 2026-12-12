@@ -9,20 +9,25 @@ import { useCurrentUser, useSessionStatus } from '@/features/auth';
 import { BookingDialog } from '@/features/bookings';
 
 import { useEvent } from '../hooks/useEvent';
-import { seatState } from '../utils/seatState';
+import { closedReason as closedReasonOf, seatState, type ClosedReason } from '../utils/seatState';
+
+const reasonText: Record<ClosedReason, string> = { soldOut: 'Sold out', started: 'Started' };
 
 type Props = {
   event: PublicEvent;
-  canBook: boolean; // false: sold out or started, so no Book button
+  // Set when it can't be booked: the button stays, turned off, and says why.
+  closedReason?: ClosedReason;
   // On the event page: open the dialog when the URL says `?book=1`
   // (after logging in, or from a link), then take it out of the URL.
   openFromUrl?: boolean;
 };
 
-// The Book button and the booking dialog behind it. Always mounted, even when
-// there is no button, so the "Booking confirmed" popup is not lost when the
-// last seats sell out and the card stops offering Book.
-export function BookAction({ event, canBook, openFromUrl = false }: Props) {
+// The Book button and the booking dialog behind it. When the event can't be
+// booked, the button is turned off and shows the reason instead of "Book", so
+// it stays where people look for it. The dialog is always mounted, so the
+// "Booking confirmed" popup is not lost when the last seats sell out.
+export function BookAction({ event, closedReason, openFromUrl = false }: Props) {
+  const canBook = !closedReason;
   const navigate = useNavigate();
   const user = useCurrentUser();
   const sessionLoading = useSessionStatus() === 'loading';
@@ -61,7 +66,18 @@ export function BookAction({ event, canBook, openFromUrl = false }: Props) {
 
   return (
     <>
-      {canBook && (
+      {closedReason ? (
+        <Button
+          size="lg"
+          variant="secondary"
+          className="relative z-10"
+          // The visible reason is part of the name (WCAG label in name).
+          aria-label={`Book ${event.name}, ${reasonText[closedReason]}`}
+          disabled
+        >
+          {reasonText[closedReason]}
+        </Button>
+      ) : (
         <Button
           size="lg"
           className="relative z-10"
@@ -75,7 +91,7 @@ export function BookAction({ event, canBook, openFromUrl = false }: Props) {
       )}
       <BookingDialog
         event={latest}
-        closedReason={state === 'soldOut' || state === 'started' ? state : undefined}
+        closedReason={closedReasonOf(state)}
         open={open}
         onOpenChange={setOpen}
       />

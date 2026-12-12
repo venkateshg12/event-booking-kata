@@ -1,6 +1,6 @@
 import { MAX_TICKETS, type PublicEvent } from '@event-booking/shared';
 import { Loader2 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { paths } from '@/app/router/paths';
@@ -34,6 +34,13 @@ type Props = {
 
 const plural = (count: number) => `${count} ticket${count === 1 ? '' : 's'}`;
 
+// 128 random bits as hex. getRandomValues works on plain http too, where
+// crypto.randomUUID does not exist.
+const newIdempotencyKey = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+
 // Choose how many tickets and book them (DESIGN §5.7). The result popup is
 // kept here, outside the dialog, so it survives the dialog closing and the
 // card or page behind it changing (a sold-out card has no Book button).
@@ -42,15 +49,32 @@ export function BookingDialog({ event, closedReason, open, onOpenChange }: Props
   const { show, popup } = usePopup();
   const { mutate, isPending } = useBookTickets();
   const [count, setCount] = useState(1);
+  // Set from the click until the reply: isPending turns the button off only
+  // after React draws again, and a fast double click lands before that.
+  const sending = useRef(false);
+  // The key of the last try that did not succeed, and what it asked for. A
+  // retry of the same request sends it again, so if the first one did book
+  // (the reply was lost), the server returns that booking instead of a second.
+  // The dialog stays mounted while closed, so the key survives reopening it.
+  const [unfinished, setUnfinished] = useState<{ key: string; tickets: number }>();
 
   // The seats may have shrunk since the last click on "+".
   const tickets = Math.max(1, Math.min(count, MAX_TICKETS, event.seatsAvailable));
 
-  const book = () =>
+  const book = () => {
+    if (sending.current) return;
+    sending.current = true;
+    const key = unfinished?.tickets === tickets ? unfinished.key : newIdempotencyKey();
+    setUnfinished({ key, tickets });
+
     mutate(
-      { eventId: event.id, tickets },
+      { eventId: event.id, tickets, idempotencyKey: key },
       {
+        onSettled: () => {
+          sending.current = false;
+        },
         onSuccess: (booking) => {
+          setUnfinished(undefined); // the next booking is a new one
           onOpenChange(false);
           setCount(1);
           show({
@@ -67,6 +91,7 @@ export function BookingDialog({ event, closedReason, open, onOpenChange }: Props
         },
       },
     );
+  };
 
   return (
     <>

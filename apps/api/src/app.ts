@@ -30,7 +30,7 @@ export function createApp(deps: AppDeps = createDeps()): Express {
   const requireLogin = authenticate(deps.sessions, deps.clock);
   app.use('/api/auth', createAuthRouter(auth, requireLogin));
   app.use('/api/events', createEventRouter(createEventService(deps), requireLogin));
-  app.use('/api/bookings', createBookingRouter(createBookingService(deps), requireLogin));
+  app.use('/api', createBookingRouter(createBookingService(deps), requireLogin));
 
   // Must come last: unknown URLs, then every error.
   app.use(notFound);

@@ -12,3 +12,9 @@ export function seatState(event: PublicEvent, now: Date): SeatState {
   if (event.seatsAvailable <= FEW_SEATS) return 'few';
   return 'available';
 }
+
+export type ClosedReason = Extract<SeatState, 'started' | 'soldOut'>;
+
+// Why it can't be booked, or undefined when it can.
+export const closedReason = (state: SeatState): ClosedReason | undefined =>
+  state === 'started' || state === 'soldOut' ? state : undefined;

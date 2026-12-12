@@ -88,19 +88,25 @@ enum BookingStatus {
 }
 
 model Booking {
-  id          String        @id @default(uuid())
-  userId      String
-  eventId     String
-  tickets     Int
-  totalPrice  Int // in paise: price at booking time x tickets
-  status      BookingStatus @default(CONFIRMED)
-  bookedAt    DateTime      @default(now()) @db.Timestamptz
-  cancelledAt DateTime?     @db.Timestamptz
+  id             String        @id @default(uuid())
+  userId         String
+  eventId        String
+  tickets        Int
+  totalPrice     Int // in paise: price at booking time x tickets
+  status         BookingStatus @default(CONFIRMED)
+  bookedAt       DateTime      @default(now()) @db.Timestamptz
+  cancelledAt    DateTime?     @db.Timestamptz
+  // The client's Idempotency-Key, when it sent one: a repeat of the same
+  // request returns this booking instead of booking again.
+  idempotencyKey String?
 
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   // Events are only soft deleted, so a booking always has its event.
   event Event @relation(fields: [eventId], references: [id])
 
+  // Two requests with the same key can't both book: the second insert fails.
+  // Postgres lets many rows have no key.
+  @@unique([userId, idempotencyKey])
   @@index([userId, bookedAt])
   @@index([eventId])
 }

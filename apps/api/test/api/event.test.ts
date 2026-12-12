@@ -208,7 +208,7 @@ describe('GET /api/events/:id (E12)', () => {
 
   it('returns 404 for a deleted event even to the user whose booking it cancelled (E8)', async () => {
     const { id } = await insert();
-    await user.post('/api/bookings').send({ eventId: id, tickets: 2 }).expect(201);
+    await user.post(`/api/events/${id}/book`).send({ tickets: 2 }).expect(201);
     await admin.delete(`/api/events/${id}`).expect(200);
 
     const res = await user.get(`/api/events/${id}`).expect(404);

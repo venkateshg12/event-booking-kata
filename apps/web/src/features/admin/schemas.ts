@@ -2,6 +2,8 @@ import {
   addSeatsSchema,
   createEventSchema,
   EVENT_CATEGORIES,
+  MAX_PRICE,
+  MAX_SEATS,
   updateEventSchema,
   type PublicEvent,
 } from '@event-booking/shared';
@@ -16,17 +18,24 @@ export const CODE_TAKEN = 'Event code is already used';
 // have the last word. The messages are written for people.
 const text = (empty: string, tooLong: string) => z.string().trim().min(1, empty).max(100, tooLong);
 
+// The limits are checked on the typed text too, so a number too big for
+// JavaScript still gets the plain message, not a number-format one.
+const SEATS_LIMIT = 'Seats must be a whole number from 1 to 1,000,000';
+const atMostSeats = (value: string) => Number(value) <= MAX_SEATS;
+
 // Whole rupees, or rupees and up to two decimals: 500, 499.5, 499.50.
 const rupees = z
   .string()
   .trim()
   .regex(/^\d+(\.\d{1,2})?$/, 'Enter a price in rupees, like 500 or 499.50')
+  .refine((value) => Number(value) * 100 <= MAX_PRICE, 'Price can be at most ₹30,00,000')
   .transform((value) => Math.round(Number(value) * 100));
 
 const seats = z
   .string()
   .trim()
   .regex(/^[1-9]\d*$/, 'Enter a whole number of seats, 1 or more')
+  .refine(atMostSeats, SEATS_LIMIT)
   .transform(Number);
 
 // "2099-03-01T18:30" from a datetime-local field is the admin's local time.
@@ -42,6 +51,7 @@ export const addSeatsFormSchema = z.object({
     .string()
     .trim()
     .regex(/^[1-9]\d*$/, 'Enter a whole number, 1 or more')
+    .refine(atMostSeats, SEATS_LIMIT)
     .transform(Number)
     .pipe(addSeatsSchema.shape.seats),
 });

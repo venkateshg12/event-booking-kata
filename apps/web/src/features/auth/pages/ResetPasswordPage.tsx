@@ -14,7 +14,7 @@ import { AuthCard } from '../components/AuthCard';
 import { PasswordInput } from '../components/PasswordInput';
 import { SubmitButton } from '../components/SubmitButton';
 import { useResetPassword } from '../hooks/useAuthMutations';
-import { friendlyErrors, resetPasswordFormSchema, type ResetPasswordForm } from '../schemas';
+import { resetPasswordFormSchema, type ResetPasswordForm } from '../schemas';
 
 // DESIGN §5.5: the link in the reset email.
 export function ResetPasswordPage() {
@@ -28,7 +28,7 @@ export function ResetPasswordPage() {
     unknown,
     z.output<typeof resetPasswordFormSchema>
   >({
-    resolver: zodResolver(resetPasswordFormSchema, friendlyErrors),
+    resolver: zodResolver(resetPasswordFormSchema),
     mode: 'onTouched',
     defaultValues: { password: '', confirmPassword: '' },
   });

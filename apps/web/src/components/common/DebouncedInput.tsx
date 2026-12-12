@@ -11,7 +11,8 @@ import { Input } from '@/components/ui/input';
 
 type Props = Omit<ComponentProps<typeof Input>, 'value' | 'onChange' | 'onInput' | 'onBlur'> & {
   value: string; // what the URL holds now
-  onCommit: (value: string) => void;
+  // Return false to refuse the value: the box goes back to `value`.
+  onCommit: (value: string) => boolean | void;
   delay?: number;
   resetKey?: number; // moves when what is being typed must be thrown away
 };
@@ -22,7 +23,15 @@ type Props = Omit<ComponentProps<typeof Input>, 'value' | 'onChange' | 'onInput'
 export function DebouncedInput({ value, onCommit, delay = 300, resetKey = 0, ...props }: Props) {
   const [text, setText] = useState(value);
   const [seen, setSeen] = useState(value);
+  // Sent to the URL and not arrived yet. The URL changes a render or more
+  // after the commit; until then the box must keep its text, not flash back
+  // to the old value.
+  const [pending, setPending] = useState<string>();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const latestValue = useRef(value); // for the timer, which outlives renders
+  useEffect(() => {
+    latestValue.current = value;
+  }, [value]);
 
   const [seenReset, setSeenReset] = useState(resetKey);
 
@@ -31,13 +40,17 @@ export function DebouncedInput({ value, onCommit, delay = 300, resetKey = 0, ...
     setSeenReset(resetKey);
     setSeen(value);
     setText(value);
+    setPending(undefined);
   }
 
-  // The URL changed on its own: show it. (Adjusting state while rendering is
-  // React's way to follow a prop without an extra render.)
+  // The URL changed. Our own commit arriving keeps the text, which may be
+  // newer still (typing went on); anything else (Back, Clear filters) is
+  // shown. Adjusting state while rendering is React's way to follow a prop
+  // without an extra render.
   if (value !== seen) {
     setSeen(value);
-    setText(value);
+    if (value !== pending) setText(value);
+    setPending(undefined);
   }
 
   // A pending commit must not outlive the box, or a reset.
@@ -53,8 +66,11 @@ export function DebouncedInput({ value, onCommit, delay = 300, resetKey = 0, ...
     if (box.validity.badInput) return;
     timer.current = setTimeout(() => {
       const committed = next.trim();
-      setSeen(committed); // our own change: not "the URL changed on its own"
-      onCommit(committed);
+      if (onCommit(committed) === false) {
+        setText(latestValue.current); // refused: show what is in use
+      } else if (committed !== latestValue.current) {
+        setPending(committed);
+      }
     }, delay);
   }
 

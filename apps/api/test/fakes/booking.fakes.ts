@@ -11,16 +11,26 @@ import { createFakeEventDeps } from './event.fakes.js';
 // Bookings change the seats of the fake events, like the real database does.
 export function createFakeBookingDeps() {
   const eventFakes = createFakeEventDeps();
-  const records: BookingRecord[] = [];
+  const records: Array<BookingRecord & { idempotencyKey?: string }> = [];
 
   const findEvent = (id: string) => eventFakes.records.find((event) => event.id === id)!;
   const copy = (booking: BookingRecord) => ({ ...booking, event: { ...booking.event } });
 
   const bookings: BookingRepository = {
-    // Takes the seats only if enough are left, all in one step.
-    async create({ userId, eventId, tickets, totalPrice, bookedAt }) {
-      const event = findEvent(eventId);
-      if (event.seatsAvailable < tickets) return null;
+    // Takes the seats only if enough are left, all in one step. A repeated
+    // Idempotency-Key returns the earlier booking, as the unique index does.
+    async create({ userId, eventId, tickets, totalPrice, bookedAt, idempotencyKey }) {
+      const earlier =
+        idempotencyKey &&
+        records.find(
+          (record) => record.userId === userId && record.idempotencyKey === idempotencyKey,
+        );
+      if (earlier) return { status: 'existing', booking: copy(earlier) };
+
+      const event = eventFakes.records.find((record) => record.id === eventId);
+      if (!event || event.deletedAt) return { status: 'refused', reason: 'notFound' };
+      if (event.startsAt <= bookedAt) return { status: 'refused', reason: 'started' };
+      if (event.seatsAvailable < tickets) return { status: 'refused', reason: 'noSeats' };
       event.seatsAvailable -= tickets;
 
       const { id, code, name, venue, startsAt } = event;
@@ -35,8 +45,14 @@ export function createFakeBookingDeps() {
         cancelledAt: null,
         event: { id, code, name, venue, startsAt },
       };
-      records.push(booking);
-      return copy(booking);
+      records.push({ ...booking, idempotencyKey });
+      return { status: 'created', booking: copy(booking) };
+    },
+    async findByIdempotencyKey(userId, idempotencyKey) {
+      const booking = records.find(
+        (record) => record.userId === userId && record.idempotencyKey === idempotencyKey,
+      );
+      return booking ? copy(booking) : null;
     },
     async findById(id) {
       const booking = records.find((record) => record.id === id);

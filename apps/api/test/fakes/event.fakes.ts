@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
-import type { EventRecord, EventRepository } from '../../src/repositories/event.repository.js';
+import { MAX_SEATS } from '@event-booking/shared';
+
+import type {
+  ChangeRefusal,
+  EventRecord,
+  EventRepository,
+} from '../../src/repositories/event.repository.js';
 import type { EventDeps } from '../../src/services/event.service.js';
 
 // In-memory versions of everything the event service needs.
@@ -9,6 +15,14 @@ export function createFakeEventDeps() {
   let now = new Date();
 
   const find = (id: string) => records.find((event) => event.id === id)!;
+
+  // Like the real update's conditions: there, and not started by `at`.
+  const refusal = (id: string, at: Date): ChangeRefusal | undefined => {
+    const event = records.find((record) => record.id === id);
+    if (!event || event.deletedAt) return 'notFound';
+    if (event.startsAt <= at) return 'started';
+    return undefined;
+  };
 
   const events: EventRepository = {
     async create(data) {
@@ -25,14 +39,19 @@ export function createFakeEventDeps() {
       const event = records.find((record) => record.code === code);
       return event ? { ...event } : null;
     },
-    async update(id, data) {
-      return { ...Object.assign(find(id), data) };
+    async update(id, data, at) {
+      return refusal(id, at) ?? { ...Object.assign(find(id), data) };
     },
     async softDelete(id, deletedAt) {
-      find(id).deletedAt = deletedAt;
+      const refused = refusal(id, deletedAt);
+      if (!refused) find(id).deletedAt = deletedAt;
+      return refused;
     },
-    async addSeats(id, seats) {
+    async addSeats(id, seats, at) {
+      const refused = refusal(id, at);
+      if (refused) return refused;
       const event = find(id);
+      if (event.seatsAvailable + seats > MAX_SEATS) return 'tooManySeats';
       event.seatsAvailable += seats;
       return { ...event };
     },

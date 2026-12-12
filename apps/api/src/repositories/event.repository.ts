@@ -1,4 +1,4 @@
-import type { EventCategory, SearchEventsSchema } from '@event-booking/shared';
+import { MAX_SEATS, type EventCategory, type SearchEventsSchema } from '@event-booking/shared';
 
 import { CONFLICT } from '../constants/http.js';
 import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
@@ -22,16 +22,25 @@ export type EventDetails = Omit<NewEvent, 'seatsAvailable'>;
 
 export type EventFilters = Omit<SearchEventsSchema, 'page'>;
 
+// Why a change was not made. The change itself checks again, so an event that
+// started or was deleted after the service looked is never changed.
+export type ChangeRefusal = 'notFound' | 'started' | 'tooManySeats';
+
 export interface EventRepository {
   create(data: NewEvent): Promise<EventRecord>;
   /** Also returns deleted events. */
   findById(id: string): Promise<EventRecord | null>;
   /** Also returns deleted events, because their codes stay taken. */
   findByCode(code: string): Promise<EventRecord | null>;
-  update(id: string, data: EventDetails): Promise<EventRecord>;
-  /** Hides the event and cancels its confirmed bookings, together. */
-  softDelete(id: string, deletedAt: Date): Promise<void>;
-  addSeats(id: string, seats: number): Promise<EventRecord>;
+  /** Only an event that is there and starts after `now`. */
+  update(id: string, data: EventDetails, now: Date): Promise<EventRecord | ChangeRefusal>;
+  /**
+   * Hides the event and cancels its confirmed bookings, together. Only an
+   * event that is there and has not started by `deletedAt`.
+   */
+  softDelete(id: string, deletedAt: Date): Promise<ChangeRefusal | undefined>;
+  /** Only an event that is there and starts after `now`, up to MAX_SEATS in all. */
+  addSeats(id: string, seats: number, now: Date): Promise<EventRecord | ChangeRefusal>;
   /** Upcoming, not deleted events that match every filter, earliest first. */
   search(
     filters: EventFilters,
@@ -52,23 +61,49 @@ const rejectTakenCode = (error: unknown): never => {
 const contains = (text?: string) =>
   text ? { contains: text, mode: 'insensitive' as const } : undefined;
 
+// The rows a change may touch: there, and not started yet.
+const changeable = (id: string, now: Date) => ({ id, deletedAt: null, startsAt: { gt: now } });
+
 export const prismaEventRepository = (prisma: PrismaClient): EventRepository => ({
   create: (data) => prisma.event.create({ data }).catch(rejectTakenCode),
   findById: (id) => prisma.event.findUnique({ where: { id } }),
   findByCode: (code) => prisma.event.findUnique({ where: { code } }),
-  update: (id, data) => prisma.event.update({ where: { id }, data }).catch(rejectTakenCode),
-  async softDelete(id, deletedAt) {
-    await prisma.$transaction([
-      prisma.event.update({ where: { id }, data: { deletedAt } }),
-      prisma.booking.updateMany({
+
+  async update(id, data, now) {
+    const { count } = await prisma.event
+      .updateMany({ where: changeable(id, now), data })
+      .catch(rejectTakenCode);
+    return count === 0
+      ? whyRefused(prisma, id, now)
+      : prisma.event.findUniqueOrThrow({ where: { id } });
+  },
+
+  softDelete: (id, deletedAt) =>
+    prisma.$transaction(async (tx) => {
+      const { count } = await tx.event.updateMany({
+        where: changeable(id, deletedAt),
+        data: { deletedAt },
+      });
+      if (count === 0) return whyRefused(tx, id, deletedAt);
+      await tx.booking.updateMany({
         where: { eventId: id, status: 'CONFIRMED' },
         data: { status: 'CANCELLED', cancelledAt: deletedAt },
-      }),
-    ]);
+      });
+      return undefined;
+    }),
+
+  // `increment` adds inside the database, so two requests can't overwrite
+  // each other, and the total is checked in the same step.
+  async addSeats(id, seats, now) {
+    const { count } = await prisma.event.updateMany({
+      where: { ...changeable(id, now), seatsAvailable: { lte: MAX_SEATS - seats } },
+      data: { seatsAvailable: { increment: seats } },
+    });
+    return count === 0
+      ? whyRefused(prisma, id, now)
+      : prisma.event.findUniqueOrThrow({ where: { id } });
   },
-  // `increment` adds inside the database, so two requests can't overwrite each other.
-  addSeats: (id, seats) =>
-    prisma.event.update({ where: { id }, data: { seatsAvailable: { increment: seats } } }),
+
   async search({ name, venue, category, from, to, minPrice, maxPrice }, now, skip, take) {
     // Prisma ignores any filter that is undefined.
     const where: Prisma.EventWhereInput = {
@@ -88,6 +123,17 @@ export const prismaEventRepository = (prisma: PrismaClient): EventRepository => 
     return { events, total };
   },
 });
+
+// Read after a change found no row to change, to say why.
+async function whyRefused(
+  db: Pick<PrismaClient, 'event'>,
+  id: string,
+  now: Date,
+): Promise<ChangeRefusal> {
+  const event = await db.event.findUnique({ where: { id } });
+  if (!event || event.deletedAt) return 'notFound';
+  return event.startsAt <= now ? 'started' : 'tooManySeats';
+}
 
 // Not part of EventRepository: only the demo seed adds events in bulk. An
 // event whose code is already taken (even a deleted one, E2) is skipped, not

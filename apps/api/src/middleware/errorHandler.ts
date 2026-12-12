@@ -1,7 +1,7 @@
 import type { ErrorRequestHandler } from 'express';
 import { z } from 'zod';
 
-import { BAD_REQUEST, INTERNAL_SERVER_ERROR } from '../constants/http.js';
+import { BAD_REQUEST, INTERNAL_SERVER_ERROR, PAYLOAD_TOO_LARGE } from '../constants/http.js';
 import { fail } from '../utils/api/apiEnvelope.js';
 import { clearAuthCookies, REFRESH_PATH } from '../utils/auth/cookies.js';
 import { AppError } from '../utils/errors/appError.js';
@@ -16,7 +16,8 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
   if (error instanceof z.ZodError) {
     const errors = error.issues.map((issue) => ({
       field: issue.path.join('.'),
-      message: issue.message,
+      // A body that is not an object at all (an array, say) has no field.
+      message: issue.path.length === 0 ? 'Send the details as a JSON object' : issue.message,
     }));
     res.status(BAD_REQUEST).json(fail(...errors));
     return;
@@ -31,6 +32,12 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
   // express.json() could not read the body.
   if (error?.type === 'entity.parse.failed') {
     res.status(BAD_REQUEST).json(fail({ message: 'Invalid JSON' }));
+    return;
+  }
+
+  // express.json() stops reading at its limit (100 kB).
+  if (error?.type === 'entity.too.large') {
+    res.status(PAYLOAD_TOO_LARGE).json(fail({ message: 'The request is too large' }));
     return;
   }
 

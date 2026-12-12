@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 
 import { formatPrice } from '@/utils/format/price';
 
-import { seatState } from '../utils/seatState';
+import { closedReason, seatState } from '../utils/seatState';
 import { BookAction } from './BookAction';
 import { SeatsBadge } from './SeatsBadge';
 
@@ -22,13 +22,8 @@ export function BookingPanel({ event }: { event: PublicEvent }) {
           </span>
           <SeatsBadge state={state} seats={event.seatsAvailable} />
         </div>
-        {state === 'started' && <p className="text-sm text-zinc-500">This event has started</p>}
         <div className="lg:[&>button]:w-full">
-          <BookAction
-            event={event}
-            canBook={state === 'available' || state === 'few'}
-            openFromUrl
-          />
+          <BookAction event={event} closedReason={closedReason(state)} openFromUrl />
         </div>
       </div>
     </div>

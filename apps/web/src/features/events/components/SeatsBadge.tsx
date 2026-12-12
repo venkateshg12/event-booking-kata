@@ -3,9 +3,10 @@ import { formatSeats } from '@/utils/format/seats';
 
 import type { SeatState } from '../utils/seatState';
 
-// One badge at a time (04 §5): too many badges stop meaning anything.
+// The seats left. Nothing when the event is sold out or has started: the
+// turned-off Book button says so, and the reason is not shown twice.
 export function SeatsBadge({ state, seats }: { state: SeatState; seats: number }) {
-  const text = state === 'started' ? 'Started' : formatSeats(seats);
+  if (state === 'soldOut' || state === 'started') return null;
 
   return (
     <span
@@ -13,11 +14,9 @@ export function SeatsBadge({ state, seats }: { state: SeatState; seats: number }
         'text-sm tabular-nums',
         state === 'available' && 'text-zinc-500',
         state === 'few' && 'font-medium text-amber-700',
-        (state === 'soldOut' || state === 'started') &&
-          'rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-600',
       )}
     >
-      {text}
+      {formatSeats(seats)}
     </span>
   );
 }

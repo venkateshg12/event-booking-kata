@@ -6,7 +6,7 @@ import { paths } from '@/app/router/paths';
 import { formatCardDate } from '@/utils/format/date';
 import { formatPrice } from '@/utils/format/price';
 
-import { seatState } from '../utils/seatState';
+import { closedReason, seatState } from '../utils/seatState';
 import { BookAction } from './BookAction';
 import { DateTile } from './DateTile';
 import { SeatsBadge } from './SeatsBadge';
@@ -53,7 +53,7 @@ export function EventCard({ event, now }: { event: PublicEvent; now: Date }) {
         <span className="font-semibold text-zinc-900 tabular-nums">{formatPrice(event.price)}</span>
         <div className="flex items-center gap-3">
           <SeatsBadge state={state} seats={event.seatsAvailable} />
-          <BookAction event={event} canBook={state === 'available' || state === 'few'} />
+          <BookAction event={event} closedReason={closedReason(state)} />
         </div>
       </div>
     </article>

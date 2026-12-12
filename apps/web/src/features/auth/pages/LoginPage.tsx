@@ -17,7 +17,6 @@ import { PasswordInput } from '../components/PasswordInput';
 import { SubmitButton } from '../components/SubmitButton';
 import { useLogin } from '../hooks/useAuthMutations';
 import { safeRedirect } from '../session/safeRedirect';
-import { friendlyErrors } from '../schemas';
 
 type Fields = z.input<typeof loginInSchema>;
 
@@ -33,7 +32,7 @@ export function LoginPage() {
     unknown,
     z.output<typeof loginInSchema>
   >({
-    resolver: zodResolver(loginInSchema, friendlyErrors),
+    resolver: zodResolver(loginInSchema),
     mode: 'onTouched',
     defaultValues: { email: '', password: '' },
   });

@@ -15,7 +15,6 @@ import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { PasswordInput } from '../components/PasswordInput';
 import { SubmitButton } from '../components/SubmitButton';
 import { useRegister } from '../hooks/useAuthMutations';
-import { friendlyErrors } from '../schemas';
 
 type Fields = z.input<typeof registerSchema>;
 const FIELDS = ['name', 'email', 'password', 'confirmPassword'] as const;
@@ -31,7 +30,7 @@ export function RegisterPage() {
     unknown,
     z.output<typeof registerSchema>
   >({
-    resolver: zodResolver(registerSchema, friendlyErrors),
+    resolver: zodResolver(registerSchema),
     mode: 'onTouched',
     defaultValues: { name: '', email: '', password: '', confirmPassword: '' },
   });

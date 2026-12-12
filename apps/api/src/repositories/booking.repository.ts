@@ -1,26 +1,40 @@
 import type { BookingStatus, BookingTab } from '@event-booking/shared';
 
-import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
+import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
 
 export type NewBooking = {
   userId: string;
   eventId: string;
   tickets: number;
   totalPrice: number;
-  bookedAt: Date;
+  bookedAt: Date; // also "now": an event that has started by then is refused
+  idempotencyKey?: string;
 };
 
-export type BookingRecord = NewBooking & {
+export type BookingRecord = Omit<NewBooking, 'idempotencyKey'> & {
   id: string;
   status: BookingStatus;
   cancelledAt: Date | null;
   event: { id: string; code: string; name: string; venue: string; startsAt: Date };
 };
 
+export type BookingRefusal = 'notFound' | 'started' | 'noSeats';
+
+export type CreateBookingResult =
+  | { status: 'created'; booking: BookingRecord }
+  // The user already has a booking with this Idempotency-Key: nothing was
+  // taken, and this is that booking (maybe for another event or count).
+  | { status: 'existing'; booking: BookingRecord }
+  | { status: 'refused'; reason: BookingRefusal };
+
 export interface BookingRepository {
-  /** Takes the seats and saves the booking. Returns null if not enough seats are left. */
-  create(data: NewBooking): Promise<BookingRecord | null>;
+  /**
+   * Takes the seats and saves the booking, in one transaction that checks
+   * again that the event is there, has not started and has the seats.
+   */
+  create(data: NewBooking): Promise<CreateBookingResult>;
   findById(id: string): Promise<BookingRecord | null>;
+  findByIdempotencyKey(userId: string, idempotencyKey: string): Promise<BookingRecord | null>;
   /** Cancels and gives the seats back. Returns null if it was already cancelled. */
   cancel(id: string, cancelledAt: Date): Promise<BookingRecord | null>;
   /** The user's bookings in one tab, newest first. */
@@ -45,49 +59,95 @@ const tabFilter = (tab: BookingTab, now: Date): Prisma.BookingWhereInput => {
   }
 };
 
-export const prismaBookingRepository = (prisma: PrismaClient): BookingRepository => ({
-  create: ({ userId, eventId, tickets, totalPrice, bookedAt }) =>
-    prisma.$transaction(async (tx) => {
-      // One conditional update: "take n seats only where at least n are left".
-      // Two people booking at once can't both get the last seats: Postgres
-      // makes the second update wait, then checks the condition again.
-      const { count } = await tx.event.updateMany({
-        where: { id: eventId, deletedAt: null, seatsAvailable: { gte: tickets } },
-        data: { seatsAvailable: { decrement: tickets } },
-      });
-      if (count === 0) return null;
+// Thrown inside the transaction to roll the new booking back.
+class Refused extends Error {}
 
-      return tx.booking.create({
-        data: { userId, eventId, tickets, totalPrice, bookedAt },
-        include,
-      });
-    }),
+const isUniqueViolation = (error: unknown) =>
+  error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 
-  findById: (id) => prisma.booking.findUnique({ where: { id }, include }),
-
-  cancel: (id, cancelledAt) =>
-    prisma.$transaction(async (tx) => {
-      // Only one of two cancels at once can change the status, so the seats
-      // are given back once.
-      const { count } = await tx.booking.updateMany({
-        where: { id, status: 'CONFIRMED' },
-        data: { status: 'CANCELLED', cancelledAt },
-      });
-      if (count === 0) return null;
-
-      const booking = await tx.booking.findUniqueOrThrow({ where: { id }, include });
-      await tx.event.update({
-        where: { id: booking.eventId },
-        data: { seatsAvailable: { increment: booking.tickets } },
-      });
-      return booking;
-    }),
-
-  listByUser: (userId, tab, now) =>
-    prisma.booking.findMany({
-      where: { userId, ...tabFilter(tab, now) },
-      // `id` breaks ties between bookings made at the same moment.
-      orderBy: [{ bookedAt: 'desc' }, { id: 'desc' }],
+export const prismaBookingRepository = (prisma: PrismaClient): BookingRepository => {
+  const findByIdempotencyKey = (userId: string, idempotencyKey: string) =>
+    prisma.booking.findUnique({
+      where: { userId_idempotencyKey: { userId, idempotencyKey } },
       include,
-    }),
-});
+    });
+
+  // Why the seats could not be taken, read after the rollback.
+  const whyRefused = async (eventId: string, now: Date): Promise<BookingRefusal> => {
+    const event = await prisma.event.findUnique({ where: { id: eventId } });
+    if (!event || event.deletedAt) return 'notFound';
+    return event.startsAt <= now ? 'started' : 'noSeats';
+  };
+
+  return {
+    async create({ userId, eventId, tickets, totalPrice, bookedAt, idempotencyKey }) {
+      try {
+        const booking = await prisma.$transaction(async (tx) => {
+          // The booking goes in first, so a repeated Idempotency-Key fails
+          // here: a second insert with the same key waits for the first to
+          // finish, then is refused by the unique index.
+          const created = await tx.booking.create({
+            data: { userId, eventId, tickets, totalPrice, bookedAt, idempotencyKey },
+            include,
+          });
+
+          // One conditional update: "take n seats only where at least n are
+          // left, and the event is there and has not started". Two people
+          // booking at once can't both get the last seats: Postgres makes the
+          // second update wait, then checks the condition again.
+          const { count } = await tx.event.updateMany({
+            where: {
+              id: eventId,
+              deletedAt: null,
+              startsAt: { gt: bookedAt },
+              seatsAvailable: { gte: tickets },
+            },
+            data: { seatsAvailable: { decrement: tickets } },
+          });
+          if (count === 0) throw new Refused();
+          return created;
+        });
+        return { status: 'created', booking };
+      } catch (error) {
+        if (error instanceof Refused) {
+          return { status: 'refused', reason: await whyRefused(eventId, bookedAt) };
+        }
+        if (idempotencyKey && isUniqueViolation(error)) {
+          const earlier = await findByIdempotencyKey(userId, idempotencyKey);
+          if (earlier) return { status: 'existing', booking: earlier };
+        }
+        throw error;
+      }
+    },
+
+    findById: (id) => prisma.booking.findUnique({ where: { id }, include }),
+
+    findByIdempotencyKey,
+
+    cancel: (id, cancelledAt) =>
+      prisma.$transaction(async (tx) => {
+        // Only one of two cancels at once can change the status, so the seats
+        // are given back once.
+        const { count } = await tx.booking.updateMany({
+          where: { id, status: 'CONFIRMED' },
+          data: { status: 'CANCELLED', cancelledAt },
+        });
+        if (count === 0) return null;
+
+        const booking = await tx.booking.findUniqueOrThrow({ where: { id }, include });
+        await tx.event.update({
+          where: { id: booking.eventId },
+          data: { seatsAvailable: { increment: booking.tickets } },
+        });
+        return booking;
+      }),
+
+    listByUser: (userId, tab, now) =>
+      prisma.booking.findMany({
+        where: { userId, ...tabFilter(tab, now) },
+        // `id` breaks ties between bookings made at the same moment.
+        orderBy: [{ bookedAt: 'desc' }, { id: 'desc' }],
+        include,
+      }),
+  };
+};

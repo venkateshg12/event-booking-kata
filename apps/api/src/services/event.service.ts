@@ -9,11 +9,13 @@ import type {
 import { BAD_REQUEST, CONFLICT, NOT_FOUND } from '../constants/http.js';
 import {
   CODE_TAKEN,
+  type ChangeRefusal,
   type EventRecord,
   type EventRepository,
 } from '../repositories/event.repository.js';
 import type { Clock } from '../utils/date/date.js';
 import { appAssert } from '../utils/errors/appAssert.js';
+import { AppError } from '../utils/errors/appError.js';
 
 export type EventDeps = {
   events: EventRepository;
@@ -21,6 +23,22 @@ export type EventDeps = {
 };
 
 const PAGE_SIZE = 12;
+const NOT_FOUND_MESSAGE = 'Event not found';
+const STARTED_MESSAGE = 'This event has already started';
+
+const refusals: Record<ChangeRefusal, [typeof NOT_FOUND | typeof CONFLICT, string]> = {
+  notFound: [NOT_FOUND, NOT_FOUND_MESSAGE],
+  started: [CONFLICT, STARTED_MESSAGE],
+  tooManySeats: [CONFLICT, 'An event can have at most 1,000,000 seats'],
+};
+
+// The repository checks again as it writes: the event may have started, or
+// been deleted, since the service looked.
+const isRefusal = (result: unknown): result is ChangeRefusal => typeof result === 'string';
+const changed = <T extends object | undefined>(result: T | ChangeRefusal): T => {
+  if (isRefusal(result)) throw new AppError(...refusals[result]);
+  return result;
+};
 
 const toPublicEvent = (event: EventRecord): PublicEvent => ({
   id: event.id,
@@ -48,8 +66,8 @@ export function createEventService({ events, clock }: EventDeps) {
   // Only an event that exists and hasn't started can be changed.
   const assertCanChange = async (id: string) => {
     const event = await events.findById(id);
-    appAssert(event && !event.deletedAt, NOT_FOUND, 'Event not found');
-    appAssert(!hasStarted(event.startsAt), CONFLICT, 'This event has already started');
+    appAssert(event && !event.deletedAt, NOT_FOUND, NOT_FOUND_MESSAGE);
+    appAssert(!hasStarted(event.startsAt), CONFLICT, STARTED_MESSAGE);
   };
 
   return {
@@ -63,18 +81,18 @@ export function createEventService({ events, clock }: EventDeps) {
       await assertCanChange(id);
       assertInFuture(data.startsAt);
       await assertCodeFree(data.code, id);
-      return toPublicEvent(await events.update(id, data));
+      return toPublicEvent(changed(await events.update(id, data, clock())));
     },
 
     // A soft delete: the row stays, so its code stays taken.
     async remove(id: string) {
       await assertCanChange(id);
-      await events.softDelete(id, clock());
+      changed(await events.softDelete(id, clock()));
     },
 
     async addSeats(id: string, seats: number) {
       await assertCanChange(id);
-      return toPublicEvent(await events.addSeats(id, seats));
+      return toPublicEvent(changed(await events.addSeats(id, seats, clock())));
     },
 
     // One event, for anyone (E12). A started event is still returned, so old
@@ -82,7 +100,7 @@ export function createEventService({ events, clock }: EventDeps) {
     // Ids are plain text, so a malformed id is just not found.
     async get(id: string) {
       const event = await events.findById(id);
-      appAssert(event && !event.deletedAt, NOT_FOUND, 'Event not found');
+      appAssert(event && !event.deletedAt, NOT_FOUND, NOT_FOUND_MESSAGE);
       return toPublicEvent(event);
     },
 

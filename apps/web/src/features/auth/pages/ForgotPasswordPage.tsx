@@ -13,7 +13,6 @@ import { toApiError } from '@/lib/apiError';
 import { AuthCard } from '../components/AuthCard';
 import { SubmitButton } from '../components/SubmitButton';
 import { useForgotPassword } from '../hooks/useAuthMutations';
-import { friendlyErrors } from '../schemas';
 
 // DESIGN §5.4. The reply is the same whether or not the account exists, so
 // nobody can use this page to find out who has an account.
@@ -26,7 +25,7 @@ export function ForgotPasswordPage() {
     unknown,
     z.output<typeof emailSchema>
   >({
-    resolver: zodResolver(emailSchema, friendlyErrors),
+    resolver: zodResolver(emailSchema),
     mode: 'onTouched',
     defaultValues: { email: '' },
   });
