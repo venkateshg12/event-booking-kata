@@ -166,7 +166,7 @@ EventsPage
 └── Pagination              only when totalPages > 1
 ```
 
-**Phones:** search and chips stay visible; dates, prices and sort move into a **"Filters"** button that opens a `Sheet` from the bottom, with a count badge ("Filters · 2") and "Show results".
+**Phones:** search and chips stay visible; dates and prices fold into a **"More filters"** button (with a count, "More filters · 2") that shows and hides them in place. Sort (X1) joins them there.
 
 ### `EventCard`
 

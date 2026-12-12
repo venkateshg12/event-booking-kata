@@ -1,0 +1,51 @@
+import { EVENT_CATEGORIES } from '@event-booking/shared';
+import { z } from 'zod';
+
+import type { EventFilters } from './filtersToQuery';
+
+// The most the API accepts is 2,147,483,647 paise.
+const MAX_RUPEES = 21_474_836;
+
+const text = z.string().trim().min(1).max(100).optional().catch(undefined);
+
+const day = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((value) => !Number.isNaN(new Date(`${value}T00:00:00`).getTime()))
+  .optional()
+  .catch(undefined);
+
+const rupees = z.coerce.number().min(0).max(MAX_RUPEES).optional().catch(undefined);
+
+const schema = z.object({
+  name: text,
+  venue: text,
+  category: z.enum(EVENT_CATEGORIES).optional().catch(undefined),
+  from: day,
+  to: day,
+  minPrice: rupees,
+  maxPrice: rupees,
+  page: z.coerce.number().int().min(1).max(100_000).catch(1),
+});
+
+// The URL is user input: any value that makes no sense is dropped on its
+// own, so `?page=abc&category=opera` shows page 1 of everything.
+export function parseFilters(params: URLSearchParams): EventFilters {
+  const value = (key: string) => params.get(key) || undefined; // '' counts as not set
+
+  const parsed = schema.parse({
+    name: value('name'),
+    venue: value('venue'),
+    category: value('category'),
+    from: value('from'),
+    to: value('to'),
+    minPrice: value('minPrice'),
+    maxPrice: value('maxPrice'),
+    page: value('page'),
+  });
+
+  // Drop undefined keys: `{ name: undefined }` is not "no name".
+  return Object.fromEntries(
+    Object.entries(parsed).filter(([, v]) => v !== undefined),
+  ) as EventFilters;
+}

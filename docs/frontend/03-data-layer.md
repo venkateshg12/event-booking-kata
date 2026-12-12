@@ -243,15 +243,15 @@ Rupees and plain dates in the URL keep links readable (`?minPrice=500`, not `?mi
 
 ### Rules
 
-| Rule                              | How                                                                                                                                                   |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bad values never break the page   | The URL is parsed with a web schema built from `searchEventsSchema`; any value that fails is dropped (`?page=abc` → page 1, `?category=opera` → all). |
-| Typing waits                      | Name and venue fields keep their own text and write to the URL 300 ms after typing stops (`useDebouncedValue`).                                       |
-| Typing doesn't flood the history  | Text changes use `setSearchParams(…, { replace: true })`. Chips, dates, prices, sort and page **push**, so Back undoes them.                          |
-| Any filter change resets the page | `setFilter` always drops `page`.                                                                                                                      |
-| Defaults stay out of the URL      | `page=1`, `sort=date` and empty values are removed, so `/events` stays clean.                                                                         |
-| Clear filters                     | Removes every filter, keeps nothing but the path. Shown only when a filter is set.                                                                    |
-| Scroll                            | Filter and page changes use `preventScrollReset` and scroll to the results themselves.                                                                |
+| Rule                              | How                                                                                                                                                        |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bad values never break the page   | The URL is parsed with a web schema built from `searchEventsSchema`; any value that fails is dropped (`?page=abc` → page 1, `?category=opera` → all).      |
+| Typing waits                      | Name, venue **and price** fields keep their own text and write to the URL 300 ms after typing stops (`DebouncedInput`), so "500" is one search, not three. |
+| Typing doesn't flood the history  | Text changes use `setSearchParams(…, { replace: true })`. Chips, dates, prices, sort and page **push**, so Back undoes them.                               |
+| Any filter change resets the page | `setFilter` always drops `page`.                                                                                                                           |
+| Defaults stay out of the URL      | `page=1`, `sort=date` and empty values are removed, so `/events` stays clean.                                                                              |
+| Clear filters                     | Removes every filter, keeps nothing but the path. Shown only when a filter is set.                                                                         |
+| Scroll                            | Filter and page changes use `preventScrollReset` and scroll to the results themselves.                                                                     |
 
 The admin table uses the same hook with its own key prefix, so it gets the same URL rules (DESIGN §5.9).
 

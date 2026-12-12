@@ -19,9 +19,9 @@ _Last updated: 2026-12-12. Deadline: Sunday 2026-12-13._
 | 0   | Monorepo, Docker Postgres, lint, CI, health   | ✅ Done                       |
 | 1   | Register                                      | ✅ Done                       |
 | 2   | Login with sessions, `/me`, refresh, logout   | ✅ Done                       |
-| 3   | Events (rules E1–E11)                         | ✅ Done                       |
+| 3   | Events (rules E1–E12)                         | ✅ Done                       |
 | 4   | Bookings (rules B1–B9)                        | ✅ Done                       |
-| 5   | Frontend (React, Vite, Tailwind, shadcn/ui)   | 🔄 W0–W3, B1–B2 done, W4 next |
+| 5   | Frontend (React, Vite, Tailwind, shadcn/ui)   | 🔄 W0–W4, B1–B2 done, W5 next |
 | 6   | Forgot / reset password                       | ✅ Done (API and pages)       |
 | 7   | Google sign-in                                | ✅ Done (API and button)      |
 | 8   | Background job (email users on event delete)  | ⬜ After core                 |
@@ -46,6 +46,7 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 - W1: `lib/http.ts` (one Axios instance; a 401 refreshes once and retries; requests that fail together share one refresh; a failed refresh calls `onSessionExpired`), `lib/apiError.ts`, `lib/queryClient.ts`, the auth store (`user`, `status`), `loadSession` / `clearSession` (store + query cache), `safeRedirect`, and the DESIGN §3 formatters for prices, dates and seats.
 - W2: React Router 8 routes (`app/router/routes.tsx`) with layout-route guards `RequireAuth`, `RequireAdmin`, `GuestOnly`; the top bar for guests, users and admins (account menu with log out, phone menu, skip link, focus moves to the new page's heading); splash only on guarded pages while the session loads; 404 and crash pages; admin pages load lazily. The events, bookings and admin pages are placeholders until W4–W7.
 - W3: the auth pages (DESIGN §5.1–5.5) with React Hook Form + the shared Zod schemas: errors under each field after it is left or the form is sent, in plain words; register's 409 under Email; login's one "Invalid email or password" line and the "Activate your account" popup for `EMAIL_NOT_VERIFIED`; back to the page the user came from (`safeRedirect`); the activation link sent once even under StrictMode, then a toast; the same "Check your email" popup for every forgot-password email; the reset page checks Confirm in the browser and sends only `password`; show/hide password; the Google button only when `VITE_GOOGLE_CLIENT_ID` is set. `AlertPopup` + `usePopup` (POPUPS.md) and sonner toasts. Focus no longer moves on the first load under StrictMode.
+- W4: the events page (DESIGN §5.6): name, venue, category chips, dates and prices (typed in rupees, sent as paise); every filter and the page live in the URL, so a shared link shows the same results, and a value that makes no sense is ignored; typed fields wait 300 ms and replace the history entry, chips and dates add one; any filter change goes back to page 1; no filters → `GET /api/events`, any filter → `/search`; the next page is fetched ahead of time, and a page past the end shows the last one; the four states (skeleton cards, two empty texts, error with Try again, data), "Clear filters" only when a filter is set; cards with the date tile, seat badge ("Only 6 left", "Sold out" instead of Book) and a Book button that sends a guest to log in and back to the event. On phones the dates and prices fold into "More filters". Book on a card goes to `/events/:id?book=1` until the dialog exists (W5).
 
 **Shared package**
 
@@ -80,7 +81,7 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 
 **Database (Prisma 7.10.1):** `User`, `Session`, `VerificationLink`, `Event`, `Booking`.
 
-**Tests:** 200 API (unit + Supertest), 67 shared and 138 web (Vitest + Testing Library + MSW), all passing.
+**Tests:** 200 API (unit + Supertest), 67 shared and 174 web (Vitest + Testing Library + MSW), all passing.
 
 ## Next: frontend (step 5)
 
@@ -98,8 +99,8 @@ Each group is one red commit, then one green commit. **B** groups change the bac
 | W3    | Auth pages: register, login, activate, forgot/reset, Google button                        | ✅ Done     |
 | B1    | Public event list and search (E12, added in B2)                                           | ✅ Done     |
 | B2    | `GET /api/events/:id` (E12)                                                               | ✅ Done     |
-| W4    | Events list: search, filters and pages in the URL, seat states                            | ⏭️ **Next** |
-| W5    | Event page and booking dialog, back to the event after login                              | ⬜          |
+| W4    | Events list: search, filters and pages in the URL, seat states                            | ✅ Done     |
+| W5    | Event page and booking dialog, back to the event after login                              | ⏭️ **Next** |
 | W6    | My bookings: tabs, cancel                                                                 | ⬜          |
 | W7    | Admin events (lazy): table, create, edit, add seats, delete                               | ⬜          |
 | P1    | Playwright: core user flows + accessibility (seed runs on the test DB only)               | ⬜          |

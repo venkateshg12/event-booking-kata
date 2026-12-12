@@ -1,0 +1,126 @@
+import { ChevronDown, Search } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
+
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
+
+import type { EventFiltersApi } from '../hooks/useEventFilters';
+import { CategoryChips } from './CategoryChips';
+import { DebouncedInput } from './DebouncedInput';
+
+const Field = ({ label, children }: { label: string; children: (id: string) => ReactNode }) => {
+  const id = useId();
+  return (
+    <div className="grid gap-1">
+      <Label htmlFor={id} className="text-xs text-zinc-500">
+        {label}
+      </Label>
+      {children(id)}
+    </div>
+  );
+};
+
+// Name, venue, category, dates and prices (DESIGN §5.6). Everything is read
+// from and written to the URL through `api`. Typed text waits 300 ms; chips
+// and dates apply at once. On phones the dates and prices fold away.
+export function EventFilters({ api }: { api: EventFiltersApi }) {
+  const { filters, hasFilters, moreCount, setFilters, clear } = api;
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreId = useId();
+
+  const price = (key: 'minPrice' | 'maxPrice', label: string) => (
+    <DebouncedInput
+      type="number"
+      inputMode="decimal"
+      min={0}
+      aria-label={label}
+      placeholder={key === 'minPrice' ? 'Min' : 'Max'}
+      className="w-24"
+      value={filters[key] === undefined ? '' : String(filters[key])}
+      onCommit={(value) => setFilters({ [key]: value })}
+    />
+  );
+
+  return (
+    <section aria-label="Filters" className="grid gap-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-zinc-400"
+            aria-hidden
+          />
+          <DebouncedInput
+            type="search"
+            aria-label="Search by name"
+            placeholder="Search by name"
+            className="pl-8"
+            value={filters.name ?? ''}
+            onCommit={(name) => setFilters({ name }, { replace: true })}
+          />
+        </div>
+        <DebouncedInput
+          type="search"
+          aria-label="Venue"
+          placeholder="Venue"
+          value={filters.venue ?? ''}
+          onCommit={(venue) => setFilters({ venue }, { replace: true })}
+        />
+      </div>
+
+      <CategoryChips value={filters.category} onChange={(category) => setFilters({ category })} />
+
+      <Button
+        variant="outline"
+        className="w-fit md:hidden"
+        aria-expanded={moreOpen}
+        aria-controls={moreId}
+        onClick={() => setMoreOpen((open) => !open)}
+      >
+        More filters{moreCount > 0 && ` · ${moreCount}`}
+        <ChevronDown className={cn(moreOpen && 'rotate-180')} aria-hidden />
+      </Button>
+
+      <div
+        id={moreId}
+        className={cn('flex-wrap items-end gap-4', moreOpen ? 'flex' : 'hidden', 'md:flex')}
+      >
+        <Field label="From">
+          {(id) => (
+            <Input
+              id={id}
+              type="date"
+              className="w-40"
+              value={filters.from ?? ''}
+              onChange={(event) => setFilters({ from: event.target.value })}
+            />
+          )}
+        </Field>
+        <Field label="To">
+          {(id) => (
+            <Input
+              id={id}
+              type="date"
+              className="w-40"
+              value={filters.to ?? ''}
+              onChange={(event) => setFilters({ to: event.target.value })}
+            />
+          )}
+        </Field>
+        <div role="group" aria-label="Price in rupees" className="flex items-end gap-2">
+          <span className="pb-1.5 text-sm text-zinc-500">₹</span>
+          {price('minPrice', 'Min price')}
+          <span className="pb-1.5 text-sm text-zinc-500">–</span>
+          {price('maxPrice', 'Max price')}
+        </div>
+      </div>
+
+      {hasFilters && (
+        <Button variant="ghost" className="w-fit" onClick={clear}>
+          Clear filters
+        </Button>
+      )}
+    </section>
+  );
+}

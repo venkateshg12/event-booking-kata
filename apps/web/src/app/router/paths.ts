@@ -11,6 +11,9 @@ export const paths = {
   events: '/events',
   bookings: '/bookings',
   adminEvents: '/admin/events',
+  event: (id: string) => `/events/${id}`,
+  // The event page with the booking dialog opening (after login, or from a card).
+  eventBooking: (id: string) => `/events/${id}?book=1`,
   login: withRedirect('/login'),
   register: withRedirect('/register'), // kept for the "Go to login" after sign-up
   forgotPassword: '/forgot-password',

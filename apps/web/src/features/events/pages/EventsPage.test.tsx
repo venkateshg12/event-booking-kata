@@ -145,14 +145,16 @@ describe('EventsPage: filters and page live in the URL', () => {
       async (user: ReturnType<typeof renderApp>['user']) =>
         user.click(screen.getByRole('button', { name: 'Concert' })),
       '/events?category=concert',
+      { category: 'concert', page: '1' },
     ],
     [
       'typing a name',
       async (user: ReturnType<typeof renderApp>['user']) =>
         user.type(screen.getByLabelText('Search by name'), 'rock'),
       '/events?name=rock',
+      { name: 'rock', page: '1' },
     ],
-  ])('goes back to page 1 after %s', async (_case, change, expected) => {
+  ])('goes back to page 1 after %s', async (_case, change, expected, asked) => {
     const sent = replyWith(() => paged({ page: 3 }));
     const { user, url } = await openEvents('/events?page=3');
     await screen.findByRole('article', { name: 'Rock Night' });
@@ -160,7 +162,8 @@ describe('EventsPage: filters and page live in the URL', () => {
     await change(user);
 
     await waitFor(() => expect(url()).toBe(expected));
-    await waitFor(() => expect(sent.at(-1)!.params.page).toBe('1'));
+    // Not "the last request": page 2 is fetched ahead of time right after.
+    await waitFor(() => expect(sent).toContainEqual(expect.objectContaining({ params: asked })));
   });
 
   it('takes prices in rupees and sends them in paise', async () => {

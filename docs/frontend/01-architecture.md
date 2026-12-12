@@ -159,7 +159,7 @@ apps/web/
     │   ├── ui/                 shadcn/ui components (generated; edited only to change the look)
     │   └── common/             AlertPopup, EmptyState, ErrorState, Pagination, PageHeader,
     │                           Splash, SkeletonGrid, ThemeToggle (X4)
-    ├── hooks/                  usePopup, useDebouncedValue
+    ├── hooks/                  usePopup
     ├── lib/                    http.ts, apiError.ts, queryClient.ts, utils.ts (shadcn's cn)
     ├── utils/
     │   └── format/             price.ts, date.ts, seats.ts — the only place values are formatted

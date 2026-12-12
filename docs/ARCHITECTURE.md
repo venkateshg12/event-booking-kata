@@ -136,7 +136,7 @@ apps/web/src/
 ├── app/          router (routes, guards, lazy admin/profile), layouts, providers, error pages
 ├── features/     auth, events, bookings, admin, profile — each with api/, hooks/, components/, pages/, index.ts
 ├── components/   ui/ (shadcn) and common/ (AlertPopup, EmptyState, Pagination…)
-├── hooks/        usePopup, useDebouncedValue
+├── hooks/        usePopup
 ├── lib/          http.ts (Axios + refresh-and-retry), apiError.ts, queryClient.ts
 ├── utils/        format/ — dates, prices (paise → rupees), seats
 ├── constants/    categories, config
