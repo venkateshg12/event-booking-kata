@@ -61,7 +61,7 @@ describe('RegisterPage', () => {
     await fill(user, { ...valid, confirm: 'other-pass' });
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
-    expect(await screen.findByText('Password do not match')).toBeVisible();
+    expect(await screen.findByText('Passwords do not match')).toBeVisible();
   });
 
   it('shows a hint for the password', async () => {

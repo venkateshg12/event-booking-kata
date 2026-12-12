@@ -30,7 +30,7 @@ const registerFieldsSchema = credentialSchema.extend({
 export const registerSchema = registerFieldsSchema.refine(
   (data) => data.password === data.confirmPassword,
   {
-    message: 'Password do not match',
+    message: 'Passwords do not match',
     path: ['confirmPassword'],
   },
 );
