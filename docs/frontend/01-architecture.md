@@ -108,7 +108,8 @@ apps/web/
     ├── app/                    wiring only: no business logic
     │   ├── providers/          AppProviders.tsx (QueryClientProvider, Toaster, ThemeProvider in X4)
     │   ├── router/
-    │   │   ├── router.tsx      every route, its guard, lazy imports
+    │   │   ├── routes.tsx      every route, its guard, lazy imports (tests render these in a memory router)
+    │   │   ├── router.tsx      only createBrowserRouter(routes), made once
     │   │   ├── paths.ts        path builders: paths.event(id), paths.login({ redirect })
     │   │   └── guards/         RequireAuth.tsx, RequireAdmin.tsx, GuestOnly.tsx
     │   ├── layouts/            AppLayout.tsx (top bar + <Outlet/>), AuthLayout.tsx (centred card)
@@ -246,7 +247,7 @@ Guests should not download admin code. The router loads these routes **lazily**,
 React Router 8 data mode (checked in its docs):
 
 ```tsx
-// app/router/router.tsx
+// app/router/routes.tsx
 {
   path: 'admin/events',
   lazy: () => import('@/features/admin/pages/ManageEventsPage'), // the module exports `Component`
@@ -255,7 +256,7 @@ React Router 8 data mode (checked in its docs):
 
 Each lazy page module exports `Component` (and `ErrorBoundary` if it has its own). While the file downloads, the router keeps the old page on screen; the top bar shows a thin progress bar from `useNavigation().state === 'loading'`.
 
-> Lazy routes import a page file directly, the one exception to "import a feature through its index.ts". The lint rule allows `@/features/*/pages/*` inside `app/router/router.tsx` only.
+> Lazy routes import a page file directly, the one exception to "import a feature through its index.ts". The lint rule allows `@/features/*/pages/*` inside `app/router/routes.tsx` only.
 
 Other performance rules:
 
@@ -294,7 +295,7 @@ Adding a feature never means moving existing code. Example: **X6 admin stats**.
 | 3    | `features/admin/admin.keys.ts`: one new key `adminKeys.stats()`.                  |
 | 4    | `features/admin/hooks/useAdminStats.ts`: one new hook.                            |
 | 5    | `features/admin/pages/AdminStatsPage.tsx` + `components/StatTiles.tsx`.           |
-| 6    | `router.tsx`: one lazy route; top bar: one admin link.                            |
+| 6    | `routes.tsx`: one lazy route; top bar: one admin link.                            |
 | 7    | Booking and cancel hooks add `adminKeys.all` to what they reload (one line each). |
 
 A bigger new area (say "venues") gets its own `features/venues/` with the same five folders. If a feature grows past roughly 15 components, split its `components/` into sub-folders by screen, still inside the feature.

@@ -19,3 +19,8 @@ export const useAuthStore = create<AuthState>()((set) => ({
   setUser: (user) => set({ user, status: 'ready' }),
   clearUser: () => set({ user: null, status: 'ready' }),
 }));
+
+// Read one value at a time, so a component re-renders only when it changes.
+export const useCurrentUser = () => useAuthStore((state) => state.user);
+export const useSessionStatus = () => useAuthStore((state) => state.status);
+export const useIsAdmin = () => useAuthStore((state) => state.user?.role === 'ADMIN');

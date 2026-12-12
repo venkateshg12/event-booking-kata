@@ -21,7 +21,7 @@ _Last updated: 2026-12-12. Deadline: Sunday 2026-12-13._
 | 2   | Login with sessions, `/me`, refresh, logout   | ✅ Done                         |
 | 3   | Events (rules E1–E11)                         | ✅ Done                         |
 | 4   | Bookings (rules B1–B9)                        | ✅ Done                         |
-| 5   | Frontend (React, Vite, Tailwind, shadcn/ui)   | 🔄 W0–W1 done, W2 next          |
+| 5   | Frontend (React, Vite, Tailwind, shadcn/ui)   | 🔄 W0–W2 done, W3 next          |
 | 6   | Forgot / reset password                       | ✅ API done, pages with step 5  |
 | 7   | Google sign-in                                | ✅ API done, button with step 5 |
 | 8   | Background job (email users on event delete)  | ⬜ After core                   |
@@ -44,6 +44,7 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 
 - W0: Vite 8, React 19, Tailwind 4, shadcn/ui (Radix, Nova preset, Inter font, DESIGN §2 colours), Vitest + jsdom + MSW 3, `/api` proxy, ESLint React rules and the feature import rules.
 - W1: `lib/http.ts` (one Axios instance; a 401 refreshes once and retries; requests that fail together share one refresh; a failed refresh calls `onSessionExpired`), `lib/apiError.ts`, `lib/queryClient.ts`, the auth store (`user`, `status`), `loadSession` / `clearSession` (store + query cache), `safeRedirect`, and the DESIGN §3 formatters for prices, dates and seats.
+- W2: React Router 8 routes (`app/router/routes.tsx`) with layout-route guards `RequireAuth`, `RequireAdmin`, `GuestOnly`; the top bar for guests, users and admins (account menu with log out, phone menu, skip link, focus moves to the new page's heading); splash only on guarded pages while the session loads; 404 and crash pages; admin pages load lazily. Pages are placeholders until W3–W7.
 
 **Shared package**
 
@@ -77,7 +78,7 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 
 **Database (Prisma 7.10.1):** `User`, `Session`, `VerificationLink`, `Event`, `Booking`.
 
-**Tests:** 178 API (unit + Supertest), 67 shared and 72 web (Vitest + Testing Library + MSW), all passing.
+**Tests:** 178 API (unit + Supertest), 67 shared and 100 web (Vitest + Testing Library + MSW), all passing.
 
 ## Next: frontend (step 5)
 
@@ -91,8 +92,8 @@ Each group is one red commit, then one green commit. **B** groups change the bac
 | D0    | Doc fixes F1–F9 from the plan; calendar rule UI1                                          | ✅ Done     |
 | W0    | Scaffold `apps/web`: Vite, Tailwind 4, shadcn, Vitest + MSW, proxy, lint rules            | ✅ Done     |
 | W1    | Envelope types moved to shared; HTTP client with refresh queue; session start; formatting | ✅ Done     |
-| W2    | App shell, router, guards, 404 and error pages                                            | ⏭️ **Next** |
-| W3    | Auth pages: register, login, activate, forgot/reset, Google button                        | ⬜          |
+| W2    | App shell, router, guards, 404 and error pages                                            | ✅ Done     |
+| W3    | Auth pages: register, login, activate, forgot/reset, Google button                        | ⏭️ **Next** |
 | B1    | Public event list and search (E12, added in B2)                                           | ⬜          |
 | B2    | `GET /api/events/:id` (E12)                                                               | ⬜          |
 | W4    | Events list: search, filters and pages in the URL, seat states                            | ⬜          |

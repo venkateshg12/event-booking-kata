@@ -52,7 +52,7 @@ export default defineConfig(
   },
   {
     // The router loads pages lazily, so it may import a page file directly.
-    files: ['apps/web/src/app/router/router.tsx'],
+    files: ['apps/web/src/app/router/routes.tsx'],
     rules: {
       'no-restricted-imports': [
         'error',

@@ -112,7 +112,7 @@ The API sends ISO dates and paise; formatting lives in `src/utils/` and nowhere 
 
 No top bar. One centred card on the grey background, app name above it.
 
-### Route guards (in `router.tsx`)
+### Route guards (in `routes.tsx`)
 
 | Route                                                               | Who                | Otherwise                           |
 | ------------------------------------------------------------------- | ------------------ | ----------------------------------- |

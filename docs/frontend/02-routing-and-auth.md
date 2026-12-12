@@ -32,13 +32,15 @@ Paths are built only through `app/router/paths.ts` (`paths.event(id)`, `paths.lo
 ### The route tree
 
 ```tsx
-// app/router/router.tsx (shape, not final code)
-createBrowserRouter([
+// app/router/routes.tsx (shape, not final code)
+export const routes: RouteObject[] = [
   {
+    path: '/',
     Component: RootLayout, // ScrollRestoration, Toaster target, progress bar
     ErrorBoundary: RouteErrorBoundary,
+    HydrateFallback: () => <Splash label="Loading" />, // first load of a lazy page
     children: [
-      { index: true, loader: () => redirect('/events') },
+      { index: true, element: <Navigate to="/events" replace /> },
 
       {
         Component: AppLayout,
@@ -68,6 +70,7 @@ createBrowserRouter([
               },
             ],
           },
+          { path: '*', Component: NotFoundPage }, // inside AppLayout, so the top bar stays
         ],
       },
 
@@ -87,14 +90,17 @@ createBrowserRouter([
           },
         ],
       },
-
-      { path: '*', Component: NotFoundPage },
     ],
   },
-]);
+];
+
+// app/router/router.tsx: only this, made once outside React.
+export const router = createBrowserRouter(routes);
 ```
 
-The guards are **layout routes without a path**: one place per rule, and pages never check roles themselves (ARCHITECTURE "Route guards live in router.tsx").
+**Why two files:** `routes.tsx` is plain data, so tests render the real routes in a memory router at any URL (`test/renderApp.tsx`); `router.tsx` makes the one browser router the app uses. The not-found page sits inside `AppLayout`, so a wrong link still shows the top bar.
+
+The guards are **layout routes without a path**: one place per rule, and pages never check roles themselves (ARCHITECTURE: "Route guards are layout routes in `app/router/routes.tsx`").
 
 ---
 
@@ -391,7 +397,7 @@ Replace everything from `## Frontend (\`apps/web\`)`down to (not including)`## N
 > - **One Axios instance** in `lib/http.ts`. On a 401 it refreshes once and retries; other requests wait for that refresh; if it fails, the session is cleared.
 > - **Zustand holds only the logged-in user** and whether the first session check is done. Server data lives in TanStack Query.
 > - **Filters, page, sort and tabs live in the URL.**
-> - **Route guards are layout routes in `app/router/router.tsx`**, not checks inside pages.
+> - **Route guards are layout routes in `app/router/routes.tsx`**, not checks inside pages.
 
 ### F2. DESIGN.md §4 — top bar and route guards (clash 2)
 

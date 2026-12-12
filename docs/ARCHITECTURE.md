@@ -150,7 +150,7 @@ apps/web/src/
 - **One Axios instance** in `lib/http.ts`. On a 401 it refreshes once and retries; other requests wait for that refresh; if it fails, the session is cleared.
 - **Zustand holds only the logged-in user** and whether the first session check is done. Server data lives in TanStack Query.
 - **Filters, page, sort and tabs live in the URL.**
-- **Route guards are layout routes in `app/router/router.tsx`**, not checks inside pages.
+- **Route guards are layout routes in `app/router/routes.tsx`**, not checks inside pages.
 
 ---
 
