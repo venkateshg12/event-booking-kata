@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { useSearchParams } from 'react-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigationType, useSearchParams } from 'react-router';
 
 import { filtersToQuery, hasFilters, type EventFilters } from '@/utils/events/filtersToQuery';
 import { parseFilters } from '@/utils/events/parseFilters';
@@ -22,12 +22,37 @@ function settleChips(params: URLSearchParams, changes: Changes) {
   }
 }
 
+// Typed text waits before it reaches the URL. When filters are undone or
+// removed in that time, the waiting text must go too, or it brings them back.
+// These counters move when that happens; the text boxes watch them.
+function useTypingResets() {
+  const [all, setAll] = useState(0); // Clear filters, Back and Forward
+  const [prices, setPrices] = useState(0); // the Free chip
+
+  const { key } = useLocation();
+  const navigation = useNavigationType();
+  const [seenKey, setSeenKey] = useState(key);
+  if (key !== seenKey) {
+    setSeenKey(key);
+    if (navigation === 'POP') setAll((count) => count + 1);
+  }
+
+  return {
+    textKey: all,
+    priceKey: all + prices,
+    dropAll: useCallback(() => setAll((count) => count + 1), []),
+    dropPrices: useCallback(() => setPrices((count) => count + 1), []),
+  };
+}
+
 // The only code that reads or writes the events filters. They live in the
 // URL, so a reload or a shared link shows the same results (03 §8).
 export function useEventFilters() {
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
   const query = useMemo(() => filtersToQuery(filters), [filters]);
+
+  const { textKey, priceKey, dropAll, dropPrices } = useTypingResets();
 
   // The newest URL. Two fields can finish typing in the same moment: each
   // change builds on the one before it, not on an old render's URL.
@@ -50,6 +75,7 @@ export function useEventFilters() {
     (changes: Changes, options?: Options) => {
       const next = new URLSearchParams(latest.current);
       settleChips(next, changes);
+      if ('free' in changes) dropPrices();
       for (const [key, value] of Object.entries(changes)) {
         const empty = value === undefined || value === '';
         if (empty) next.delete(key);
@@ -58,7 +84,7 @@ export function useEventFilters() {
       next.delete('page');
       write(next, options);
     },
-    [write],
+    [write, dropPrices],
   );
 
   const setPage = useCallback(
@@ -71,7 +97,10 @@ export function useEventFilters() {
     [write],
   );
 
-  const clear = useCallback(() => write(new URLSearchParams()), [write]);
+  const clear = useCallback(() => {
+    dropAll();
+    write(new URLSearchParams());
+  }, [write, dropAll]);
 
   // The query string of another page, with the same filters: for Prev / Next links.
   const pageSearch = useCallback(
@@ -94,6 +123,8 @@ export function useEventFilters() {
     query,
     hasFilters: hasFilters(filters),
     moreCount,
+    textKey,
+    priceKey,
     setFilters,
     setPage,
     clear,

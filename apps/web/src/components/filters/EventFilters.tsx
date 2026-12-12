@@ -27,7 +27,7 @@ const Field = ({ label, children }: { label: string; children: (id: string) => R
 // from and written to the URL through `api`. Typed text waits 300 ms; chips
 // and dates apply at once. On phones the dates and prices fold away.
 export function EventFilters({ api }: { api: EventFiltersApi }) {
-  const { filters, hasFilters, moreCount, setFilters, clear } = api;
+  const { filters, hasFilters, moreCount, textKey, priceKey, setFilters, clear } = api;
   const [moreOpen, setMoreOpen] = useState(false);
   const moreId = useId();
 
@@ -39,6 +39,7 @@ export function EventFilters({ api }: { api: EventFiltersApi }) {
       aria-label={label}
       placeholder={key === 'minPrice' ? 'Min' : 'Max'}
       className="w-24"
+      resetKey={priceKey}
       value={filters[key] === undefined ? '' : String(filters[key])}
       onCommit={(value) => setFilters({ [key]: value })}
     />
@@ -57,6 +58,7 @@ export function EventFilters({ api }: { api: EventFiltersApi }) {
             aria-label="Search by name"
             placeholder="Search by name"
             className="pl-8"
+            resetKey={textKey}
             value={filters.name ?? ''}
             onCommit={(name) => setFilters({ name }, { replace: true })}
           />
@@ -65,6 +67,7 @@ export function EventFilters({ api }: { api: EventFiltersApi }) {
           type="search"
           aria-label="Venue"
           placeholder="Venue"
+          resetKey={textKey}
           value={filters.venue ?? ''}
           onCommit={(venue) => setFilters({ venue }, { replace: true })}
         />
