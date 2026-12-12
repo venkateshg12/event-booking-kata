@@ -333,19 +333,34 @@ Centred: large "404", "This page doesn't exist", and a "Go to events" button.
 
 ---
 
-## 6. Popups
+## 6. Popups and toasts
 
-All messages use the one popup from [POPUPS.md](POPUPS.md). Added to its table:
+Two kinds of message:
 
-| When                                  | Type      | Title                 | Button        |
-| ------------------------------------- | --------- | --------------------- | ------------- |
-| Login before activating               | `info`    | Activate your account | OK            |
-| Activation link failed                | `error`   | Link expired          | Back to login |
-| Booking rejected (seats, started)     | `error`   | Could not book        | OK            |
-| Event saved / seats added             | `success` | Event saved           | OK            |
-| Admin change rejected (started, gone) | `error`   | Could not save        | OK            |
+- **Popups** (the one popup from [POPUPS.md](POPUPS.md)) when the user must read or decide: confirmations that start a next step, rejections, and warnings before something that can't be undone.
+- **Toasts** (shadcn `sonner`) for small successes that need no answer. They close by themselves after about 4 seconds and are read out by screen readers.
 
-Field errors stay **under the field**, not in a popup.
+Popups, added to the POPUPS.md table:
+
+| When                                  | Type    | Title                 | Button        |
+| ------------------------------------- | ------- | --------------------- | ------------- |
+| Login before activating               | `info`  | Activate your account | OK            |
+| Activation link failed                | `error` | Link expired          | Back to login |
+| Booking rejected (seats, started)     | `error` | Could not book        | OK            |
+| Admin change rejected (started, gone) | `error` | Could not save        | OK            |
+
+Toasts:
+
+| When                   | Text                                     |
+| ---------------------- | ---------------------------------------- |
+| Event created or saved | Event saved                              |
+| Seats added            | Seats added                              |
+| Event deleted          | Event deleted                            |
+| Booking cancelled      | Booking cancelled                        |
+| Account activated      | Account activated                        |
+| Session ended          | Your session ended. Please log in again. |
+
+Field errors stay **under the field**, never in a popup or a toast.
 
 ---
 
