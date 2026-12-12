@@ -1,8 +1,8 @@
 # Progress Tracker
 
-Where the project stands. Rules live in [DECISIONS.md](DECISIONS.md), structure in [ARCHITECTURE.md](ARCHITECTURE.md), the auth design in [auth/JWT_AUTHENTICATION.md](auth/JWT_AUTHENTICATION.md), the frontend's look in [DESIGN.md](DESIGN.md) and popups in [POPUPS.md](POPUPS.md).
+Where the project stands. Rules live in [DECISIONS.md](DECISIONS.md), structure in [ARCHITECTURE.md](ARCHITECTURE.md), the frontend plan in [frontend/](frontend/01-architecture.md), the auth design in [auth/JWT_AUTHENTICATION.md](auth/JWT_AUTHENTICATION.md), the frontend's look in [DESIGN.md](DESIGN.md) and popups in [POPUPS.md](POPUPS.md).
 
-_Last updated: 2026-12-11. Deadline: Sunday 2026-12-13._
+_Last updated: 2026-12-12. Deadline: Sunday 2026-12-13._
 
 ---
 
@@ -21,7 +21,7 @@ _Last updated: 2026-12-11. Deadline: Sunday 2026-12-13._
 | 2   | Login with sessions, `/me`, refresh, logout   | ✅ Done                         |
 | 3   | Events (rules E1–E11)                         | ✅ Done                         |
 | 4   | Bookings (rules B1–B9)                        | ✅ Done                         |
-| 5   | Frontend (React, Vite, Tailwind, shadcn/ui)   | ⏭️ **Next**                     |
+| 5   | Frontend (React, Vite, Tailwind, shadcn/ui)   | 🔄 Planned, D0 done, W0 next    |
 | 6   | Forgot / reset password                       | ✅ API done, pages with step 5  |
 | 7   | Google sign-in                                | ✅ API done, button with step 5 |
 | 8   | Background job (email users on event delete)  | ⬜ After core                   |
@@ -73,9 +73,45 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 
 **Tests:** 178 API (unit + Supertest) and 67 shared, all passing.
 
-## Next: frontend
+## Next: frontend (step 5)
 
-Follow [DESIGN.md](DESIGN.md): create `apps/web`, then the auth pages, the events page with search, the booking dialog, My bookings, and admin event management. The auth parts of section 7 of the auth design (Axios refresh-and-retry, auth store, Google button) go in at the same time.
+The full plan is in [frontend/](frontend/01-architecture.md): architecture, routing and auth, data layer, pages, and [build order and testing](frontend/05-build-order-and-testing.md).
+Each group is one red commit, then one green commit. **B** groups change the backend and add a DECISIONS.md entry (drafts in the plan, added only after review).
+
+### Core
+
+| Group | What                                                                                      | Status      |
+| ----- | ----------------------------------------------------------------------------------------- | ----------- |
+| D0    | Doc fixes F1–F9 from the plan; calendar rule UI1                                          | ✅ Done     |
+| W0    | Scaffold `apps/web`: Vite, Tailwind 4, shadcn, Vitest + MSW, proxy, lint rules            | ⏭️ **Next** |
+| W1    | Envelope types moved to shared; HTTP client with refresh queue; session start; formatting | ⬜          |
+| W2    | App shell, router, guards, 404 and error pages                                            | ⬜          |
+| W3    | Auth pages: register, login, activate, forgot/reset, Google button                        | ⬜          |
+| B1    | Public event list and search (E12)                                                        | ⬜          |
+| B2    | `GET /api/events/:id` (E13)                                                               | ⬜          |
+| W4    | Events list: search, filters and pages in the URL, seat states                            | ⬜          |
+| W5    | Event page and booking dialog, back to the event after login                              | ⬜          |
+| W6    | My bookings: tabs, cancel                                                                 | ⬜          |
+| W7    | Admin events (lazy): table, create, edit, add seats, delete                               | ⬜          |
+| P1    | Playwright: core user flows + accessibility (seed runs on the test DB only)               | ⬜          |
+
+### Extras (in this order)
+
+| Group    | Feature                                       | Status |
+| -------- | --------------------------------------------- | ------ |
+| W8       | X2 quick filters: Free, Today, This weekend   | ⬜     |
+| W9       | X3 share link, add to calendar                | ⬜     |
+| W10      | X4 dark mode                                  | ⬜     |
+| B3 + W11 | X1 sorting (E14)                              | ⬜     |
+| B4 + W12 | X6 admin stats (E15)                          | ⬜     |
+| B5 + W13 | X5 profile: change name, change password (U1) | ⬜     |
+| B6 + W14 | X7 "Selling fast" badge (E16)                 | ⬜     |
+| B7 + W15 | X8 event description (E17)                    | ⬜     |
+| B8 + W16 | X9 admins see past events (E18)               | ⬜     |
+| B9 + W17 | X10 My bookings in pages (B10)                | ⬜     |
+| P2       | Playwright: extra user flows                  | ⬜     |
+
+Waiting on review: DECISIONS entries E12–E18, U1, B10.
 
 ## Run it locally
 
