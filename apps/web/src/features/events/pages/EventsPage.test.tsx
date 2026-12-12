@@ -672,6 +672,18 @@ describe('EventsPage: going somewhere else while still typing', () => {
     expect(screen.getByLabelText('Search by name')).toHaveValue('');
   });
 
+  it('typing again while the next page is still loading keeps you on the list', async () => {
+    const { user, url } = await open('/events');
+
+    await user.type(screen.getByLabelText('Search by name'), 'rock');
+    await user.click(topBar().getByRole('link', { name: 'Log in' }));
+    await user.type(screen.getByLabelText('Search by name'), 'jazz'); // the newer action
+    await afterArriving();
+
+    expect(url()).toBe('/events?name=jazz');
+    expect(screen.getByLabelText('Search by name')).toHaveValue('jazz');
+  });
+
   it('Next keeps it: the same list, filtered, from its first page', async () => {
     const { user, url } = await open('/events');
 
