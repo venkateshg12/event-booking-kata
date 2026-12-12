@@ -202,7 +202,7 @@ Card: "Choose a new password", New password, Confirm password, **Save password**
  │ Rock Night         │ │ City Marathon      │ │ Hamlet             │
  │ 📍 Palace Grounds   │ │ 📍 Cubbon Park      │ │ 📍 Ranga Shankara   │
  │                    │ │                    │ │                    │
- │ ₹500   48 left [Book]│ Free  Only 6 [Book]│ │ ₹750  Sold out     │
+ │ ₹500   48 left [Book]│ Free  Only 6 [Book]│ │ ₹750   [Sold out]  │
  └────────────────────┘ └────────────────────┘ └────────────────────┘
 
                          ‹ Prev   Page 1 of 3   Next ›
@@ -228,7 +228,7 @@ Card: "Choose a new password", New password, Confirm password, **Save password**
 - Date tile in the category colour, category in small capitals beside it.
 - Date line, name (two lines at most), venue with a pin icon.
 - Bottom row: price on the left; seats and the **Book** button on the right.
-- **Sold out**: the button is replaced by a grey "Sold out" label.
+- **Sold out**: the Book button stays, turned off and grey, and reads "Sold out" (DECISIONS UI2). The seats text is left out, so the reason shows once. A started event's page does the same with "Started".
 - The whole card opens the event page (`/events/:id`); the **Book** button opens the booking dialog directly. The card is a link with the event name as its text, so screen readers announce it once.
 
 ### 5.7 Booking tickets (dialog from the event card or the event page)

@@ -273,7 +273,7 @@ Our events hold nothing private: name, venue, category, time, price and seats le
 | List upcoming events (`GET /api/events`)                                  | ✅    | ✅            | ✅            |
 | Search events (`GET /api/events/search`)                                  | ✅    | ✅            | ✅            |
 | Open one event, upcoming **or started** (`GET /api/events/:id`, group B2) | ✅    | ✅            | ✅            |
-| Book tickets (`POST /api/bookings`)                                       | 401   | ✅            | ✅ (B3)       |
+| Book tickets (`POST /api/events/:id/book`)                                | 401   | ✅            | ✅ (B3)       |
 | My bookings, cancel                                                       | 401   | ✅ (own only) | ✅ (own only) |
 | Create, edit, delete, add seats                                           | 401   | 403           | ✅            |
 
@@ -315,16 +315,16 @@ The tests in 8.4 (and B2's tests in [05](05-build-order-and-testing.md)) pin all
 
 **Red commit** — `test: make event list and search public`:
 
-| Test (in `apps/api/test/api/event.test.ts`)                                                     | Expect                                                |
-| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Logged-out `GET /api/events` returns the upcoming events                                        | 200, the inserted event's code                        |
-| Logged-out `GET /api/events/search?name=rock` returns matches                                   | 200                                                   |
-| A logged-out reply has exactly the `PublicEvent` keys                                           | `Object.keys(item).sort()` equals the 8 keys          |
-| A deleted event is not in a logged-out list or search                                           | not in codes                                          |
-| A started event is not in a logged-out list or search (E9 unchanged)                            | not in codes                                          |
-| Logged-out `POST`, `PUT`, `DELETE`, `add-seats` still 401                                       | 401 (existing `describe.each`, kept)                  |
-| Normal user on the same four still 403                                                          | 403 (existing, kept)                                  |
-| Logged-out `GET /api/bookings`, `POST /api/bookings`, `POST /api/bookings/:id/cancel` still 401 | 401 (existing in `booking.test.ts` lines 81–89, kept) |
+| Test (in `apps/api/test/api/event.test.ts`)                                                               | Expect                                              |
+| --------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Logged-out `GET /api/events` returns the upcoming events                                                  | 200, the inserted event's code                      |
+| Logged-out `GET /api/events/search?name=rock` returns matches                                             | 200                                                 |
+| A logged-out reply has exactly the `PublicEvent` keys                                                     | `Object.keys(item).sort()` equals the 8 keys        |
+| A deleted event is not in a logged-out list or search                                                     | not in codes                                        |
+| A started event is not in a logged-out list or search (E9 unchanged)                                      | not in codes                                        |
+| Logged-out `POST`, `PUT`, `DELETE`, `add-seats` still 401                                                 | 401 (existing `describe.each`, kept)                |
+| Normal user on the same four still 403                                                                    | 403 (existing, kept)                                |
+| Logged-out `GET /api/bookings/me`, `POST /api/events/:id/book`, `POST /api/bookings/:id/cancel` still 401 | 401 (in `booking.test.ts`, "bookings need a login") |
 
 **Old tests that change:**
 
@@ -343,7 +343,7 @@ Service unit tests don't change: the service never knew about login.
 - The top bar for guests: app name, **Events**, then **Log in** (text button) and **Sign up** (primary button) on the right. For users: Events, My bookings, (admins) Manage events, avatar menu.
 - **Book** for a guest: the button still says "Book" (hiding it would hide what the site is for). Clicking it goes to `/login?redirect=/events/:id?book=1` (section 5). After login the event page opens with the booking dialog.
 - The events API functions work with or without a session: no special case.
-- A **started** event opened from a link or from My bookings shows the "Started" badge and "This event has started", and has no Book button (`seatState` → `started`, [04](04-pages-and-components.md) §5). `?book=1` does nothing for it.
+- A **started** event opened from a link or from My bookings shows Book turned off, reading "Started" (`seatState` → `started`, [04](04-pages-and-components.md) §5). `?book=1` does nothing for it.
 - A **deleted** event's link shows the "Event not found" state with "Browse events".
 
 ### 8.6 DECISIONS.md entry (for your review)

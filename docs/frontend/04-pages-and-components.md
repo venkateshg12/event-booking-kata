@@ -39,7 +39,7 @@ From research on booking sites (Eventbrite, Luma, Meetup, BookMyShow; Baymard's 
 | X7  | "Selling fast" badge                                       | **Backend** B6 (`sellingFast` in `PublicEvent`)                         |
 | X8  | Event description                                          | **Backend** B7 (column, schemas)                                        |
 | X9  | Admin sees past events                                     | **Backend** B8 (`when=past` on `/api/admin/events`)                     |
-| X10 | My bookings in pages ("Load more")                         | **Backend** B9 (`page` on `GET /api/bookings`)                          |
+| X10 | My bookings in pages ("Load more")                         | **Backend** B9 (`page` on `GET /api/bookings/me`)                       |
 
 ### Total seats without a new column (X6, X7)
 
@@ -187,13 +187,15 @@ One function, `seatState(event, now)`, decides what every card, the event page a
 
 | State         | When                                                                           | Shown                 | Book button           |
 | ------------- | ------------------------------------------------------------------------------ | --------------------- | --------------------- |
-| `started`     | `startsAt ≤ now` (only reachable on the event page; lists hide started events) | grey "Started"        | hidden                |
-| `soldOut`     | `seatsAvailable = 0`                                                           | grey "Sold out"       | replaced by the label |
+| `started`     | `startsAt ≤ now` (only reachable on the event page; lists hide started events) | no badge              | off, reads "Started"  |
+| `soldOut`     | `seatsAvailable = 0`                                                           | no badge              | off, reads "Sold out" |
 | `few`         | 1–10 seats left                                                                | amber "Only 6 left"   | Book                  |
 | `sellingFast` | `event.sellingFast` and more than 10 left (X7)                                 | indigo "Selling fast" | Book                  |
 | `available`   | otherwise                                                                      | "48 seats left"       | Book                  |
 
 Order matters: Started beats Sold out beats Only _n_ left beats Selling fast. Only one badge at a time (too many badges stop meaning anything).
+
+**Sold out and Started turn Book off instead of removing it** (DECISIONS UI2). The button stays where people look for it and says why; its name is "Book Hamlet, Sold out", so the visible text is part of it (WCAG label in name). The badge is left out in those states, so the reason shows once.
 
 **Sold out on the card**, not only on the event page: Baymard's research found people waste effort when they learn an event is sold out only after opening it.
 
@@ -205,7 +207,7 @@ Order matters: Started beats Sold out beats Only _n_ left beats Selling fast. On
 | Session still loading | button disabled with a spinner         |
 | User / admin          | opens `BookingDialog` for that event   |
 
-`BookAction` (events feature) holds the Book button **and** the dialog, and is mounted even when there is no button (sold out, started). That keeps the "Booking confirmed" popup on screen when the last seats sell out and the card stops offering Book. `?book=1` on the event page opens the dialog once, for a logged-in user only, then is removed from the URL (replace, so Back does not reopen it).
+`BookAction` (events feature) holds the Book button **and** the dialog, and the dialog stays mounted when the button turns off (sold out, started). That keeps the "Booking confirmed" popup on screen when the last seats sell out and the card stops offering Book. `?book=1` on the event page opens the dialog once, for a logged-in user only, then is removed from the URL (replace, so Back does not reopen it).
 
 ### States
 
@@ -239,7 +241,7 @@ EventDetailPage
 
 - The document title becomes "Rock Night · Event Booking" (React 19 renders `<title>` from components).
 - `?book=1` opens the dialog after login ([02](02-routing-and-auth.md) §5).
-- **States:** loading → skeleton of the header and panel; **404** → "Event not found" + "Browse events" (deleted or wrong link); started → page shown, "This event has started", no Book; error → "Couldn't load this event" + Try again.
+- **States:** loading → skeleton of the header and panel; **404** → "Event not found" + "Browse events" (deleted or wrong link); started → page shown, Book turned off and reading "Started"; error → "Couldn't load this event" + Try again.
 
 ### X3: Share and Add to calendar
 
@@ -266,7 +268,8 @@ BookingDialog
 
 - **Stepper limit:** 1 to `min(MAX_TICKETS, seatsAvailable)` (B1). At the limit, + is disabled and the hint says why ("Only 3 seats left" or "Up to 7 per booking"). It's a `group` with a label; the count is announced (`aria-live`).
 - The event is **reloaded when the dialog opens**, so the limit uses the latest seats. If it is now sold out or started, the dialog says so instead of the stepper.
-- Sending: button spinner, dialog can't be closed by accident mid-request (Escape and the backdrop are ignored while sending).
+- Sending: button spinner, dialog can't be closed by accident mid-request (Escape and the backdrop are ignored while sending). A ref blocks a second click at once, before React has drawn the busy button, so a fast double click sends one request.
+- **Idempotency-Key** (DECISIONS B11): each booking request carries a key kept in the dialog's state (the dialog stays mounted while closed). A retry after a failure sends the same key, so if the first request did book and only the reply was lost, the server returns that booking instead of a second one. A success or a different ticket count starts a new key.
 - **Booking summary before confirming** = the price lines; nothing is charged, so there's no separate checkout page.
 
 | Result                         | What happens                                                                                                                                                                             |

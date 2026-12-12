@@ -132,7 +132,7 @@ DECISIONS entry: **E12** (text in [02](02-routing-and-auth.md) §8.6), added in 
 | No filters → `GET /api/events`; any filter → `/search`                                                                    | `events.api.ts`                         |
 | Page shows 12 cards, pagination only when > 1 page; next page prefetched                                                  | `EventsPage`, `EventGrid`, `Pagination` |
 | Four states: skeletons, both empty texts, error + Try again works                                                         | `QueryState`                            |
-| Card: Sold out replaces Book; Only 6 left in amber; name links to `/events/:id`                                           | `EventCard`, `SeatsBadge`, `seatState`  |
+| Card: Sold out turns Book off and is its text; Only 6 left in amber; name links to `/events/:id`                          | `EventCard`, `SeatsBadge`, `seatState`  |
 | Guest clicks Book → `/login?redirect=/events/:id?book=1`                                                                  | `BookButton`                            |
 | Typing waits 300 ms before the request                                                                                    | debounce                                |
 
@@ -140,7 +140,7 @@ DECISIONS entry: **E12** (text in [02](02-routing-and-auth.md) §8.6), added in 
 
 | Red: tests                                                                                                    | Green: code                                      |
 | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Event page shows details; 404 → "Event not found"; started → no Book                                          | `EventDetailPage`                                |
+| Event page shows details; 404 → "Event not found"; started → Book off, reading "Started"                      | `EventDetailPage`                                |
 | `?book=1` with a user opens the dialog and is removed from the URL; with a guest it does nothing              |                                                  |
 | Stepper: 1 to `min(7, seats)`; + disabled at the limit with the reason; total updates; Free → "Book for free" | `BookingDialog`, `TicketStepper`, `PriceSummary` |
 | Success → "Booking confirmed" popup → View my bookings; **list and that event's page reload**                 | `useBookTickets`                                 |
@@ -300,11 +300,11 @@ DECISIONS entry: **E12** (text in [02](02-routing-and-auth.md) §8.6), added in 
 
 **B9 (backend)**
 
-| Red                                                                                                            | Green                                                   |
-| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `GET /api/bookings?tab=all&page=2` → 10 a page, newest first, with `meta` like events                          | `myBookingsSchema.page`, repository `skip/take` + count |
-| No `page` → page 1 (old callers still work)                                                                    |                                                         |
-| Existing `GET /api/bookings` tests: still pass (each creates fewer than 10 bookings); they gain a `meta` check |                                                         |
+| Red                                                                                                               | Green                                                   |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `GET /api/bookings/me?tab=all&page=2` → 10 a page, newest first, with `meta` like events                          | `myBookingsSchema.page`, repository `skip/take` + count |
+| No `page` → page 1 (old callers still work)                                                                       |                                                         |
+| Existing `GET /api/bookings/me` tests: still pass (each creates fewer than 10 bookings); they gain a `meta` check |                                                         |
 
 > | B10 | **My Bookings is paged:** 10 bookings a page, newest first, with the same `meta` as events. |
 

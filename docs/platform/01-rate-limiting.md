@@ -26,19 +26,19 @@ It does **not** stop a large distributed attack. That is the job of the host's e
 
 One table, in `utils/rateLimiter/policies.ts`. Every limit lives here and nowhere else.
 
-| Policy          | Applied to                                                     | Key        | Limit | Window |
-| --------------- | -------------------------------------------------------------- | ---------- | ----- | ------ |
-| `api`           | every `/api/*` route except `/api/health*`                     | IP         | 300   | 1 min  |
-| `login`         | `POST /auth/login`                                             | IP + email | 5     | 15 min |
-| `login-ip`      | `POST /auth/login`                                             | IP         | 30    | 15 min |
-| `register`      | `POST /auth/register`                                          | IP         | 5     | 1 hour |
-| `email-send`    | `POST /auth/password/forgot`, `POST /auth/verify/resend`       | email      | 3     | 1 hour |
-| `email-send-ip` | same two routes                                                | IP         | 10    | 1 hour |
-| `token`         | `POST /auth/verify/:token`, `POST /auth/password/reset/:token` | IP         | 10    | 15 min |
-| `google`        | `POST /auth/google`                                            | IP         | 20    | 15 min |
-| `refresh`       | `POST /auth/refresh`                                           | IP         | 60    | 1 min  |
-| `booking`       | `POST /bookings`, `POST /bookings/:id/cancel`                  | user id    | 20    | 1 min  |
-| `admin-write`   | `POST`, `PUT`, `DELETE` under `/events`                        | user id    | 60    | 1 min  |
+| Policy          | Applied to                                                         | Key        | Limit | Window |
+| --------------- | ------------------------------------------------------------------ | ---------- | ----- | ------ |
+| `api`           | every `/api/*` route except `/api/health*`                         | IP         | 300   | 1 min  |
+| `login`         | `POST /auth/login`                                                 | IP + email | 5     | 15 min |
+| `login-ip`      | `POST /auth/login`                                                 | IP         | 30    | 15 min |
+| `register`      | `POST /auth/register`                                              | IP         | 5     | 1 hour |
+| `email-send`    | `POST /auth/password/forgot`, `POST /auth/verify/resend`           | email      | 3     | 1 hour |
+| `email-send-ip` | same two routes                                                    | IP         | 10    | 1 hour |
+| `token`         | `POST /auth/verify/:token`, `POST /auth/password/reset/:token`     | IP         | 10    | 15 min |
+| `google`        | `POST /auth/google`                                                | IP         | 20    | 15 min |
+| `refresh`       | `POST /auth/refresh`                                               | IP         | 60    | 1 min  |
+| `booking`       | `POST /events/:id/book`, `POST /bookings/:id/cancel`               | user id    | 20    | 1 min  |
+| `admin-write`   | `POST`, `PUT`, `DELETE` under `/events`, except `/events/:id/book` | user id    | 60    | 1 min  |
 
 Rules:
 
@@ -47,6 +47,7 @@ Rules:
 - **Limits run before validation**, so invalid requests count too. Otherwise an attacker sends bad input for free.
 - **`email-send` replies the same way when limited**: the route already gives one reply whether or not the account exists, and a 429 must not reveal it either. The limit is checked per email whether or not the account exists.
 - `booking` and `admin-write` run after `authenticate`, so the key is the user id, not the IP. Many people behind one office network are not punished for each other.
+- **A repeat with the same `Idempotency-Key` counts too** (DECISIONS B11). It books nothing, but it still costs the server a request; a client retrying in a loop is exactly what the limit is for.
 
 ## 3. Algorithm: sliding window counter
 

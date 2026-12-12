@@ -46,13 +46,13 @@ export const getEvent = async (id: string) =>
   (await http.get<ApiEnvelope<PublicEvent>>(`/events/${id}`)).data.data;
 ```
 
-| Feature  | Functions                                                                                                                             |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| auth     | `register`, `login`, `googleLogin`, `verifyEmail`, `resendActivation`, `getMe`, `logout`, `forgotPassword`, `resetPassword` (auth §7) |
-| events   | `listEvents(query)`, `getEvent(id)` (B2)                                                                                              |
-| bookings | `bookTickets({ eventId, tickets })`, `cancelBooking(id)`, `listMyBookings(tab)` (X10: `(tab, page)`)                                  |
-| admin    | `createEvent`, `updateEvent(id, body)`, `deleteEvent(id)`, `addSeats(id, seats)`; X6: `listAdminEvents(query)`, `getAdminStats()`     |
-| profile  | X5: `updateName(name)`, `changePassword(body)`                                                                                        |
+| Feature  | Functions                                                                                                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| auth     | `register`, `login`, `googleLogin`, `verifyEmail`, `resendActivation`, `getMe`, `logout`, `forgotPassword`, `resetPassword` (auth §7)                              |
+| events   | `listEvents(query)`, `getEvent(id)` (B2)                                                                                                                           |
+| bookings | `bookTickets({ eventId, tickets, idempotencyKey })` (`POST /events/:id/book`), `cancelBooking(id)`, `listMyBookings(tab)` (`GET /bookings/me`; X10: `(tab, page)`) |
+| admin    | `createEvent`, `updateEvent(id, body)`, `deleteEvent(id)`, `addSeats(id, seats)`; X6: `listAdminEvents(query)`, `getAdminStats()`                                  |
+| profile  | X5: `updateName(name)`, `changePassword(body)`                                                                                                                     |
 
 Prices go to and from the API in **paise**, dates as **ISO text**. Converting to rupees and local time happens only in `utils/format/` (display) and the form schemas (input).
 
