@@ -20,6 +20,9 @@ globalThis.ResizeObserver ??= NoResizeObserver;
 Element.prototype.hasPointerCapture ??= () => false;
 Element.prototype.releasePointerCapture ??= () => {};
 Element.prototype.scrollIntoView ??= () => {};
+// jsdom defines scrollTo but only logs "Not implemented" (React Router's
+// <ScrollRestoration /> calls it on every navigation), so replace it outright.
+window.scrollTo = () => {};
 // Sonner (toasts) asks for the colour scheme.
 window.matchMedia ??= (query: string) =>
   ({
