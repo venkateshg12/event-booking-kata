@@ -14,11 +14,11 @@ _Written: 2026-12-12._
 | `/`                      | —                   | Everyone     | Redirects to `/events`                                         | —      |
 | `/events`                | EventsPage          | **Everyone** | —                                                              | Main   |
 | `/events/:id`            | EventDetailPage     | **Everyone** | —                                                              | Main   |
-| `/login`                 | LoginPage           | Guests       | Logged in → `redirect` or `/events`                            | Main   |
-| `/register`              | RegisterPage        | Guests       | Logged in → `/events`                                          | Main   |
-| `/forgot-password`       | ForgotPasswordPage  | Guests       | Logged in → `/events`                                          | Main   |
-| `/password/reset/:token` | ResetPasswordPage   | Guests       | Logged in → `/events`                                          | Main   |
-| `/auth/verify/:token`    | VerifyEmailPage     | Everyone     | (Logs the user in; a logged-in user just goes on to `/events`) | Main   |
+| `/login`                 | LoginPage           | Guests       | Logged in → `redirect` or `/events`                            | Lazy   |
+| `/register`              | RegisterPage        | Guests       | Logged in → `/events`                                          | Lazy   |
+| `/forgot-password`       | ForgotPasswordPage  | Guests       | Logged in → `/events`                                          | Lazy   |
+| `/password/reset/:token` | ResetPasswordPage   | Guests       | Logged in → `/events`                                          | Lazy   |
+| `/auth/verify/:token`    | VerifyEmailPage     | Everyone     | (Logs the user in; a logged-in user just goes on to `/events`) | Lazy   |
 | `/bookings`              | MyBookingsPage      | Logged in    | → `/login?redirect=/bookings`                                  | Main   |
 | `/profile`               | ProfilePage (X5)    | Logged in    | → `/login?redirect=/profile`                                   | Lazy   |
 | `/admin/events`          | ManageEventsPage    | Admins       | Guest → login; user → `/events`                                | Lazy   |
@@ -78,14 +78,14 @@ export const routes: RouteObject[] = [
         Component: AuthLayout,
         children: [
           // centred card, no top bar
-          { path: 'auth/verify/:token', Component: VerifyEmailPage },
+          { path: 'auth/verify/:token', lazy: authPage('VerifyEmailPage') },
           {
             Component: GuestOnly,
             children: [
-              { path: 'login', Component: LoginPage },
-              { path: 'register', Component: RegisterPage },
-              { path: 'forgot-password', Component: ForgotPasswordPage },
-              { path: 'password/reset/:token', Component: ResetPasswordPage },
+              { path: 'login', lazy: authPage('LoginPage') },
+              { path: 'register', lazy: authPage('RegisterPage') },
+              { path: 'forgot-password', lazy: authPage('ForgotPasswordPage') },
+              { path: 'password/reset/:token', lazy: authPage('ResetPasswordPage') },
             ],
           },
         ],
