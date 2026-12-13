@@ -1,9 +1,18 @@
 import * as React from 'react';
 import { cn } from 'cn';
 
-function Table({ className, ...props }: React.ComponentProps<'table'>) {
+// `containerProps` go on the box that scrolls, e.g. to make it reachable by keyboard.
+function Table({
+  className,
+  containerProps,
+  ...props
+}: React.ComponentProps<'table'> & { containerProps?: React.ComponentProps<'div'> }) {
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
+    <div
+      {...containerProps}
+      data-slot="table-container"
+      className="relative w-full overflow-x-auto"
+    >
       <table
         data-slot="table"
         className={cn('w-full caption-bottom text-sm', className)}

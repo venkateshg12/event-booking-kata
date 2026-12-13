@@ -691,6 +691,7 @@ describe('EventsPage: going somewhere else while still typing', () => {
   const open = async (from: string, as?: PublicUser) => {
     replyWith(() => paged({ page: 1 }));
     server.use(
+      http.get('/api/admin/events', () => paged({ page: 1 })), // Manage events
       http.get('/api/bookings/me', () => okReply([])),
       http.post('/api/auth/logout', () => okReply(null)),
     );

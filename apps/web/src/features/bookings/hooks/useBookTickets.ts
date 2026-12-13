@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { toApiError } from '@/lib/apiError';
-import { bookingKeys, eventKeys } from '@/lib/queryKeys';
+import { adminKeys, bookingKeys, eventKeys } from '@/lib/queryKeys';
 
 import { bookTickets } from '../api/bookings.api';
 
@@ -17,6 +17,7 @@ export function useBookTickets() {
       void queryClient.invalidateQueries({ queryKey: eventKeys.lists() });
       void queryClient.invalidateQueries({ queryKey: eventKeys.detail(eventId) });
       void queryClient.invalidateQueries({ queryKey: bookingKeys.all });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.all }); // an admin's sales
     },
     onError: (error, { eventId }) => {
       // Someone else took the seats, the event started, or it was deleted:

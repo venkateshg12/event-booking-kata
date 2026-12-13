@@ -1,4 +1,6 @@
 import type {
+  AdminEvent,
+  AdminStats,
   ApiEnvelope,
   CreateEventSchema,
   Page,
@@ -8,17 +10,21 @@ import type {
 } from '@event-booking/shared';
 
 import { http } from '@/lib/http';
-import { hasFilters, type EventQuery } from '@/utils/events/filtersToQuery';
+import type { EventQuery } from '@/utils/events/filtersToQuery';
 
-// The admin table reads the same endpoints as the events page (E9: upcoming
-// events only): no filters → the plain list, any filter → search.
-export const listAdminEvents = async (query: EventQuery): Promise<Page<PublicEvent>> => {
-  const path = hasFilters(query) ? '/events/search' : '/events';
-  const { data } = await http.get<ApiEnvelope<PublicEvent[], PageMeta>>(path, { params: query });
+// Admin calls. All of them need an admin session; the server checks it too.
+
+// Upcoming events with their sales (E15): the same filters, sort and pages as search.
+export const listAdminEvents = async (query: EventQuery): Promise<Page<AdminEvent>> => {
+  const { data } = await http.get<ApiEnvelope<AdminEvent[], PageMeta>>('/admin/events', {
+    params: query,
+  });
   return { items: data.data, meta: data.meta! };
 };
 
-// Admin calls. All of them need an admin session; the server checks it too.
+export const getAdminStats = async () =>
+  (await http.get<ApiEnvelope<AdminStats>>('/admin/stats')).data.data;
+
 export const createEvent = async (body: CreateEventSchema) =>
   (await http.post<ApiEnvelope<PublicEvent>>('/events', body)).data.data;
 

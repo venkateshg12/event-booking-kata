@@ -45,7 +45,10 @@ test('an admin creates, edits, adds seats to and deletes an event', async ({ pag
   await expect(row(page, 'City Marathon').getByText('6', { exact: true })).toHaveClass(
     /text-amber-700/,
   );
-  await expect(row(page, 'Hamlet').getByText('0', { exact: true })).toHaveClass(/text-red-600/);
+  // The sixth cell is Seats: Hamlet has sold 0 too.
+  await expect(row(page, 'Hamlet').getByRole('cell').nth(5).getByText('0')).toHaveClass(
+    /text-red-600/,
+  );
   await expectNoA11yViolations(page);
 
   // Create. The code is shown in capitals as it is typed; the price is in rupees.

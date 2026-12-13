@@ -6,7 +6,10 @@ import { toApiError } from '@/lib/apiError';
 import { ErrorState } from './ErrorState';
 
 type Props<T> = {
-  query: Pick<UseQueryResult<T>, 'data' | 'isPending' | 'isError' | 'error' | 'refetch'>;
+  // A query, or several combined into one.
+  query: Pick<UseQueryResult<T>, 'data' | 'isPending' | 'isError' | 'error'> & {
+    refetch: () => unknown;
+  };
   isEmpty: (data: T) => boolean;
   loading: ReactNode; // skeletons the shape of the content
   empty: ReactNode;

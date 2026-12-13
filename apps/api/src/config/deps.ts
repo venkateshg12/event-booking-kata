@@ -10,6 +10,7 @@ import {
 } from '../constants/env.js';
 import { createOutboxSignal } from '../jobs/outbox/signal.js';
 import type { JobDeps, StartedJobs } from '../jobs/start.js';
+import { prismaAdminRepository } from '../repositories/admin.repository.js';
 import { prismaBookingRepository } from '../repositories/booking.repository.js';
 import { prismaEventRepository } from '../repositories/event.repository.js';
 import { prismaMaintenanceRepository } from '../repositories/maintenance.repository.js';
@@ -19,6 +20,7 @@ import { prismaSentEmailRepository } from '../repositories/sentEmail.repository.
 import { prismaSessionRepository } from '../repositories/session.repository.js';
 import { prismaUserRepository } from '../repositories/user.repository.js';
 import { prismaVerificationLinkRepository } from '../repositories/verificationLink.repository.js';
+import type { AdminDeps } from '../services/admin.service.js';
 import type { AuthDeps } from '../services/auth.service.js';
 import type { BookingDeps } from '../services/booking.service.js';
 import type { EventDeps } from '../services/event.service.js';
@@ -54,7 +56,8 @@ const mailer = GMAIL_SENDER_REFRESH_TOKEN
 
 export type RateLimitDeps = { store: RateLimitStore; policies: Policies };
 
-export type AppDeps = AuthDeps &
+export type AppDeps = AdminDeps &
+  AuthDeps &
   EventDeps &
   BookingDeps &
   JobDeps & {
@@ -121,6 +124,7 @@ export const createDeps = (): AppDeps => {
     sessions: prismaSessionRepository(prisma),
     links: prismaVerificationLinkRepository(prisma),
     events: prismaEventRepository(prisma, jobs.outboxSignal),
+    admin: prismaAdminRepository(prisma),
     bookings: prismaBookingRepository(prisma, jobs.outboxSignal),
     hasher: bcryptHasher,
     mailer,

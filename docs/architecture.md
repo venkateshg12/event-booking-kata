@@ -58,18 +58,18 @@ apps/api/
 │   │
 │   ├── config/                  db.ts (Prisma client), redis.ts (Redis clients), deps.ts (real dependencies)
 │   ├── constants/               env.ts, http.ts, appErrorCode.ts, verificationLinkType.ts
-│   ├── routes/                  auth.route.ts, event.route.ts, booking.route.ts,
+│   ├── routes/                  auth.route.ts, event.route.ts, booking.route.ts, admin.route.ts,
 │   │                            dashboard.route.ts (Bull Board for admins, its CSP and retry-only guard)
-│   ├── controllers/             auth, event, booking controllers
-│   ├── services/                auth, event, booking services
-│   ├── repositories/            user, session, verificationLink, event, booking, outbox,
+│   ├── controllers/             auth, event, booking, admin controllers
+│   ├── services/                auth, event, booking, admin services
+│   ├── repositories/            user, session, verificationLink, event, booking, admin (sales), outbox,
 │   │                            notification (what emails read), sentEmail, maintenance (the cleanup)
 │   ├── middleware/              securityHeaders, authenticate, requireAdmin, errorHandler,
 │   │                            notFound, rateLimit (one limit), routeLimits (the policy table per route)
 │   ├── types/                   auth.types.ts, express.d.ts
 │   │
 │   ├── utils/
-│   │   ├── api/                 apiEnvelope.ts: ok() and fail()
+│   │   ├── api/                 apiEnvelope.ts: ok() and fail(); pageMeta.ts
 │   │   ├── auth/                password, jwt, cookies, token, google
 │   │   ├── cache/               Cache interface, Redis / memory / no cache, keys, single flight
 │   │   ├── date/                durations and a clock tests can control
@@ -119,6 +119,7 @@ apps/api/
 - **Emails go through an outbox:** the booking and event repositories write an outbox row in the transaction that owes the email; the relay moves rows to the queue; processors read fresh data by id. No service knows the outbox exists ([backend/background-jobs](backend/background-jobs.md)).
 - **Auth emails go straight to the queue:** the auth service adds a job with the user's id; the worker makes the link and sends it, so no token ever reaches Redis. The app gets its job queue from `startJobs` (`AppDeps.jobs`); without one, the job runs in the request.
 - **Cache:** the event service reads the public list, search and event page through `Cache` (from `EventDeps`) and adds the seats live from `seatsFor`; create, update and delete bump the version. Redis failing is a miss. Without `REDIS_CACHE_URL` it is `noCache` ([backend/caching](backend/caching.md)).
+- **Admin numbers** (`/api/admin/events`, `/stats`) are worked out from confirmed bookings on every request, never cached and never stored, in one snapshot transaction (E15).
 - **Rate limiter:** Redis-backed (a Lua script per hit). If Redis fails, a circuit breaker switches to an in-memory store and retries Redis after 30 seconds. Without `REDIS_URL` it counts in memory. Every limit is in `utils/rateLimiter/policies.ts` ([backend/rate-limiting](backend/rate-limiting.md)).
 
 ---

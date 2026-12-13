@@ -2,7 +2,7 @@ import type { PublicBooking } from '@event-booking/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { toApiError } from '@/lib/apiError';
-import { bookingKeys, eventKeys } from '@/lib/queryKeys';
+import { adminKeys, bookingKeys, eventKeys } from '@/lib/queryKeys';
 
 import { cancelBooking } from '../api/bookings.api';
 
@@ -22,6 +22,7 @@ export function useCancelBooking() {
       // The seats are back on sale: cards and that event's page.
       void queryClient.invalidateQueries({ queryKey: eventKeys.lists() });
       void queryClient.invalidateQueries({ queryKey: eventKeys.detail(booking.event.id) });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.all }); // an admin's sales
     },
     onError: (error) => {
       // Already cancelled, started, or gone: show the real state.

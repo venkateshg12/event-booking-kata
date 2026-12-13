@@ -1,7 +1,6 @@
 import type {
   CreateEventSchema,
   EventSort,
-  PageMeta,
   PublicEvent,
   SearchEventsSchema,
   UpdateEventSchema,
@@ -14,6 +13,7 @@ import {
   type EventRecord,
   type EventRepository,
 } from '../repositories/event.repository.js';
+import { pageMeta } from '../utils/api/pageMeta.js';
 import { filtersKey } from '../utils/cache/keys.js';
 import type { Cache } from '../utils/cache/types.js';
 import type { Clock } from '../utils/date/date.js';
@@ -26,7 +26,7 @@ export type EventDeps = {
   cache: Cache;
 };
 
-const PAGE_SIZE = 12;
+export const PAGE_SIZE = 12;
 // backend/caching §4. The list shows upcoming events only, so an event that
 // starts drops off within a minute; one event shows a started one too.
 const LIST_TTL_SECONDS = 60;
@@ -62,13 +62,13 @@ const toCachedEvent = (event: EventRecord): CachedEvent => ({
   price: event.price,
 });
 
-const toPublicEvent = (event: EventRecord): PublicEvent => ({
+export const toPublicEvent = (event: EventRecord): PublicEvent => ({
   ...toCachedEvent(event),
   seatsAvailable: event.seatsAvailable,
 });
 
 // The sort may be left out: soonest first.
-type SearchQuery = Omit<SearchEventsSchema, 'sort'> & { sort?: EventSort };
+export type SearchQuery = Omit<SearchEventsSchema, 'sort'> & { sort?: EventSort };
 
 export function createEventService({ events, clock, cache }: EventDeps) {
   const hasStarted = (startsAt: Date) => startsAt <= clock();
@@ -170,15 +170,7 @@ export function createEventService({ events, clock, cache }: EventDeps) {
         return { events: result.events.map(toCachedEvent), total: result.total };
       });
 
-      return {
-        events: await withSeats(found),
-        meta: {
-          page,
-          pageSize: PAGE_SIZE,
-          total,
-          totalPages: Math.ceil(total / PAGE_SIZE),
-        } satisfies PageMeta,
-      };
+      return { events: await withSeats(found), meta: pageMeta(page, PAGE_SIZE, total) };
     },
   };
 }

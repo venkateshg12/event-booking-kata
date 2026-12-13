@@ -54,3 +54,15 @@ test('the admin stats change after a booking and after a cancel', async ({ page 
   await expect(tile(page, 'Tickets sold')).toHaveText('0');
   await expect(rockRow(page)).toContainText('0 / 48');
 });
+
+test('on a phone only the table scrolls sideways, not the page', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await logIn(page, ADMIN);
+  await page.goto('/admin/stats');
+  const box = page.getByRole('region', { name: 'Stats by event, scrollable' });
+  await expect(box).toBeVisible();
+
+  const wider = (element: Element) => element.scrollWidth - element.clientWidth;
+  expect(await page.locator('html').evaluate(wider)).toBe(0);
+  expect(await box.evaluate(wider)).toBeGreaterThan(0);
+});

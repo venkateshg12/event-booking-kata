@@ -1,4 +1,4 @@
-import type { PublicEvent } from '@event-booking/shared';
+import type { AdminEvent } from '@event-booking/shared';
 
 import { categoryLabel } from '@/utils/events/categories';
 import { formatShortDateTime } from '@/utils/format/date';
@@ -12,7 +12,7 @@ export function EventRowCards({
   events,
   actions,
 }: {
-  events: PublicEvent[];
+  events: AdminEvent[];
   actions: EventActions;
 }) {
   return (
@@ -37,6 +37,8 @@ export function EventRowCards({
             <dd>
               <SeatsCount seats={event.seatsAvailable} />
             </dd>
+            <dt className="text-muted-foreground">Sold</dt>
+            <dd className="tabular-nums">{event.ticketsSold}</dd>
           </dl>
         </li>
       ))}

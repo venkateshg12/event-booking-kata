@@ -1,4 +1,4 @@
-import type { PublicEvent } from '@event-booking/shared';
+import type { AdminEvent } from '@event-booking/shared';
 
 import {
   Table,
@@ -16,7 +16,7 @@ import { EventActionsMenu, type EventActions } from './EventActionsMenu';
 import { SeatsCount } from './SeatsCount';
 
 // The table from the md width up; phones get EventRowCard instead.
-export function EventTable({ events, actions }: { events: PublicEvent[]; actions: EventActions }) {
+export function EventTable({ events, actions }: { events: AdminEvent[]; actions: EventActions }) {
   return (
     <div className="hidden rounded-2xl border bg-card md:block">
       <Table aria-label="Events">
@@ -28,6 +28,7 @@ export function EventTable({ events, actions }: { events: PublicEvent[]; actions
             <TableHead>Starts</TableHead>
             <TableHead>Price</TableHead>
             <TableHead>Seats</TableHead>
+            <TableHead>Sold</TableHead>
             <TableHead>
               <span className="sr-only">Actions</span>
             </TableHead>
@@ -46,6 +47,7 @@ export function EventTable({ events, actions }: { events: PublicEvent[]; actions
               <TableCell>
                 <SeatsCount seats={event.seatsAvailable} />
               </TableCell>
+              <TableCell className="tabular-nums">{event.ticketsSold}</TableCell>
               <TableCell className="text-right">
                 <EventActionsMenu event={event} actions={actions} />
               </TableCell>

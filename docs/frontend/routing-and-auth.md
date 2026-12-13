@@ -21,8 +21,8 @@ _Written: 2026-12-12._
 | `/auth/verify/:token`    | VerifyEmailPage     | Everyone     | (Logs the user in; a logged-in user just goes on to `/events`) | Lazy   |
 | `/bookings`              | MyBookingsPage      | Logged in    | → `/login?redirect=/bookings`                                  | Main   |
 | `/profile`               | ProfilePage (X5)    | Logged in    | → `/login?redirect=/profile`                                   | Lazy   |
-| `/admin/events`          | ManageEventsPage    | Admins       | Guest → login; user → `/events`                                | Lazy   |
-| `/admin/stats`           | AdminStatsPage (X6) | Admins       | Guest → login; user → `/events`                                | Lazy   |
+| `/admin/events`          | ManageEventsPage    | Admins       | Guest → login; user → "Admins only"                            | Lazy   |
+| `/admin/stats`           | AdminStatsPage (X6) | Admins       | Guest → login; user → "Admins only"                            | Lazy   |
 | `*`                      | NotFoundPage        | Everyone     | —                                                              | Main   |
 
 Paths are built only through `app/router/paths.ts` (`paths.event(id)`, `paths.login({ redirect })`), so a renamed path changes in one place.

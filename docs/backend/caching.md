@@ -10,15 +10,15 @@ _Last updated: 2026-12-13_
 
 ## 1. What is cached, and what is not
 
-| Read                            | Cached    | Why                                                                                                                        |
-| ------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/events` (list)        | **Yes**   | The busiest public page. The same for every visitor.                                                                       |
-| `GET /api/events/search`        | **Yes**   | Filters repeat (chips, shared links). The count query is the costly part.                                                  |
-| `GET /api/events/:id`           | **Yes**   | Shared links and the page users land on before booking.                                                                    |
-| Seat counts                     | **Never** | They change on every booking. A stale count makes users try to book seats that are gone.                                   |
-| My bookings                     | No        | Per user, read rarely, changes on every booking and cancel. Little to gain.                                                |
-| Session check in `authenticate` | No        | Logout must take effect at once (DECISIONS §4). The check is a primary-key lookup.                                         |
-| Admin pages                     | **Yes**   | Manage events reads the same list and search. An admin's own change bumps the version, so they see it on the next request. |
+| Read                            | Cached    | Why                                                                                                                     |
+| ------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/events` (list)        | **Yes**   | The busiest public page. The same for every visitor.                                                                    |
+| `GET /api/events/search`        | **Yes**   | Filters repeat (chips, shared links). The count query is the costly part.                                               |
+| `GET /api/events/:id`           | **Yes**   | Shared links and the page users land on before booking.                                                                 |
+| Seat counts                     | **Never** | They change on every booking. A stale count makes users try to book seats that are gone.                                |
+| My bookings                     | No        | Per user, read rarely, changes on every booking and cancel. Little to gain.                                             |
+| Session check in `authenticate` | No        | Logout must take effect at once (DECISIONS §4). The check is a primary-key lookup.                                      |
+| Admin pages (`/api/admin/*`)    | No        | Manage events and Stats show sales, which change on every booking. They read the database, so they are never old (E15). |
 
 ## 2. The key idea: cache the event, read the seats live
 

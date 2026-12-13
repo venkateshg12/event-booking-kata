@@ -59,6 +59,10 @@ export const routes: RouteObject[] = [
                     path: 'admin/events',
                     lazy: () => import('@/features/admin/pages/ManageEventsPage'),
                   },
+                  {
+                    path: 'admin/stats',
+                    lazy: () => import('@/features/admin/pages/AdminStatsPage'),
+                  },
                 ],
               },
             ],

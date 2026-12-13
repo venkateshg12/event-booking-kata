@@ -351,7 +351,10 @@ AdminStatsPage
 ```
 
 - Numbers in `tabular-nums`; the fill bar has its percentage written next to it (colour is never the only sign).
-- Revenue = sum of confirmed bookings' `totalPrice` (what people paid, E11).
+- Revenue = sum of confirmed bookings' `totalPrice` (what people paid, E11); nothing is "₹0", not "Free".
+- Average fill and the rounding: E15. A row's percentage is rounded down.
+- The table is paged (12 a page) and takes no filters; the totals are over every upcoming event. On a phone only the table scrolls sideways, and the box that scrolls can be reached with the keyboard.
+- `FillBar` is a small element of our own with `role="progressbar"`, not shadcn's `progress`, so the first load doesn't grow.
 - Same Upcoming / Past switch as the table (X9).
 
 ---
@@ -397,7 +400,7 @@ Added by this plan:
 | `sheet`        | Phone menu, phone filters                                                  |
 | `textarea`     | Event description (X8)                                                     |
 | `toggle-group` | Category chips, quick filters                                              |
-| `progress`     | Fill bars (X6)                                                             |
+| ~~`progress`~~ | Not added: `FillBar` (X6) is our own                                       |
 
 Pick the **Radix** base when `shadcn init` asks (design.md §6's code uses Radix `Dialog`).
 

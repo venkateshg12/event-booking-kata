@@ -78,7 +78,7 @@ const FIRST_BY: Record<EventSort, Prisma.EventOrderByWithRelationInput[]> = {
   'price-desc': [{ price: 'desc' }],
   name: [{ name: 'asc' }],
 };
-const orderBy = (sort: EventSort): Prisma.EventOrderByWithRelationInput[] => [
+export const orderBy = (sort: EventSort): Prisma.EventOrderByWithRelationInput[] => [
   ...FIRST_BY[sort],
   { startsAt: 'asc' },
   { id: 'asc' },
@@ -86,6 +86,20 @@ const orderBy = (sort: EventSort): Prisma.EventOrderByWithRelationInput[] => [
 
 const contains = (text?: string) =>
   text ? { contains: text, mode: 'insensitive' as const } : undefined;
+
+// Upcoming, not deleted events that match every filter (E10). Prisma ignores
+// any filter that is undefined.
+export const searchWhere = (
+  { name, venue, category, from, to, minPrice, maxPrice }: EventFilters,
+  now: Date,
+): Prisma.EventWhereInput => ({
+  deletedAt: null,
+  name: contains(name),
+  venue: contains(venue),
+  category,
+  startsAt: { gt: now, gte: from, lte: to },
+  price: { gte: minPrice, lte: maxPrice },
+});
 
 // The rows a change may touch: there, and not started yet.
 const changeable = (id: string, now: Date) => ({ id, deletedAt: null, startsAt: { gt: now } });
@@ -146,16 +160,8 @@ export const prismaEventRepository = (
       : prisma.event.findUniqueOrThrow({ where: { id } });
   },
 
-  async search({ name, venue, category, from, to, minPrice, maxPrice }, now, skip, take, sort) {
-    // Prisma ignores any filter that is undefined.
-    const where: Prisma.EventWhereInput = {
-      deletedAt: null,
-      name: contains(name),
-      venue: contains(venue),
-      category,
-      startsAt: { gt: now, gte: from, lte: to },
-      price: { gte: minPrice, lte: maxPrice },
-    };
+  async search(filters, now, skip, take, sort) {
+    const where = searchWhere(filters, now);
 
     const [events, total] = await prisma.$transaction([
       prisma.event.findMany({ where, orderBy: orderBy(sort), skip, take }),

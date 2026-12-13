@@ -28,7 +28,12 @@ function useNavItems(): NavItem[] {
   return [
     { to: paths.events, label: 'Events' },
     ...(user ? [{ to: paths.bookings, label: 'My bookings' }] : []),
-    ...(isAdmin ? [{ to: paths.adminEvents, label: 'Manage events' }] : []),
+    ...(isAdmin
+      ? [
+          { to: paths.adminEvents, label: 'Manage events' },
+          { to: paths.adminStats, label: 'Stats' },
+        ]
+      : []),
   ];
 }
 
