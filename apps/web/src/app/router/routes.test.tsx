@@ -69,10 +69,14 @@ describe('RequireAdmin', () => {
     await waitFor(() => expect(url()).toBe('/login?redirect=%2Fadmin%2Fevents'));
   });
 
-  it('sends a normal user back to the events page', async () => {
+  it('tells a normal user the page is for admins, instead of a silent redirect', async () => {
     const { url } = renderApp({ route: '/admin/events', signedIn: user });
 
-    await waitFor(() => expect(url()).toBe('/events'));
+    expect(await heading('Admins only')).toBeVisible();
+    expect(screen.getByText('Manage events is only for admins.')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Go to events' })).toHaveAttribute('href', '/events');
+    expect(screen.queryByRole('heading', { name: 'Manage events' })).not.toBeInTheDocument();
+    expect(url()).toBe('/admin/events'); // the address stays, so it says which page
   });
 
   it('lets an admin in (the page is loaded lazily)', async () => {

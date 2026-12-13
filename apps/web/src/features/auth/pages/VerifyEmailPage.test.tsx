@@ -40,7 +40,7 @@ describe('VerifyEmailPage', () => {
     let answer!: () => void;
     const held = new Promise<void>((resolve) => (answer = resolve));
     server.use(
-      rest.get('/api/auth/me', () => failReply(401, { message: 'Not logged in' })),
+      rest.get('/api/auth/session', () => failReply(401, { message: 'Token expired' })),
       rest.post('/api/auth/refresh', async () => {
         await held;
         return failReply(401, { message: 'Session ended' });

@@ -13,10 +13,13 @@ import { clearSession, loadSession } from './session';
 
 const user = makeUser();
 
-const meReturns = (...replies: Array<() => Response>) => {
+// The start-up check (GET /api/auth/session): 200 with the user, or with
+// no user for a guest; 401 only for an old access token of a live session.
+const sessionReturns = (...replies: Array<() => Response>) => {
   let call = 0;
-  server.use(rest.get('/api/auth/me', () => replies[Math.min(call++, replies.length - 1)]!()));
+  server.use(rest.get('/api/auth/session', () => replies[Math.min(call++, replies.length - 1)]!()));
 };
+const signedInAs = (who: typeof user | null) => () => okReply({ user: who });
 
 const refreshReturns = (status: 200 | 401) =>
   server.use(
@@ -50,8 +53,8 @@ describe('auth store', () => {
 });
 
 describe('loadSession', () => {
-  it('stores the user when /me answers', async () => {
-    meReturns(() => okReply(user));
+  it('stores the user when the session check answers', async () => {
+    sessionReturns(signedInAs(user));
 
     await loadSession();
 
@@ -59,10 +62,7 @@ describe('loadSession', () => {
   });
 
   it('refreshes an old access token and then stores the user', async () => {
-    meReturns(
-      () => failReply(401, { message: 'Token expired' }),
-      () => okReply(user),
-    );
+    sessionReturns(() => failReply(401, { message: 'Token expired' }), signedInAs(user));
     refreshReturns(200);
 
     await loadSession();
@@ -70,8 +70,26 @@ describe('loadSession', () => {
     expect(useAuthStore.getState()).toMatchObject({ user, status: 'ready' });
   });
 
-  it('makes the visitor a guest when there is no session', async () => {
-    meReturns(() => failReply(401, { message: 'Not logged in' }));
+  it('makes the visitor a guest when there is no session, with no failing request', async () => {
+    // Audit problem 20: a guest's first load used to make two (a 401 from
+    // /me, then a 401 from the refresh it set off).
+    sessionReturns(signedInAs(null));
+    let refreshes = 0;
+    server.use(
+      rest.post('/api/auth/refresh', () => {
+        refreshes += 1;
+        return failReply(401, { message: 'Session ended' });
+      }),
+    );
+
+    await loadSession();
+
+    expect(useAuthStore.getState()).toMatchObject({ user: null, status: 'ready' });
+    expect(refreshes).toBe(0);
+  });
+
+  it('makes the visitor a guest when an old token cannot be refreshed', async () => {
+    sessionReturns(() => failReply(401, { message: 'Token expired' }));
     refreshReturns(401);
 
     await loadSession();
@@ -80,7 +98,7 @@ describe('loadSession', () => {
   });
 
   it('makes the visitor a guest when the server cannot be reached', async () => {
-    meReturns(() => HttpResponse.error());
+    sessionReturns(() => HttpResponse.error());
 
     await loadSession();
 
@@ -96,7 +114,7 @@ describe('loadSession', () => {
         return okReply(['an event']);
       }),
     );
-    meReturns(() => failReply(401, { message: 'Not logged in' }));
+    sessionReturns(() => failReply(401, { message: 'Not logged in' }));
     refreshReturns(401);
     const key = ['events', 'list', { page: 1 }];
     const listLoading = queryClient.fetchQuery({
@@ -112,7 +130,7 @@ describe('loadSession', () => {
   });
 
   it('logs the user out later if their session ends while they use the app', async () => {
-    meReturns(() => okReply(user));
+    sessionReturns(signedInAs(user));
     await loadSession();
     queryClient.setQueryData(['bookings', 'list', 'all'], ['a booking']);
 
@@ -149,7 +167,7 @@ describe('loadSession, when someone signs in while it is checking', () => {
 
   it('does not log them out when it finds no session', async () => {
     const answer = held();
-    meReturns(() => failReply(401, { message: 'Not logged in' }));
+    sessionReturns(() => failReply(401, { message: 'Not logged in' }));
     server.use(
       rest.post('/api/auth/refresh', async () => {
         await answer.until;
@@ -168,7 +186,7 @@ describe('loadSession, when someone signs in while it is checking', () => {
   it('does not log them out when the server cannot be reached', async () => {
     const answer = held();
     server.use(
-      rest.get('/api/auth/me', async () => {
+      rest.get('/api/auth/session', async () => {
         await answer.until;
         return HttpResponse.error();
       }),
@@ -185,9 +203,9 @@ describe('loadSession, when someone signs in while it is checking', () => {
   it('does not put an older account back', async () => {
     const answer = held();
     server.use(
-      rest.get('/api/auth/me', async () => {
+      rest.get('/api/auth/session', async () => {
         await answer.until;
-        return okReply(user);
+        return okReply({ user });
       }),
     );
 

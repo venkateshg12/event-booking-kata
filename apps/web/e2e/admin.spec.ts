@@ -24,7 +24,8 @@ test('a normal user cannot open the admin page, and has no link to it', async ({
 
   await page.goto('/admin/events');
 
-  await expect(page).toHaveURL(/\/events$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Admins only' })).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/events$/);
   await expect(page.getByRole('heading', { name: 'Manage events' })).toHaveCount(0);
 });
 
