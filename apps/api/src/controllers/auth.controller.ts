@@ -26,6 +26,7 @@ type Handler =
   | 'resetPassword'
   | 'refresh'
   | 'logout'
+  | 'session'
   | 'me';
 
 type AuthController = Record<Handler, RequestHandler>;
@@ -103,6 +104,15 @@ export const createAuthController = (auth: AuthService): AuthController => ({
     }
     clearAuthCookies(res);
     res.status(OK).json(ok(null));
+  },
+
+  // Never fails for a guest, so a first visit makes no failing request.
+  session: async (req, res) => {
+    const token: unknown = req.cookies?.accessToken;
+    const user = typeof token === 'string' ? await auth.sessionUser(token) : null;
+    // A cookie that names nobody is dead: remove it and its refresh cookie.
+    if (token !== undefined && !user) clearAuthCookies(res);
+    res.status(OK).json(ok({ user }));
   },
 
   me: async (req, res) => {

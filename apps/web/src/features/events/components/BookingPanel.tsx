@@ -1,6 +1,6 @@
 import type { PublicEvent } from '@event-booking/shared';
-import { useMemo } from 'react';
 
+import { useClockAtStarts } from '@/hooks/useClockAtStarts';
 import { formatPrice } from '@/utils/format/price';
 
 import { closedReason, seatState } from '../utils/seatState';
@@ -10,8 +10,9 @@ import { SeatsBadge } from './SeatsBadge';
 // Price, seats and Book. On a desktop it is a card beside the details; on a
 // phone it is a bar fixed to the bottom of the screen.
 export function BookingPanel({ event }: { event: PublicEvent }) {
-  // Started / Sold out are worked out again whenever the event changes.
-  const state = useMemo(() => seatState(event, new Date()), [event]);
+  // Started / Sold out follow the event, and the clock when it starts.
+  const now = useClockAtStarts([event.startsAt]);
+  const state = seatState(event, now);
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-white p-4 lg:sticky lg:top-20 lg:rounded-2xl lg:border lg:p-5 lg:shadow-sm">

@@ -1,12 +1,13 @@
 import type { PublicEvent } from '@event-booking/shared';
 import { Loader2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
 import { paths } from '@/app/router/paths';
 import { Button } from '@/components/ui/button';
 import { useCurrentUser, useSessionStatus } from '@/features/auth';
 import { BookingDialog } from '@/features/bookings';
+import { useClockAtStarts } from '@/hooks/useClockAtStarts';
 
 import { useEvent } from '../hooks/useEvent';
 import { closedReason as closedReasonOf, seatState, type ClosedReason } from '../utils/seatState';
@@ -41,7 +42,9 @@ export function BookAction({ event, closedReason, openFromUrl = false }: Props) 
     if (open) void refetch({ cancelRefetch: false }); // StrictMode runs this twice: one request
   }, [open, refetch]);
   const latest = data ?? event;
-  const state = useMemo(() => seatState(latest, new Date()), [latest]);
+  // Only an open dialog watches the clock: the button's reason comes from the caller.
+  const now = useClockAtStarts(open ? [latest.startsAt] : []);
+  const state = seatState(latest, now);
 
   // `?book=1` opens the dialog once: only for a logged-in user (a guest has
   // to log in first), only when the event can still be booked, and only

@@ -1,7 +1,7 @@
 import { queryClient } from '@/lib/queryClient';
 import { onSessionExpired } from '@/lib/http';
 
-import { getMe } from '../api/auth.api';
+import { getSessionUser } from '../api/auth.api';
 import { useAuthStore } from '../store/auth.store';
 
 // Logs out in this tab: the user and every cached reply go together, so the
@@ -30,10 +30,13 @@ export async function loadSession() {
 
   try {
     // An old access token is refreshed by the http interceptor first.
-    const me = await getMe();
-    if (unanswered()) useAuthStore.getState().setUser(me);
+    const user = await getSessionUser();
+    if (unanswered()) {
+      if (user) useAuthStore.getState().setUser(user);
+      else useAuthStore.getState().clearUser();
+    }
   } catch {
-    // No session, or no reply: a guest.
+    // The session could not be refreshed, or no reply: a guest.
     if (unanswered()) useAuthStore.getState().clearUser();
   } finally {
     checking = false;

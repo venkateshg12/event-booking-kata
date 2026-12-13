@@ -11,7 +11,13 @@ import type { SessionRepository } from '../repositories/session.repository.js';
 import type { UserRecord, UserRepository } from '../repositories/user.repository.js';
 import type { VerificationLinkRepository } from '../repositories/verificationLink.repository.js';
 import type { GoogleVerifier } from '../utils/auth/google.js';
-import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/auth/jwt.js';
+import {
+  readExpiredAccessToken,
+  signAccessToken,
+  signRefreshToken,
+  verifyAccessToken,
+  verifyRefreshToken,
+} from '../utils/auth/jwt.js';
 import type { PasswordHasher } from '../utils/auth/password.js';
 import { hashToken } from '../utils/auth/token.js';
 import { THIRTY_DAYS_MS, type Clock } from '../utils/date/date.js';
@@ -233,6 +239,23 @@ export function createAuthService(deps: AuthDeps) {
     },
 
     logout: (sessionId: string) => sessions.delete(sessionId),
+
+    // Who this access token belongs to, for the web app's start-up check.
+    // null means nobody, and the token can never work again. Only an expired
+    // token of a live session is an error (401), so the app refreshes it.
+    async sessionUser(accessToken: string) {
+      const { payload } = readExpiredAccessToken(accessToken); // signature checked, not the age
+      if (!payload) return null;
+
+      const session = await sessions.findById(payload.sessionId);
+      if (!session || session.expiresAt <= clock()) return null;
+
+      const { expired } = verifyAccessToken(accessToken);
+      appAssert(!expired, UNAUTHORIZED, 'Token expired', appErrorCode.TokenExpired);
+
+      const user = await users.findById(session.userId);
+      return user ? toPublicUser(user) : null;
+    },
 
     async getUser(userId: string) {
       const user = await users.findById(userId);

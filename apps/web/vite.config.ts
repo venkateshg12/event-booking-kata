@@ -19,6 +19,28 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },
+    build: {
+      rolldownOptions: {
+        output: {
+          // Libraries in their own files: no file over 500 kB, and a deploy
+          // changes only the app's small file, so browsers keep the rest.
+          codeSplitting: {
+            groups: [
+              {
+                name: 'react',
+                test: /node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/,
+              },
+              { name: 'zod', test: /node_modules[\\/]zod[\\/]/ },
+              { name: 'data', test: /node_modules[\\/](@tanstack|axios|zustand)[\\/]/ },
+              {
+                name: 'ui',
+                test: /node_modules[\\/](radix-ui|@radix-ui|@floating-ui|sonner|lucide-react|react-remove-scroll[^\\/]*|cn|tailwind-merge|clsx|class-variance-authority)[\\/]/,
+              },
+            ],
+          },
+        },
+      },
+    },
     server: { proxy },
     preview: { proxy },
   };

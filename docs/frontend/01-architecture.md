@@ -113,7 +113,7 @@ apps/web/
     │   │   ├── paths.ts        path builders: paths.event(id), paths.login({ redirect })
     │   │   └── guards/         RequireAuth.tsx, RequireAdmin.tsx, GuestOnly.tsx
     │   ├── layouts/            AppLayout.tsx (top bar + <Outlet/>), AuthLayout.tsx (centred card)
-    │   └── errors/             RouteErrorBoundary.tsx, NotFoundPage.tsx
+    │   └── errors/             RouteErrorBoundary.tsx, NotFoundPage.tsx, AdminsOnlyPage.tsx
     │
     ├── features/               one folder per feature
     │   ├── auth/
@@ -160,7 +160,8 @@ apps/web/
     │   ├── filters/            EventFilters, CategoryChips (events page and admin table)
     │   └── common/             AlertPopup, EmptyState, ErrorState, Pagination, PageHeader,
     │                           DebouncedInput, Splash, SkeletonGrid, ThemeToggle (X4)
-    ├── hooks/                  usePopup, useEventFilters (events page and admin table share it)
+    ├── hooks/                  usePopup, useEventFilters (events page and admin table share it), useRerenderOnNewDay,
+    │                           useClockAtStarts ("now" that moves on when an event starts)
     ├── lib/                    http.ts, apiError.ts, queryClient.ts, utils.ts (shadcn's cn)
     │   └── queryKeys/          events.ts, bookings.ts (admin.ts in X6): plain key arrays every feature may use
     ├── utils/
@@ -244,10 +245,12 @@ Guests should not download admin code. The router loads these routes **lazily**,
 | Route                    | Loaded             | Why                                              |
 | ------------------------ | ------------------ | ------------------------------------------------ |
 | `/events`, `/events/:id` | In the main bundle | The first page most people see. Must be instant. |
-| Auth pages               | In the main bundle | Small, and the next step for most guests.        |
+| Auth pages               | **Lazy**           | Most visits never open them.                     |
 | `/bookings`              | In the main bundle | Opened by most logged-in users.                  |
 | `/admin/*`               | **Lazy**           | Only admins need it.                             |
 | `/profile` (X5)          | **Lazy**           | Opened rarely.                                   |
+
+**Libraries have their own files** (`vite.config.ts`, Rolldown's `codeSplitting` groups): `react` (with react-router), `ui` (Radix, sonner, icons, class helpers), `data` (TanStack, Axios, Zustand) and `zod`. A first visit downloads about as much as before (229 kB gzip, against 227 as one file), but no file is over 500 kB, and a change to the app's own code leaves those four files cached. `bundle/bundle.test.ts` builds the app and checks this.
 
 React Router 8 data mode (checked in its docs):
 

@@ -109,7 +109,7 @@ The guards are **layout routes without a path**: one place per rule, and pages n
 | Guard          | Session still loading | Guest                                                         | User                                | Admin       |
 | -------------- | --------------------- | ------------------------------------------------------------- | ----------------------------------- | ----------- |
 | `RequireAuth`  | `<Splash />`          | `<Navigate to=/login?redirect=<current path+search> replace>` | `<Outlet/>`                         | `<Outlet/>` |
-| `RequireAdmin` | (inside RequireAuth)  | —                                                             | `<Navigate to=/events replace>`     | `<Outlet/>` |
+| `RequireAdmin` | (inside RequireAuth)  | —                                                             | "Admins only" page                  | `<Outlet/>` |
 | `GuestOnly`    | `<Splash />`          | `<Outlet/>`                                                   | Navigate to `redirect` or `/events` | same        |
 
 **Why components and not React Router middleware:** React Router 8 can guard routes with `middleware` that throws `redirect()`. That runs before React renders and would need its own copy of "who is logged in", outside Zustand. Our session lives in the Zustand store, which components already read; a guard component re-checks automatically when the store changes (for example, a refresh fails and the user is logged out while on `/bookings`). One source of truth wins over a slightly earlier redirect.
@@ -126,7 +126,7 @@ type SessionStatus = 'loading' | 'ready';
 
 type AuthState = {
   user: PublicUser | null;
-  status: SessionStatus; // 'loading' until the first /me answer
+  status: SessionStatus; // 'loading' until the first /session answer
   setUser: (user: PublicUser) => void;
   clearUser: () => void; // user → null, status → 'ready' (the store only; to log out, call clearSession)
 };
@@ -152,7 +152,7 @@ When the user changes, data cached for the old user must go (auth §7 clears onl
 
 ## 4. Loading the session on app start
 
-**Public pages never wait for `/me`.** Only guarded routes show the splash.
+**Public pages never wait for the session check.** Only guarded routes show the splash.
 
 ```
 main.tsx
@@ -160,12 +160,14 @@ main.tsx
   render <RouterProvider>  ← straight away, without waiting
 
 loadSession:
-  GET /api/auth/me
-    200  → setUser(user)          status = 'ready'
-    401  → interceptor tries POST /api/auth/refresh
-             ok   → retries /me → setUser(user)
-             fail → clearSession() (status = 'ready', user = null)
-    network error → clearSession(); a toast "You're offline" is shown by the error layer
+  GET /api/auth/session
+    200 { user }        → setUser(user)     status = 'ready'
+    200 { user: null }  → clearUser()       a guest
+    401 (old access token of a live session)
+             → interceptor tries POST /api/auth/refresh
+             ok   → retries /session → setUser(user)
+             fail → clearUser()
+    no reply → clearUser()
 ```
 
 | Page while `status === 'loading'`   | Shows                                                                                                                                      |
@@ -175,7 +177,7 @@ loadSession:
 | Auth pages                          | `<Splash />` (so a logged-in user doesn't see the login form flash).                                                                       |
 | "Book" on an event                  | Disabled with a spinner until the status is known (a click must not go to login for a user who is logged in).                              |
 
-A guest pays for two quick requests on first load (`/me` → 401, `/refresh` → 401). That is the price of a 15-minute access token: a returning user whose access token ran out must be refreshed on start. Both are tiny and the page does not wait for them.
+A guest makes one request, and it succeeds. It used to be two that failed (`/me` → 401, `/refresh` → 401), which the browser showed as errors (audit problem 20). `/session` replies 401 only when a refresh can help, so a returning user whose access token ran out is still refreshed on start.
 
 ---
 

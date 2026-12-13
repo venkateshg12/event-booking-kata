@@ -43,6 +43,7 @@ Both are httpOnly cookies. Every login creates a session row; deleting it logs t
 | `POST /api/auth/refresh`               | New pair of tokens                             | Built   |
 | `POST /api/auth/logout`                | Deletes the session                            | Built   |
 | `GET /api/auth/me`                     | The logged-in user                             | Built   |
+| `GET /api/auth/session`                | The logged-in user, or `null` for a guest      | Built   |
 
 ### Activation
 

@@ -17,8 +17,10 @@ export const googleLogin = async (credential: string) =>
 export const verifyEmail = async (token: string) =>
   (await http.post<ApiEnvelope<PublicUser>>(`/auth/verify/${encodeURIComponent(token)}`)).data.data;
 
-// The logged-in user. 401 when there is no session.
-export const getMe = async () => (await http.get<ApiEnvelope<PublicUser>>('/auth/me')).data.data;
+// Who is logged in, or null for a guest. 401 only when the access token has
+// expired and can be refreshed.
+export const getSessionUser = async () =>
+  (await http.get<ApiEnvelope<{ user: PublicUser | null }>>('/auth/session')).data.data.user;
 
 // Ends this device's session on the server and clears its cookies.
 export const logout = async () => {

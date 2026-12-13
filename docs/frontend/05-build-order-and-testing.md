@@ -87,7 +87,7 @@ Plus a **refactor commit first** (no behaviour change): move `ApiEnvelope` and `
 | Guest sees Log in / Sign up; user sees My bookings and the avatar menu; admin also sees Manage events | `AppLayout`, `UserMenu`              |
 | While the session loads: `/events` renders at once; `/bookings` shows the splash                      | `RequireAuth`, store `status`        |
 | Guest on `/bookings?tab=past` → `/login?redirect=%2Fbookings%3Ftab%3Dpast`                            | `RequireAuth`                        |
-| User on `/admin/events` → `/events`                                                                   | `RequireAdmin`                       |
+| User on `/admin/events` sees "Admins only" (changed by audit problem 23)                              | `RequireAdmin`                       |
 | Logged-in user on `/login` → `/events` (or `redirect`)                                                | `GuestOnly`                          |
 | Unknown path → 404 page; a page that throws → error boundary with Reload                              | `NotFoundPage`, `RouteErrorBoundary` |
 | Log out → store cleared **and** query cache cleared                                                   | `useLogout`, `clearSession`          |

@@ -24,6 +24,7 @@ export function createAuthRouter(
   router.post('/password/reset/:token', limits.token, controller.resetPassword);
   router.post('/refresh', limits.refresh, controller.refresh);
   router.post('/logout', controller.logout);
+  router.get('/session', controller.session);
   router.get('/me', authenticate, controller.me);
 
   return router;

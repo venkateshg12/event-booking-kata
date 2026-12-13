@@ -1,6 +1,5 @@
 import type { BookingTab, PublicBooking } from '@event-booking/shared';
 import { CalendarX, Ticket } from 'lucide-react';
-import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 
@@ -10,6 +9,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { PageHeader } from '@/components/common/PageHeader';
 import { QueryState } from '@/components/common/QueryState';
 import { Button } from '@/components/ui/button';
+import { useClockAtStarts } from '@/hooks/useClockAtStarts';
 import { usePopup } from '@/hooks/usePopup';
 import { toApiError } from '@/lib/apiError';
 import { formatPrice } from '@/utils/format/price';
@@ -37,8 +37,8 @@ export function MyBookingsPage() {
   // booking cancelled elsewhere leaves Upcoming) while its popup is open.
   const { show, popup } = usePopup();
 
-  // One "now" per set of results, for Confirmed / Ended and the Cancel button.
-  const now = useMemo(() => new Date(), [bookings.dataUpdatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  // For Confirmed / Ended and the Cancel button; moves on when an event starts.
+  const now = useClockAtStarts(bookings.data?.map((booking) => booking.event.startsAt) ?? []);
 
   const cancel = (booking: PublicBooking) =>
     mutate(booking.id, {

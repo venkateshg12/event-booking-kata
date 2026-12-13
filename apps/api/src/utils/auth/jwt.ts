@@ -41,7 +41,8 @@ const verify = <T>(token: string, secret: string, audience: string, ignoreExpira
 export const verifyAccessToken = (token: string) =>
   verify<AccessTokenPayload>(token, JWT_SECRET, 'access');
 
-// Only for logout: we still want to know which session to delete after 15 minutes.
+// Whose session an old token was: logout deletes it, and the start-up check
+// asks whether it can still be refreshed.
 export const readExpiredAccessToken = (token: string) =>
   verify<AccessTokenPayload>(token, JWT_SECRET, 'access', true);
 

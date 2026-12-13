@@ -1,5 +1,5 @@
 import { CalendarX, SearchX } from 'lucide-react';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -8,6 +8,7 @@ import { QueryState } from '@/components/common/QueryState';
 import { SkeletonGrid } from '@/components/common/SkeletonGrid';
 import { EventFilters } from '@/components/filters/EventFilters';
 import { Button } from '@/components/ui/button';
+import { useClockAtStarts } from '@/hooks/useClockAtStarts';
 import { useEventFilters } from '@/hooks/useEventFilters';
 import { cn } from '@/lib/utils';
 
@@ -21,8 +22,8 @@ export function EventsPage() {
   const events = useEvents(query);
   const { data, isPlaceholderData } = events;
 
-  // One "now" per set of results, for the Started / Sold out choice.
-  const now = useMemo(() => new Date(), [events.dataUpdatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  // For the Started / Sold out choice; moves on when a listed event starts.
+  const now = useClockAtStarts(data?.items.map((event) => event.startsAt) ?? []);
 
   // A page past the end (events started meanwhile, or an old link) shows
   // the last page instead.
