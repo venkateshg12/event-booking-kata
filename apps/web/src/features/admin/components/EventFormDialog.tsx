@@ -3,7 +3,7 @@ import type { PublicEvent } from '@event-booking/shared';
 import { EVENT_CATEGORIES } from '@event-booking/shared';
 import { Loader2 } from 'lucide-react';
 import { useId, type ChangeEvent } from 'react';
-import { useForm, type FieldPath } from 'react-hook-form';
+import { useForm, useWatch, type FieldPath } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { FormField } from '@/components/common/FormField';
@@ -29,6 +29,7 @@ import {
   updateEventFormSchema,
   type CreateEventForm,
 } from '../schemas';
+import { DescriptionField } from './DescriptionField';
 
 type Props = {
   event?: PublicEvent; // set when editing; leave out to create
@@ -47,6 +48,7 @@ const FIELDS: Field[] = [
   'startsAt',
   'price',
   'seatsAvailable',
+  'description',
 ];
 
 // The New / Edit event dialog (DESIGN §5.9). Seats only when creating (E6).
@@ -57,12 +59,13 @@ export function EventFormDialog({ event, onClose, onProblem }: Props) {
   const isPending = create.isPending || update.isPending;
   const categoryId = useId();
 
-  const { register, handleSubmit, setError, formState } = useForm<CreateEventForm>({
+  const { register, handleSubmit, setError, control, formState } = useForm<CreateEventForm>({
     // Editing has no seats, so it uses the schema without them.
     resolver: zodResolver(editing ? updateEventFormSchema : createEventFormSchema) as never,
     defaultValues: event ? { ...emptyEventForm, ...eventToForm(event) } : emptyEventForm,
   });
   const { errors } = formState;
+  const description = useWatch({ control, name: 'description' });
 
   const saved = () => {
     toast.success('Event saved');
@@ -166,6 +169,11 @@ export function EventFormDialog({ event, onClose, onProblem }: Props) {
                 {...register('seatsAvailable')}
               />
             )}
+            <DescriptionField
+              length={description?.length ?? 0}
+              error={errors.description?.message}
+              {...register('description')}
+            />
             <DialogFooter className="mt-2">
               <Button type="button" variant="outline" onClick={onClose}>
                 Cancel

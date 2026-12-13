@@ -13,6 +13,7 @@ import { BackLink } from '../components/BackLink';
 import { BookingPanel } from '../components/BookingPanel';
 import { DateTile } from '../components/DateTile';
 import { EventActions } from '../components/EventActions';
+import { EventDescription } from '../components/EventDescription';
 import { useEvent } from '../hooks/useEvent';
 import { categoryLabel } from '@/utils/events/categories';
 
@@ -91,6 +92,7 @@ export function EventDetailPage() {
           </li>
         </ul>
         <EventActions event={event} />
+        {event.description && <EventDescription text={event.description} />}
       </div>
       <aside aria-label="Booking">
         <BookingPanel event={event} />

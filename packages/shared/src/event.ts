@@ -47,6 +47,19 @@ const dateField = z.iso
   .datetime({ offset: true, error: 'Use a date and time like 2027-03-06T18:30:00+05:30' })
   .transform((value) => new Date(value));
 
+// E17: optional plain text; empty means none. Left out of an update, the old
+// one is kept, so a client that does not know the field never wipes it.
+export const MAX_DESCRIPTION = 2000;
+const descriptionField = z
+  .string('Description must be text')
+  .trim()
+  .max(MAX_DESCRIPTION, 'Description can be at most 2,000 characters')
+  // Postgres text cannot hold this one character.
+  .refine((value) => !value.includes('\u0000'), 'Description has a character that cannot be saved')
+  .transform((value) => value || null)
+  .nullable()
+  .optional();
+
 // Everything an update may change. Seats are left out on purpose: they change
 // only by booking, cancelling and add-seats. Zod drops any that are sent.
 export const updateEventSchema = z.object({
@@ -56,6 +69,7 @@ export const updateEventSchema = z.object({
   category: categoryField,
   startsAt: dateField,
   price: priceField, // in paise; 0 means free
+  description: descriptionField,
 });
 export type UpdateEventSchema = z.infer<typeof updateEventSchema>;
 
@@ -100,4 +114,5 @@ export type PublicEvent = {
   price: number; // in paise
   seatsAvailable: number;
   sellingFast: boolean; // E16. The numbers behind it are for admins only.
+  description: string | null; // E17: plain text
 };

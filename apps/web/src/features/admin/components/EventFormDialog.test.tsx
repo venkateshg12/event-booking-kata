@@ -401,6 +401,7 @@ describe('EventFormDialog: Edit event', () => {
           category: 'concert',
           startsAt: rock.startsAt,
           price: 60000,
+          description: null,
         },
       },
     ]);

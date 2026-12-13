@@ -131,7 +131,8 @@ apps/web/
     │   │   ├── api/            events.api.ts, events.queries.ts (key + fetch function)
     │   │   ├── hooks/          useEvents, useEvent
     │   │   ├── components/     EventCard, EventGrid, DateTile,
-    │   │   │                   SeatsBadge, BookingPanel, EventActions, ShareButton (X3)
+    │   │   │                   SeatsBadge, BookingPanel, EventActions, ShareButton (X3),
+    │   │   │                   EventDescription (X8)
     │   │   ├── pages/          EventsPage, EventDetailPage
     │   │   ├── utils/          seatState.ts
     │   │   └── index.ts
@@ -146,7 +147,7 @@ apps/web/
     │   │   ├── api/            admin.api.ts, admin.queries.ts
     │   │   ├── hooks/          useAdminEvents, useCreateEvent, useUpdateEvent, useDeleteEvent,
     │   │   │                   useAddSeats, useAdminStats (X6)
-    │   │   ├── components/     EventTable, EventRowCards, EventFormDialog, AddSeatsDialog,
+    │   │   ├── components/     EventTable, EventRowCards, EventFormDialog, DescriptionField (X8), AddSeatsDialog,
     │   │   │                   StatTiles, StatsTable, FillBar, StatsSkeleton (X6)
     │   │   ├── pages/          ManageEventsPage, AdminStatsPage (X6)
     │   │   ├── schemas.ts      the event form in rupees and local time → createEventSchema

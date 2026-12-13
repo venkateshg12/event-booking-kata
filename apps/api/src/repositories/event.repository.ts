@@ -20,6 +20,7 @@ export type NewEvent = {
   startsAt: Date;
   price: number;
   seatsAvailable: number;
+  description?: string | null;
 };
 
 export type EventRecord = NewEvent & { id: string; deletedAt: Date | null };

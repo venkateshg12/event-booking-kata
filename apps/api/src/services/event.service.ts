@@ -61,6 +61,7 @@ const toCachedEvent = (event: EventRecord): CachedEvent => ({
   category: event.category,
   startsAt: event.startsAt.toISOString(),
   price: event.price,
+  description: event.description ?? null,
 });
 
 // `sold` is the tickets in confirmed bookings, read now. Only the yes or no
@@ -108,7 +109,9 @@ export function createEventService({ events, clock, cache }: EventDeps) {
       const live = seats.get(event.id);
       if (!live) return [];
       const sellingFast = isSellingFast(live.available, live.sold);
-      return [{ ...event, seatsAvailable: live.available, sellingFast }];
+      // An entry cached before descriptions existed has none.
+      const description = event.description ?? null;
+      return [{ ...event, description, seatsAvailable: live.available, sellingFast }];
     });
   };
 

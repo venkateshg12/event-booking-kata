@@ -22,7 +22,7 @@ test('an admin writes a description, a visitor reads it, and it can be removed',
   await dialog
     .getByRole('textbox', { name: 'Description' })
     .fill('Doors at 6.\n<b>No</b> cameras.');
-  await expect(dialog.getByText('31/2000')).toBeVisible();
+  await expect(dialog.getByText('30/2000')).toBeVisible();
   await expectNoA11yViolations(page);
   await dialog.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByText('Event saved')).toBeVisible();

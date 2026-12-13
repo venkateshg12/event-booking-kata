@@ -76,6 +76,7 @@ model Event {
   startsAt       DateTime  @db.Timestamptz
   price          Int // in paise
   seatsAvailable Int
+  description    String? // plain text, up to 2,000 characters (E17)
   deletedAt      DateTime? @db.Timestamptz // set instead of deleting the row
   createdAt      DateTime  @default(now()) @db.Timestamptz
 

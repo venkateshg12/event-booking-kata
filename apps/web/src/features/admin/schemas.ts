@@ -64,6 +64,7 @@ const fields = {
   category: z.enum(EVENT_CATEGORIES),
   startsAt,
   price: rupees,
+  description: createEventSchema.shape.description, // trimmed; empty becomes null
 };
 
 export const createEventFormSchema = z
@@ -92,6 +93,7 @@ export const emptyEventForm: CreateEventForm = {
   category: 'concert',
   startsAt: '',
   price: '',
+  description: '',
   seatsAvailable: '',
 };
 
@@ -102,4 +104,5 @@ export const eventToForm = (event: PublicEvent): UpdateEventForm => ({
   category: event.category,
   startsAt: toLocalInput(event.startsAt),
   price: toRupees(event.price),
+  description: event.description ?? '',
 });

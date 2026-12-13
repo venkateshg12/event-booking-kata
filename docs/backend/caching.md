@@ -56,6 +56,7 @@ cache:v1:events:{version}:one:{id}
 - Bumping is one Redis command however many keys exist. No `KEYS` or `SCAN`.
 - **It closes a race** that deleting keys has: a slow request reads the old event, an admin edit deletes the key, then the slow request writes the old data back. With versions, the slow request writes under the old version, which nobody reads.
 - `v1` is the **shape version**: if the cached shape changes in a deploy, it becomes `v2`, and the new code never reads old shapes.
+- `description` (E17) was added without a `v2`: an entry cached before it can only be for an event that has none (writing one bumps the version), so the service reads it as `null`.
 - The bump runs **after** the database change succeeds. If Redis is down at that moment, the bump is lost, and old entries live until their TTL. Every TTL below is chosen with that in mind.
 
 **Why one namespace and not one key per event:** admin edits are rare, and one namespace makes every case right without tracking which list pages contain which event. It is the simplest design that is never wrong for longer than one TTL.
