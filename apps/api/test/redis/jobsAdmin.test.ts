@@ -104,7 +104,12 @@ describe('auth emails on the real queue (J5)', () => {
     const { body } = await request(app).post('/api/auth/register').send(account).expect(201);
     await vi.waitFor(() => expect(sent).toHaveLength(1), { timeout: 5_000 });
 
-    const [job] = await inspect('email').getJobs(['completed']);
+    // The email goes out a moment before BullMQ marks its job completed.
+    const [job] = await vi.waitFor(async () => {
+      const completed = await inspect('email').getJobs(['completed']);
+      expect(completed).toHaveLength(1);
+      return completed;
+    });
     expect(job!.name).toBe('auth.activation');
     expect(job!.data).toEqual({ userId: body.data.id });
     const token = sent[0]!.text.match(/[a-f0-9]{64}/)![0];
