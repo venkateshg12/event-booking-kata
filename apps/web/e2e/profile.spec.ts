@@ -42,5 +42,7 @@ test('a new name shows in the top bar, and a new password logs the other device 
 
   await page.getByRole('button', { name: /^Account menu for / }).click();
   await page.getByRole('menuitem', { name: 'Log out' }).click();
+  // Wait until it is done: opening /login now would cut the request off.
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Log in' })).toBeVisible();
   await logIn(page, { email: USER.email, password: 'meera-secret-456' });
 });
