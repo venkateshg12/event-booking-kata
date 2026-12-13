@@ -371,15 +371,15 @@ Rules were written down first in [docs/decisions.md](docs/decisions.md), then ea
 ### My AI Usage
 
 - **Why I built it:** an Incubyte TDD kata for an internship assessment.
-- **AI used:** Claude Code, to write code, tests and docs, and a second Claude Code session to plan, write prompts, review replies and tidy the docs. I made the commits until the last features, where I let Claude commit.
+- **AI used:** Claude Code was my main tool for building the app: code, tests and docs. Alongside it, I used a separate Claude session and OpenAI to brainstorm, research different approaches and check my choices. The separate Claude session also helped me plan, write prompts, review the work and prepare the deployment. I made the commits until the last features, where I let Claude commit.
 - **What I decided or checked myself:** I approved the business rules before they were built. I put the theme button in the top bar so that guests can use it too. I had the docs renamed to one style, and I left the planned notification bell out to finish the rest properly.
 - **Where the AI was wrong, or I disagreed:**
   - A test Claude wrote expected an empty clipboard, but the test library keeps one for the whole file, so it failed whatever the app did. It was fixed in its own commit, which says so.
-  - Claude suggested making the menus non-modal to pass an accessibility check. The second session advised against it, and I kept them modal, skipping only that one rule while a menu is open.
+  - Claude suggested making the menus non-modal to pass an accessibility check. The separate Claude session advised against it, and I kept them modal, skipping only that one rule while a menu is open.
   - Code Claude wrote returned a 500 for a NUL character in a search and in other inputs. It was fixed test-first.
 - **What I learned:** A failing test can be the test's fault, not the code's. An accessibility checker can report something no user can reach, so it is worth checking before changing the app. Anything that changes with every booking, like seats or "Selling fast", has to be read live, not cached.
 
-The second session drafted these points from the chat history, and I reviewed them. The history is in [prompts/](prompts/), with only passwords and keys, email addresses, phone numbers and local file paths hidden. Test numbers are in the [test report](docs/test-report.md).
+The separate Claude session drafted these points from the chat history, and I reviewed them. The build sessions are in [prompts/](prompts/) (the planning, brainstorming and research chats are not included), with only passwords and keys, email addresses, phone numbers and local file paths hidden. Test numbers are in the [test report](docs/test-report.md).
 
 ## Security and performance
 
