@@ -7,9 +7,10 @@ services:
     runtime: node
     plan: free
     region: ohio # same AWS region as the Neon database (us-east-2); keep Redis Cloud in us-east too
-    # Node comes from .nvmrc. The postinstall builds the shared package and the Prisma client.
+    # Node comes from .nvmrc. "api..." builds the shared package before the API: the postinstall
+    # can't be relied on, as pnpm skips it when a cached install is already up to date.
     # NODE_ENV=development only for the install, so the build tools (TypeScript, Prisma) are installed.
-    buildCommand: corepack enable && NODE_ENV=development pnpm install --frozen-lockfile && pnpm --filter @event-booking/api build
+    buildCommand: corepack enable && NODE_ENV=development pnpm install --frozen-lockfile && pnpm --filter @event-booking/api... build
     # The free plan has no pre-deploy step, so migrations run on start. They only
     # apply what is new, and do nothing when the database is up to date.
     startCommand: pnpm --filter @event-booking/api db:deploy && pnpm --filter @event-booking/api start
@@ -21,6 +22,7 @@ services:
         - apps/api/**
         - packages/shared/**
         - package.json
+        - tsconfig.base.json
         - pnpm-lock.yaml
         - pnpm-workspace.yaml
         - render.yaml
