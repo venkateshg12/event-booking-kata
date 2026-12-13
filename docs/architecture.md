@@ -106,7 +106,8 @@ apps/api/
 
 - **Services depend on interfaces, not implementations.** Repositories, the password hasher, the mailer, Google verification and the clock are passed in. `config/deps.ts` builds the real ones; tests pass fakes.
 - **No `catchError` wrapper**: Express 5 passes any error thrown in an async handler to `errorHandler` by itself.
-- **One `errorHandler` handles every error**: `AppError` (from `appAssert`) becomes its own status, a Zod error becomes 400 with one entry per field, invalid JSON becomes 400, anything else 500.
+- **One `errorHandler` handles every error**: `AppError` (from `appAssert`) becomes its own status, a Zod error becomes 400 with one entry per field, invalid JSON becomes 400, an address Express cannot decode becomes 400, anything else 500.
+- **The NUL character is refused at the door** (`middleware/rejectNul.ts`): Postgres text cannot hold it, so a query string, body or address with one answers 400 before any route runs.
 - **Every response uses the envelope** from `utils/api/apiEnvelope.ts`:
   ```jsonc
   { "status": "success", "data": { ... }, "meta": { ... } }   // ok(data, meta?)

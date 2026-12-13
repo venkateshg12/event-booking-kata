@@ -6,6 +6,7 @@ import { OK, SERVICE_UNAVAILABLE } from './constants/http.js';
 import { authenticate } from './middleware/authenticate.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFound } from './middleware/notFound.js';
+import { rejectNul } from './middleware/rejectNul.js';
 import { requireAdmin } from './middleware/requireAdmin.js';
 import { createRouteLimits } from './middleware/routeLimits.js';
 import { securityHeaders } from './middleware/securityHeaders.js';
@@ -51,6 +52,8 @@ export function createApp(deps: AppDeps = createDeps()): Express {
 
   const limits = createRouteLimits(deps.rateLimits.store, deps.rateLimits.policies);
   app.use('/api', limits.api);
+  // After the limit, so these requests are counted like any other.
+  app.use(rejectNul);
 
   const auth = createAuthService({ ...deps, jobQueue: deps.jobs?.jobQueue });
   const requireLogin = authenticate(deps.sessions, deps.clock);

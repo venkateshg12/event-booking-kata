@@ -37,6 +37,12 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
     return;
   }
 
+  // Express could not decode the address ("%E0%A4%A"), or the body broke off.
+  if (error?.status === BAD_REQUEST) {
+    res.status(BAD_REQUEST).json(fail({ message: 'The request could not be read' }));
+    return;
+  }
+
   // express.json() stops reading at its limit (100 kB).
   if (error?.type === 'entity.too.large') {
     res.status(PAYLOAD_TOO_LARGE).json(fail({ message: 'The request is too large' }));
