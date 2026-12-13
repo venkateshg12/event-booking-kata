@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://seatwise-api.onrender.com/api/:path*"
+      "destination": "https://event-booking-kata-53mm.onrender.com/api/:path*"
     },
     {
       "source": "/((?!api/).*)",
