@@ -12,7 +12,7 @@ Event ticket booking for people who want a seat and organisers who must never se
 ![Express 5](https://img.shields.io/badge/Express-5-333333)
 ![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-336791)
 
-[Docs](docs/README.md) · [Architecture](docs/architecture.md) · [Test report](docs/test-report.md) · [Report a bug](https://github.com/venkateshg12/event-booking-kata/issues)
+[Live demo](https://event-booking-kata-nine.vercel.app) · [Docs](docs/README.md) · [Architecture](docs/architecture.md) · [Test report](docs/test-report.md) · [Report a bug](https://github.com/venkateshg12/event-booking-kata/issues)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/events-dark.png">
@@ -38,7 +38,7 @@ Event ticket booking for people who want a seat and organisers who must never se
 
 Selling seats is simple until two people ask for the last one at the same moment, a click is sent twice, or a confirmation email is lost because a server restarted. Seatwise is a booking app built around those cases: visitors browse events, signed-in users book up to 7 tickets at a time and cancel before the event starts, and admins run the events and see their sales.
 
-It is an Incubyte test-driven development kata, written for an internship assessment. It is a web app and a REST API in one TypeScript repository. There is no payment step and it is not deployed.
+It is an Incubyte test-driven development kata, written for an internship assessment. It is a web app and a REST API in one TypeScript repository. There is no payment step. It runs live at [event-booking-kata-nine.vercel.app](https://event-booking-kata-nine.vercel.app): the web app on Vercel, the API on Render and the database on Neon.
 
 ## Features
 
@@ -47,6 +47,7 @@ It is an Incubyte test-driven development kata, written for an internship assess
 - Browse upcoming events without an account, and filter by name, venue, category, date and price.
 - Sort by date, price or name, and keep the whole search in a link that can be shared.
 - See how many seats are left, when an event is selling fast and when it is sold out.
+- Read the privacy policy and terms, linked from every page.
 
 **Users**
 
@@ -236,31 +237,36 @@ Open <http://localhost:5173>. The API listens on port 4000.
 
 ### Environment variables
 
-API (`apps/api/.env`):
+Every variable, with a comment and a safe example, is in [apps/api/.env.example](apps/api/.env.example) and [apps/web/.env.example](apps/web/.env.example).
 
-| Variable                                           | Required      | Example                                                     | What it is for                                             |
-| -------------------------------------------------- | ------------- | ----------------------------------------------------------- | ---------------------------------------------------------- |
-| `DATABASE_URL`                                     | Yes           | `postgresql://booking:booking@localhost:5440/event_booking` | The database                                               |
-| `JWT_SECRET`                                       | Yes           | 64 hex characters                                           | Signs access tokens                                        |
-| `JWT_REFRESH_SECRET`                               | Yes           | 64 hex characters                                           | Signs refresh tokens                                       |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD`                    | For `db:seed` | `admin@example.com`                                         | The admin account                                          |
-| `REDIS_URL`                                        | No            | `redis://localhost:6390`                                    | Rate limits and job queues. Without it they stay in memory |
-| `REDIS_CACHE_URL`                                  | No            | `redis://localhost:6392`                                    | Event cache. Without it nothing is cached                  |
-| `CLIENT_URL`                                       | No            | `http://localhost:5173`                                     | Where links in emails point                                |
-| `PORT`                                             | No            | `4000`                                                      | API port                                                   |
-| `TRUST_PROXY`                                      | No            | `0`                                                         | Number of proxies in front of the API                      |
-| `START_WORKER_IN_API`                              | No            | `true`                                                      | `false` runs email jobs in their own process               |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`         | No            | from Google Cloud                                           | Google sign-in and Gmail                                   |
-| `GMAIL_SENDER_EMAIL`, `GMAIL_SENDER_REFRESH_TOKEN` | No            | from Google Cloud                                           | Sends real email. Without them emails are printed          |
-| `NODE_ENV`                                         | No            | `production`                                                | Marks cookies `Secure` and blocks the demo seed            |
-| `TEST_DATABASE_URL`, `TEST_REDIS_URL`              | No            | ports 5441 and 6391                                         | Used by the tests only                                     |
+| Variable             | Needed        | What it is for                |
+| -------------------- | ------------- | ----------------------------- |
+| `DATABASE_URL`       | Yes           | PostgreSQL connection         |
+| `JWT_SECRET`         | Yes           | Signs access tokens           |
+| `JWT_REFRESH_SECRET` | Yes           | Signs refresh tokens          |
+| `ADMIN_EMAIL`        | For `db:seed` | Admin login                   |
+| `ADMIN_PASSWORD`     | For `db:seed` | Admin password, 8+ characters |
 
-Web app (`apps/web/.env`, optional):
+<details>
+<summary>Optional variables</summary>
 
-| Variable                | Required | Example                 | What it is for             |
-| ----------------------- | -------- | ----------------------- | -------------------------- |
-| `VITE_GOOGLE_CLIENT_ID` | No       | from Google Cloud       | Shows the Google button    |
-| `VITE_API_PROXY_TARGET` | No       | `http://localhost:4000` | Where Vite forwards `/api` |
+| Variable                     | Default                 | What it is for                                  |
+| ---------------------------- | ----------------------- | ----------------------------------------------- |
+| `REDIS_URL`                  | in memory               | Rate limits and job queues                      |
+| `REDIS_CACHE_URL`            | no cache                | Event cache                                     |
+| `CLIENT_URL`                 | `http://localhost:5173` | Where email links point                         |
+| `PORT`                       | `4000`                  | API port                                        |
+| `TRUST_PROXY`                | `0`                     | Proxies in front of the API                     |
+| `START_WORKER_IN_API`        | `true`                  | `false` runs jobs in their own process          |
+| `NODE_ENV`                   | `development`           | `production` makes cookies `Secure`             |
+| `GOOGLE_CLIENT_ID`           | off                     | Google sign-in                                  |
+| `GOOGLE_CLIENT_SECRET`       | off                     | Google sign-in and Gmail                        |
+| `GMAIL_SENDER_EMAIL`         | off                     | Sender address                                  |
+| `GMAIL_SENDER_REFRESH_TOKEN` | off                     | Sends real email; without it emails are printed |
+| `VITE_GOOGLE_CLIENT_ID`      | off                     | Shows the Google button (web app)               |
+| `VITE_API_PROXY_TARGET`      | `http://localhost:4000` | Where Vite forwards `/api` (web app)            |
+
+</details>
 
 ## API
 
@@ -341,9 +347,9 @@ curl -X POST http://localhost:4000/api/events/EVENT_ID/book \
 | --------------------------------------- | ----- |
 | Shared schemas                          | 121   |
 | API, against a real PostgreSQL          | 804   |
-| Web app, with a fake API                | 621   |
+| Web app, with a fake API                | 626   |
 | Production bundle                       | 4     |
-| Browser journeys (Playwright, Chromium) | 94    |
+| Browser journeys (Playwright, Chromium) | 95    |
 
 All passed on 2026-12-13. Line coverage from `pnpm coverage` is 96.2% for the API, 95.9% for the web app and 98.1% for the shared package. What is not covered is listed in the [test report](docs/test-report.md).
 
@@ -391,7 +397,7 @@ The second session drafted these points from the chat history, and I reviewed th
 ## Known limitations and next steps
 
 - No payment, no choosing of particular seats and no holding seats while deciding.
-- Not deployed. The plan is Vercel for the web app, Render for the API and Neon for the database.
+- The live API runs on Render's free plan, which sleeps after 15 minutes without traffic, so the first request after that can take about a minute.
 - Google sign-in and real email need your own Google credentials, and the tests replace both with fakes.
 - While Redis is down, rate limits count per process.
 - A crash between Gmail accepting an email and the app recording it can send that email twice.

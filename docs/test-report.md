@@ -8,9 +8,9 @@ Numbers from a local run on 2026-12-13 (Linux under WSL 2, Node 22.23.4, pnpm 11
 | ------------------------------ | ---------------------- | ----- | ----- | ---------- |
 | `packages/shared`              | Vitest                 | 4     | 121   | all passed |
 | `apps/api`                     | Vitest and Supertest   | 64    | 804   | all passed |
-| `apps/web`                     | Vitest and MSW (jsdom) | 48    | 621   | all passed |
+| `apps/web`                     | Vitest and MSW (jsdom) | 49    | 626   | all passed |
 | `apps/web` production bundle   | Vitest                 | 1     | 4     | all passed |
-| Browser tests (`apps/web/e2e`) | Playwright (Chromium)  | 23    | 94    | all passed |
+| Browser tests (`apps/web/e2e`) | Playwright (Chromium)  | 24    | 95    | all passed |
 
 `pnpm lint`, `pnpm format:check`, `pnpm typecheck` and `pnpm build` also passed. No test is skipped.
 
@@ -42,7 +42,7 @@ From `pnpm coverage` (V8). Every source file counts, tested or not. The generate
 | Package  | Statements         | Branches         | Functions        | Lines              |
 | -------- | ------------------ | ---------------- | ---------------- | ------------------ |
 | `api`    | 95.25% (1505/1580) | 89.20% (537/602) | 94.65% (443/468) | 96.24% (1359/1412) |
-| `web`    | 95.83% (1380/1440) | 94.77% (726/766) | 94.21% (537/570) | 95.94% (1229/1281) |
+| `web`    | 95.85% (1387/1447) | 94.77% (726/766) | 94.27% (543/576) | 95.96% (1236/1288) |
 | `shared` | 98.11% (52/53)     | 0% (0/2)         | 87.50% (7/8)     | 98.11% (52/53)     |
 
 `shared` is mostly schema declarations. The few lines and branches its own tests miss are also run by the API and web tests, which coverage counts separately.
@@ -53,7 +53,7 @@ From `pnpm coverage` (V8). Every source file counts, tested or not. The generate
 - **The API over HTTP** against a real PostgreSQL: auth, events, bookings, admin, rate limits, caching, security headers and bad input.
 - **Redis going away:** rate limiting, caching and jobs are tested with Redis unreachable.
 - **The web app** with a fake API: pages, forms, loading, empty and error states.
-- **The browser:** the main journeys against the real API and the built web app, and the top bar at 320 px. 17 of the 23 files also run automated accessibility checks (axe).
+- **The browser:** the main journeys against the real API and the built web app, and the top bar at 320 px. 17 of the 24 files also run automated accessibility checks (axe).
 - **The build:** no JavaScript file over 500 kB, and a guest's first load stays under 230 kB gzipped.
 
 ## What is not covered
@@ -63,6 +63,6 @@ From `pnpm coverage` (V8). Every source file counts, tested or not. The generate
 - **Parts of the shadcn/ui components** that the app does not use (`apps/web/src/components/ui/`).
 - **Other browsers.** Playwright runs Chromium only, and no real phone or screen reader was used.
 - **Load and performance.** Nothing measures how many requests the API can take.
-- **Deployment.** The app is not deployed, so no test has run against a hosted copy.
+- **The live site.** The app is deployed, but no automated test runs against the hosted copy.
 - **How emails look** in real mail programs. Tests check their text and HTML, not their appearance.
 - **Visual regressions.** No test compares screenshots.
