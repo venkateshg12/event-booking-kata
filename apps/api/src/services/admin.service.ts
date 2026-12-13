@@ -1,4 +1,4 @@
-import type { AdminEvent, AdminStats } from '@event-booking/shared';
+import type { AdminEvent, AdminStats, EventTime } from '@event-booking/shared';
 
 import type { AdminRepository, EventWithSales } from '../repositories/admin.repository.js';
 import { pageMeta } from '../utils/api/pageMeta.js';
@@ -26,14 +26,20 @@ const fill = (event: EventWithSales) =>
 // Never cached: an admin must see a booking the moment it is made.
 export function createAdminService({ admin, clock }: AdminDeps) {
   return {
-    async events({ page, sort = 'date', ...filters }: SearchQuery) {
+    async events({
+      page,
+      sort = 'date',
+      when = 'upcoming',
+      ...filters
+    }: SearchQuery & { when?: EventTime }) {
       const skip = (page - 1) * PAGE_SIZE;
-      const { events, total } = await admin.search(filters, clock(), skip, PAGE_SIZE, sort);
+      const { events, total } = await admin.search(filters, when, clock(), skip, PAGE_SIZE, sort);
       return { events: events.map(toAdminEvent), meta: pageMeta(page, PAGE_SIZE, total) };
     },
 
-    async stats(): Promise<AdminStats> {
-      const events = await admin.upcoming(clock());
+    // The same totals for either view; `upcomingEvents` is how many were added up.
+    async stats(when: EventTime = 'upcoming'): Promise<AdminStats> {
+      const events = await admin.all(when, clock());
       const sum = (of: (event: EventWithSales) => number) =>
         events.reduce((total, event) => total + of(event), 0);
       return {

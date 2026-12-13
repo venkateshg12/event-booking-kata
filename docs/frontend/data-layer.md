@@ -94,7 +94,7 @@ Hooks use `eventQueries` (`useQuery(eventQueries.detail(id))`); mutations invali
 | ------------- | ------------------------------------------------------------------------------- |
 | `eventKeys`   | `['events','list',query]`, `['events','detail',id]`                             |
 | `bookingKeys` | `['bookings','list',tab]` (X10: `['bookings','list',tab]` as an infinite query) |
-| `adminKeys`   | `['admin','events',query]`, `['admin','stats']` (X6)                            |
+| `adminKeys`   | `['admin','events',query]`, `['admin','stats',view]` (X6, X9)                   |
 | `authKeys`    | none: the user lives in Zustand, `/me` is called by `loadSession` only          |
 | `profileKeys` | none in X5: the profile shows the Zustand user                                  |
 
@@ -117,7 +117,7 @@ One hook per API call. Components call hooks; hooks call API functions.
 | `useLogin`, `useRegister`, `useLogout`, `useGoogleLogin`, `useVerifyEmail`, `useForgotPassword`, `useResetPassword` | mutation | section 4                 | Login-type hooks call `setUser`.                                                                                                     |
 | `useCreateEvent`, `useUpdateEvent`, `useDeleteEvent`, `useAddSeats`                                                 | mutation | section 4                 |                                                                                                                                      |
 | `useAdminEvents(query)`                                                                                             | query    | `adminKeys.events(query)` | `GET /api/admin/events` (X6). Admin queries have `staleTime: 0`: others book all the time, so every visit asks again.                |
-| `useAdminStats()`                                                                                                   | query    | `adminKeys.stats()`       | X6.                                                                                                                                  |
+| `useAdminStats(view)`                                                                                               | query    | `adminKeys.stats(view)`   | X6.                                                                                                                                  |
 | `useUpdateName`, `useChangePassword`                                                                                | mutation | section 4                 | X5.                                                                                                                                  |
 
 ---

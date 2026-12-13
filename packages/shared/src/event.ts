@@ -103,6 +103,16 @@ export const searchEventsSchema = z.object({
 });
 export type SearchEventsSchema = z.infer<typeof searchEventsSchema>;
 
+// E18: admins can also list the events that have started. Only the admin
+// routes know `when`: the public list stays upcoming only (E9).
+export const EVENT_TIMES = ['upcoming', 'past'] as const;
+export type EventTime = (typeof EVENT_TIMES)[number];
+
+export const adminStatsSchema = z.object({
+  when: z.enum(EVENT_TIMES, 'Choose upcoming or past').default('upcoming'),
+});
+export const adminEventsSchema = searchEventsSchema.extend(adminStatsSchema.shape);
+
 // What the API sends back about an event.
 export type PublicEvent = {
   id: string;

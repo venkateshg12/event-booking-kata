@@ -28,7 +28,7 @@ const Field = ({ label, children }: { label: string; children: (id: string) => R
 // Name, venue, category, quick filters, dates, prices (DESIGN §5.6) and the sort. Everything is
 // read from and written to the URL through `api`. Typed text waits 300 ms; chips
 // apply at once, and dates as soon as they are whole. On phones dates, prices and sort fold away.
-export function EventFilters({ api }: { api: EventFiltersApi }) {
+export function EventFilters({ api, past }: { api: EventFiltersApi; past?: boolean }) {
   const { filters, hasFilters, moreCount, textKey, priceKey, setFilters, clear } = api;
   const [moreOpen, setMoreOpen] = useState(false);
   const moreId = useId();
@@ -126,7 +126,12 @@ export function EventFilters({ api }: { api: EventFiltersApi }) {
         </div>
         <Field label="Sort by">
           {(id) => (
-            <SortSelect id={id} value={filters.sort} onChange={(sort) => setFilters({ sort })} />
+            <SortSelect
+              id={id}
+              past={past}
+              value={filters.sort}
+              onChange={(sort) => setFilters({ sort })}
+            />
           )}
         </Field>
       </div>

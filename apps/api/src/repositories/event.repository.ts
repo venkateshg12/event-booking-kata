@@ -2,6 +2,7 @@ import {
   MAX_SEATS,
   type EventCategory,
   type EventSort,
+  type EventTime,
   type SearchEventsSchema,
 } from '@event-booking/shared';
 
@@ -83,26 +84,36 @@ const FIRST_BY: Record<EventSort, Prisma.EventOrderByWithRelationInput[]> = {
   'price-desc': [{ price: 'desc' }],
   name: [{ name: 'asc' }],
 };
-export const orderBy = (sort: EventSort): Prisma.EventOrderByWithRelationInput[] => [
+// Past events (E18) run the other way in time: latest first.
+export const orderBy = (
+  sort: EventSort,
+  time: EventTime = 'upcoming',
+): Prisma.EventOrderByWithRelationInput[] => [
   ...FIRST_BY[sort],
-  { startsAt: 'asc' },
+  { startsAt: time === 'past' ? 'desc' : 'asc' },
   { id: 'asc' },
 ];
 
 const contains = (text?: string) =>
   text ? { contains: text, mode: 'insensitive' as const } : undefined;
 
-// Upcoming, not deleted events that match every filter (E10). Prisma ignores
-// any filter that is undefined.
+// Upcoming events start after `now`; the rest have started. The dates asked for
+// narrow that, and never widen it: in the past view `to` stops at `now`.
+const startsWithin = (now: Date, time: EventTime, from?: Date, to?: Date) =>
+  time === 'past' ? { gte: from, lte: to && to < now ? to : now } : { gt: now, gte: from, lte: to };
+
+// Upcoming (or past), not deleted events that match every filter (E10). Prisma
+// ignores any filter that is undefined.
 export const searchWhere = (
   { name, venue, category, from, to, minPrice, maxPrice }: EventFilters,
   now: Date,
+  time: EventTime = 'upcoming',
 ): Prisma.EventWhereInput => ({
   deletedAt: null,
   name: contains(name),
   venue: contains(venue),
   category,
-  startsAt: { gt: now, gte: from, lte: to },
+  startsAt: startsWithin(now, time, from, to),
   price: { gte: minPrice, lte: maxPrice },
 });
 

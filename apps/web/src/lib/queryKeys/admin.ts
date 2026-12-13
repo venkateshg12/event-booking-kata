@@ -2,5 +2,5 @@
 export const adminKeys = {
   all: ['admin'] as const,
   events: (query: object) => [...adminKeys.all, 'events', query] as const,
-  stats: () => [...adminKeys.all, 'stats'] as const,
+  stats: (query: object) => [...adminKeys.all, 'stats', query] as const,
 };

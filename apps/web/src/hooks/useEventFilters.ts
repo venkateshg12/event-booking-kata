@@ -124,10 +124,11 @@ export function useEventFilters() {
   );
 
   // Not SAME_LIST: clearing removes filters, so typed text goes with them.
-  // The sort is not a filter, so it stays.
+  // The sort and the admin's Upcoming / Past tab are not filters, so they stay.
   const clear = useCallback(() => {
     const { sort } = parseFilters(latest.current);
-    write(new URLSearchParams(sort && { sort }));
+    const tab = latest.current.get('tab');
+    write(new URLSearchParams({ ...(sort && { sort }), ...(tab && { tab }) }));
   }, [write]);
 
   // The query string of another page, with the same filters: for Prev / Next links.

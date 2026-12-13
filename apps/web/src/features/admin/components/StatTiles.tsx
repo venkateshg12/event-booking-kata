@@ -2,10 +2,10 @@ import type { AdminStats } from '@event-booking/shared';
 
 import { formatRupees } from '@/utils/format/price';
 
-// The four totals, over the upcoming events.
-export function StatTiles({ stats }: { stats: AdminStats }) {
+// The four totals, over the upcoming events or the past ones.
+export function StatTiles({ stats, past }: { stats: AdminStats; past: boolean }) {
   const tiles = [
-    ['Upcoming events', String(stats.upcomingEvents)],
+    [past ? 'Past events' : 'Upcoming events', String(stats.upcomingEvents)],
     ['Tickets sold', String(stats.ticketsSold)],
     ['Revenue', formatRupees(stats.revenue)],
     ['Average fill', `${Math.round(stats.averageFill * 100)}%`],

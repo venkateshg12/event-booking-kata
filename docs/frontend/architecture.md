@@ -146,9 +146,9 @@ apps/web/
     │   ├── admin/              loaded lazily (section 7)
     │   │   ├── api/            admin.api.ts, admin.queries.ts
     │   │   ├── hooks/          useAdminEvents, useCreateEvent, useUpdateEvent, useDeleteEvent,
-    │   │   │                   useAddSeats, useAdminStats (X6)
+    │   │   │                   useAddSeats, useAdminStats (X6), useAdminTab (X9)
     │   │   ├── components/     EventTable, EventRowCards, EventFormDialog, DescriptionField (X8), AddSeatsDialog,
-    │   │   │                   StatTiles, StatsTable, FillBar, StatsSkeleton (X6)
+    │   │   │                   StatTiles, StatsTable, FillBar, StatsSkeleton (X6), AdminTabs (X9)
     │   │   ├── pages/          ManageEventsPage, AdminStatsPage (X6)
     │   │   ├── schemas.ts      the event form in rupees and local time → createEventSchema
     │   │   └── index.ts

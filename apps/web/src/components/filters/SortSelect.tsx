@@ -13,11 +13,12 @@ type Props = {
   id: string;
   value?: ChosenSort; // nothing means soonest first
   onChange: (sort: ChosenSort | undefined) => void;
+  past?: boolean; // past events run latest first (E18)
 };
 
 // The browser's own list (E14): it works with the keyboard and on phones, and
 // adds nothing to the first load. Styled like the other boxes.
-export function SortSelect({ id, value, onChange }: Props) {
+export function SortSelect({ id, value, onChange, past = false }: Props) {
   return (
     <select
       id={id}
@@ -30,7 +31,7 @@ export function SortSelect({ id, value, onChange }: Props) {
     >
       {OPTIONS.map(([sort, label]) => (
         <option key={sort} value={sort}>
-          {label}
+          {past && sort === 'date' ? 'Latest' : label}
         </option>
       ))}
     </select>

@@ -152,7 +152,7 @@ Each group is one red commit, then one green commit. **B** groups change the bac
 | B5 + W13 | X5 profile: change name, change password (U1) | ✅ Done |
 | B6 + W14 | X7 "Selling fast" badge (E16)                 | ✅ Done |
 | B7 + W15 | X8 event description (E17)                    | ✅ Done |
-| B8 + W16 | X9 admins see past events (E18)               | ⬜      |
+| B8 + W16 | X9 admins see past events (E18)               | ✅ Done |
 | B9 + W17 | X10 My bookings in pages (B10)                | ⬜      |
 | P2       | Playwright: extra user flows                  | ⬜      |
 

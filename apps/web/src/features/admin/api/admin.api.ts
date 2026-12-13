@@ -14,16 +14,19 @@ import type { EventQuery } from '@/utils/events/filtersToQuery';
 
 // Admin calls. All of them need an admin session; the server checks it too.
 
-// Upcoming events with their sales (E15): the same filters, sort and pages as search.
-export const listAdminEvents = async (query: EventQuery): Promise<Page<AdminEvent>> => {
+// `when` is left out for the upcoming events, the API's default.
+export type AdminView = { when?: 'past' };
+
+// Events with their sales (E15, E18): the same filters, sort and pages as search.
+export const listAdminEvents = async (query: EventQuery & AdminView): Promise<Page<AdminEvent>> => {
   const { data } = await http.get<ApiEnvelope<AdminEvent[], PageMeta>>('/admin/events', {
     params: query,
   });
   return { items: data.data, meta: data.meta! };
 };
 
-export const getAdminStats = async () =>
-  (await http.get<ApiEnvelope<AdminStats>>('/admin/stats')).data.data;
+export const getAdminStats = async (view: AdminView) =>
+  (await http.get<ApiEnvelope<AdminStats>>('/admin/stats', { params: view })).data.data;
 
 export const createEvent = async (body: CreateEventSchema) =>
   (await http.post<ApiEnvelope<PublicEvent>>('/events', body)).data.data;

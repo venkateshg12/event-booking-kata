@@ -7,18 +7,22 @@ import { Pagination } from '@/components/common/Pagination';
 import { QueryState } from '@/components/common/QueryState';
 import { useEventFilters } from '@/hooks/useEventFilters';
 
+import { AdminTabs } from '../components/AdminTabs';
 import { StatsSkeleton } from '../components/StatsSkeleton';
 import { StatsTable } from '../components/StatsTable';
 import { StatTiles } from '../components/StatTiles';
 import { useAdminEvents } from '../hooks/useAdminEvents';
 import { useAdminStats } from '../hooks/useAdminStats';
+import { useAdminTab } from '../hooks/useAdminTab';
 
-// X6. Loaded lazily by the router, like Manage events. Only the page is in the
-// URL: the totals are over every upcoming event, so the table takes no filters.
+// X6. Loaded lazily by the router, like Manage events. Only the tab and the page
+// are in the URL: the totals are over every upcoming (or past) event, so the
+// table takes no filters.
 export function Component() {
   const { filters, setPage, pageSearch } = useEventFilters();
-  const stats = useAdminStats();
-  const events = useAdminEvents({ page: filters.page });
+  const { tab, setTab, view, past } = useAdminTab();
+  const stats = useAdminStats(view);
+  const events = useAdminEvents({ page: filters.page, ...view });
 
   // A page past the end (events started meanwhile, or an old link) shows the last page instead.
   const lastPage = events.data && !events.isPlaceholderData ? events.data.meta.totalPages : 0;
@@ -38,7 +42,8 @@ export function Component() {
 
   return (
     <div className="grid gap-6">
-      <PageHeader title="Stats" description="Sales of the upcoming events." />
+      <PageHeader title="Stats" description={`Sales of the ${tab} events.`} />
+      <AdminTabs value={tab} onChange={setTab} />
       <QueryState
         query={both}
         isEmpty={() => false} // the totals show even with no events
@@ -48,9 +53,9 @@ export function Component() {
       >
         {(loaded) => (
           <>
-            <StatTiles stats={loaded.stats} />
+            <StatTiles stats={loaded.stats} past={past} />
             {loaded.events.items.length === 0 && !pastEnd ? (
-              <EmptyState icon={CalendarX} title="No upcoming events" />
+              <EmptyState icon={CalendarX} title={`No ${tab} events`} />
             ) : (
               <StatsTable events={loaded.events.items} />
             )}

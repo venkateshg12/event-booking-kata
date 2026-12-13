@@ -16,11 +16,13 @@ import { cn } from '@/lib/utils';
 import type { PublicEvent } from '@event-booking/shared';
 
 import { AdminTableSkeleton } from '../components/AdminTableSkeleton';
+import { AdminTabs } from '../components/AdminTabs';
 import { AddSeatsDialog } from '../components/AddSeatsDialog';
 import { EventFormDialog } from '../components/EventFormDialog';
 import { EventRowCards } from '../components/EventRowCards';
 import { EventTable } from '../components/EventTable';
 import { useAdminEvents } from '../hooks/useAdminEvents';
+import { useAdminTab } from '../hooks/useAdminTab';
 import { useDeleteEvent } from '../hooks/useEventMutations';
 
 // DESIGN §5.9. Loaded lazily by the router, so guests never download admin code.
@@ -28,7 +30,8 @@ import { useDeleteEvent } from '../hooks/useEventMutations';
 export function Component() {
   const api = useEventFilters();
   const { query, hasFilters, setPage, pageSearch } = api;
-  const events = useAdminEvents(query);
+  const { tab, setTab, view, past } = useAdminTab();
+  const events = useAdminEvents({ ...query, ...view });
   const { data, isPlaceholderData } = events;
   const { show, popup } = usePopup();
   // 'new' is the create form; an event is the edit form for it.
@@ -69,7 +72,8 @@ export function Component() {
         title="Manage events"
         action={<Button onClick={() => setForm('new')}>New event</Button>}
       />
-      <EventFilters api={api} />
+      <AdminTabs value={tab} onChange={setTab} />
+      <EventFilters api={api} past={past} />
 
       <section aria-label="Events list" className="grid gap-4">
         <QueryState
@@ -84,6 +88,8 @@ export function Component() {
                 title="No events match your filters"
                 text="Change the filters above, or clear them."
               />
+            ) : past ? (
+              <EmptyState icon={CalendarX} title="No past events" />
             ) : (
               <EmptyState
                 icon={CalendarX}
