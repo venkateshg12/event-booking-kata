@@ -8,6 +8,7 @@ Start with the architecture, then the decisions.
 | [decisions.md](decisions.md)       | Design decisions and business rules                        |
 | [design.md](design.md)             | Look, layout, screens, popups and toasts                   |
 | [tracker.md](tracker.md)           | What is built and what is next                             |
+| [test-report.md](test-report.md)   | Test and coverage numbers, and what is not covered         |
 
 ## Backend
 
