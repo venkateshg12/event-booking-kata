@@ -1924,10 +1924,10 @@ export const createDeps = (): AuthDeps => ({
 });
 ```
 
-### 🔁 REPLACE `.env.example`
+### 🔁 REPLACE `apps/api/.env.example`
 
 ```bash
-# Copy to .env and adjust if needed. These match docker-compose.yml.
+# Copy to apps/api/.env and adjust if needed. These match docker-compose.yml.
 # Local-only credentials; never use them in production.
 DATABASE_URL=postgresql://booking:booking@localhost:5440/event_booking
 TEST_DATABASE_URL=postgresql://booking:booking@localhost:5441/event_booking_test
@@ -1966,7 +1966,7 @@ Accounts you made earlier are now "not activated". Logging in sends them a link.
 ### Commit
 
 ```bash
-git add apps/api/prisma apps/api/package.json apps/api/src/config apps/api/src/constants apps/api/src/controllers apps/api/src/repositories apps/api/src/routes apps/api/src/services apps/api/src/utils packages/shared/src .env.example pnpm-lock.yaml
+git add apps/api/prisma apps/api/package.json apps/api/src/config apps/api/src/constants apps/api/src/controllers apps/api/src/repositories apps/api/src/routes apps/api/src/services apps/api/src/utils packages/shared/src apps/api/.env.example pnpm-lock.yaml
 git commit -m "feat: add email activation, password reset and Google sign-in" -m "Claude wrote the code." -m "
 
 Co-authored-by: Claude <claude@users.noreply.github.com>"
@@ -1975,9 +1975,9 @@ git push
 
 ---
 
-## 5. ✏️ `.env`
+## 5. ✏️ `apps/api/.env`
 
-Add these to `.env` (never to `.env.example`, and never commit `.env`):
+Add these to `apps/api/.env` (never to `.env.example`, and never commit `.env`):
 
 ```bash
 CLIENT_URL=http://localhost:5173

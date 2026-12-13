@@ -165,7 +165,7 @@ An audit against the brief found 24 problems (numbered in the audit). They are f
 
 ```bash
 docker compose up -d --wait      # dev and test databases, and Redis (dev, cache, test)
-cp .env.example .env             # then fill JWT_SECRET and JWT_REFRESH_SECRET (openssl rand -hex 32),
+cp apps/api/.env.example apps/api/.env # then fill JWT_SECRET and JWT_REFRESH_SECRET (openssl rand -hex 32),
                                  # ADMIN_EMAIL and ADMIN_PASSWORD; Google/Gmail values are optional
 pnpm install                     # also builds the shared package and the Prisma client
 cd apps/api && pnpm db:migrate && pnpm db:seed && cd ../..
