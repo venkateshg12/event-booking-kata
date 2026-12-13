@@ -34,3 +34,27 @@ export function createLimiterRedis(url: string): Redis {
   });
   return redis;
 }
+
+// For the cache (platform/02 §5). A cache answer that is late is worth
+// nothing, so commands never wait for a connection: while the client is
+// connecting or Redis is down, a command fails at once and the read is a
+// miss. A command that gets no answer in 100 ms fails too.
+export function createCacheRedis(url: string): Redis {
+  const redis = new Redis(url, {
+    enableOfflineQueue: false,
+    maxRetriesPerRequest: 1,
+    commandTimeout: 100,
+    retryStrategy: (times) => Math.min(times * 200, 2000),
+  });
+
+  let down = false;
+  redis.on('error', (error: Error) => {
+    if (down) return;
+    down = true;
+    console.warn(`cache: Redis connection error (${error.message})`);
+  });
+  redis.on('ready', () => {
+    down = false;
+  });
+  return redis;
+}

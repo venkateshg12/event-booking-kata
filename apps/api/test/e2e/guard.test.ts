@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { assertTestDatabase } from './guard.js';
+import { assertTestCache, assertTestDatabase } from './guard.js';
 
 const TEST_URL = 'postgresql://booking:booking@localhost:5441/event_booking_test';
 
@@ -50,5 +50,38 @@ describe('assertTestDatabase: the end-to-end seed only ever touches the test dat
     } catch (error) {
       expect(String(error)).not.toContain('hunter2-secret');
     }
+  });
+});
+
+// The seed empties the e2e API's cache: only ever the test Redis, database 2.
+describe('assertTestCache: the end-to-end seed only ever empties the test cache', () => {
+  it.each([
+    ['localhost', 'redis://localhost:6391/2'],
+    ['127.0.0.1', 'redis://127.0.0.1:6391/2'],
+  ])('accepts the test cache (%s)', (_name, url) => {
+    expect(() => assertTestCache(url)).not.toThrow();
+  });
+
+  it.each([
+    ['the dev cache', 'redis://localhost:6392'],
+    ['the dev limiter and queues', 'redis://localhost:6390'],
+    ['the API tests (database 0)', 'redis://localhost:6391'],
+    ['the API tests, written out', 'redis://localhost:6391/0'],
+    ['the e2e rate limiter (database 1)', 'redis://localhost:6391/1'],
+    ['a remote host with the right port and database', 'redis://cache.example.com:6391/2'],
+    ['a hosted Redis', 'rediss://default:secret@eu1-quiet-sun.upstash.io:6379'],
+    ['something that is not a URL', 'banana'],
+    ['an empty string', ''],
+  ])('refuses %s', (_name, url) => {
+    expect(() => assertTestCache(url)).toThrow(/test cache/i);
+  });
+
+  it('never puts the password in the error message', () => {
+    try {
+      assertTestCache('rediss://default:hunter2-secret@eu1-quiet-sun.upstash.io:6379');
+    } catch (error) {
+      expect(String(error)).not.toContain('hunter2-secret');
+    }
+    expect.assertions(1);
   });
 });

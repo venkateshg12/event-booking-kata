@@ -8,11 +8,15 @@ import type {
   EventRepository,
 } from '../../src/repositories/event.repository.js';
 import type { EventDeps } from '../../src/services/event.service.js';
+import { createMemoryCache } from '../../src/utils/cache/memoryCache.js';
+import type { Cache } from '../../src/utils/cache/types.js';
 
 // In-memory versions of everything the event service needs.
 export function createFakeEventDeps() {
   const records: EventRecord[] = [];
   let now = new Date();
+  // How often each read reached the "database", to see what the cache saved.
+  const calls = { findById: 0, search: 0, seatsFor: 0 };
 
   const find = (id: string) => records.find((event) => event.id === id)!;
 
@@ -31,6 +35,7 @@ export function createFakeEventDeps() {
       return { ...event };
     },
     async findById(id) {
+      calls.findById += 1;
       const event = records.find((record) => record.id === id);
       return event ? { ...event } : null;
     },
@@ -55,15 +60,47 @@ export function createFakeEventDeps() {
       event.seatsAvailable += seats;
       return { ...event };
     },
-    // Filtering and paging are tested against the real database.
-    search: async () => ({ events: [], total: 0 }),
+    // Upcoming events only, earliest first. Filtering and paging are tested
+    // against the real database.
+    async search(_filters, at, skip, take) {
+      calls.search += 1;
+      const upcoming = records
+        .filter((event) => !event.deletedAt && event.startsAt > at)
+        .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+      return {
+        events: upcoming.slice(skip, skip + take).map((e) => ({ ...e })),
+        total: upcoming.length,
+      };
+    },
+    async seatsFor(ids) {
+      calls.seatsFor += 1;
+      return new Map(
+        records
+          .filter((event) => ids.includes(event.id) && !event.deletedAt)
+          .map((event) => [event.id, event.seatsAvailable]),
+      );
+    },
   };
 
-  const deps: EventDeps = { events, clock: () => now };
+  // The memory cache on the same clock, with no jitter; bumps are counted.
+  const memory = createMemoryCache({ now: () => now.getTime(), random: () => 0.5 });
+  const bumps = { count: 0 };
+  const cache: Cache = {
+    getOrSet: (key, ttl, load) => memory.getOrSet(key, ttl, load),
+    key: (namespace, ...parts) => memory.key(namespace, ...parts),
+    bump: async (namespace) => {
+      bumps.count += 1;
+      await memory.bump(namespace);
+    },
+  };
+
+  const deps: EventDeps = { events, clock: () => now, cache };
 
   return {
     deps,
     records,
+    calls,
+    bumps,
     now: () => now,
     advanceTime(ms: number) {
       now = new Date(now.getTime() + ms);

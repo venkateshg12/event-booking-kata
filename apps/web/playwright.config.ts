@@ -1,6 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
 
-import { API_URL, E2E_SECRETS, MAIL_DIR, TEST_DATABASE_URL, WEB_URL } from './e2e/support/env';
+import {
+  API_URL,
+  E2E_SECRETS,
+  MAIL_DIR,
+  TEST_CACHE_URL,
+  TEST_DATABASE_URL,
+  WEB_URL,
+} from './e2e/support/env';
 
 // End-to-end tests (docs/frontend/05 §1): a real browser, the real API, the
 // built web app, and the TEST database. Nothing here can reach the dev database.
@@ -37,6 +44,9 @@ export default defineConfig({
         // The test Redis, database 1, so the API tests (database 0) never
         // share counters with it.
         REDIS_URL: 'redis://localhost:6391/1',
+        // The cache is on, so the browser tests see seats live through it.
+        // Set here, so it is never the dev cache from the shell.
+        REDIS_CACHE_URL: TEST_CACHE_URL,
         TRUST_PROXY: '0',
         // No real Google or Gmail, whatever the shell has.
         GOOGLE_CLIENT_ID: '',

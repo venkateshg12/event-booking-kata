@@ -1,4 +1,5 @@
 import { EVENT_CATEGORIES } from '@event-booking/shared';
+import { Redis } from 'ioredis';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -15,6 +16,8 @@ const login = (email: string, password: string) =>
 const USER = { email: 'asha@example.com', password: 'asha-secret-123', name: 'Asha Rao' };
 const ADMIN = { email: 'admin@example.com', password: 'admin-secret-123', name: 'Dev Admin' };
 const DEV_URL = 'postgresql://booking:booking@localhost:5440/event_booking';
+const TEST_URL = process.env.DATABASE_URL;
+const TEST_CACHE_URL = 'redis://localhost:6391/2'; // as in apps/web/e2e/support/env.ts
 
 beforeEach(async () => {
   await prisma.booking.deleteMany();
@@ -149,5 +152,34 @@ describe('runE2eSeed: what it leaves behind', () => {
     expect(await prisma.user.count()).toBe(2);
     expect(await prisma.booking.count()).toBe(0);
     expect(await prisma.session.count()).toBe(0);
+  });
+});
+
+// The e2e API caches the event list; after a reseed its old entries would
+// show events that are gone.
+describe('runE2eSeed: the cache', () => {
+  it('empties the test cache', async () => {
+    const cache = new Redis(TEST_CACHE_URL);
+    await cache.set('cache:v1:events:0:list:1', '{"events":[],"total":0}');
+
+    await runE2eSeed(TEST_URL, TEST_CACHE_URL);
+
+    expect(await cache.dbsize()).toBe(0);
+    await cache.quit();
+  });
+
+  it('refuses any other Redis, and touches nothing', async () => {
+    await prisma.user.create({
+      data: {
+        name: 'Bystander',
+        email: 'bystander@example.com',
+        passwordHash: 'x',
+        verified: true,
+      },
+    });
+
+    await expect(runE2eSeed(TEST_URL, 'redis://localhost:6392')).rejects.toThrow(/test cache/i);
+
+    expect(await prisma.user.count()).toBe(1);
   });
 });
