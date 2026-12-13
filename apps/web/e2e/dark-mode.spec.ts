@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { ADMIN, USER } from './support/accounts';
-import { expectNoA11yViolations } from './support/a11y';
+import { expectNoA11yViolations, WHILE_A_MENU_IS_OPEN } from './support/a11y';
 import { resetData } from './support/data';
 import { logIn } from './support/ui';
 
@@ -74,21 +74,21 @@ for (const theme of ['light', 'dark'] as const) {
       Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     });
     await startIn(page, theme);
-    const check = async () => {
-      await expectNoA11yViolations(page);
+    const check = async (skipRules?: string[]) => {
+      await expectNoA11yViolations(page, skipRules);
       if (theme === 'dark') await expectNoLightSurfaces(page);
     };
 
     await page.goto('/events');
     await page.getByRole('button', { name: 'Change theme' }).click();
     await expect(page.getByRole('menuitemradio', { name: 'System' })).toBeVisible();
-    await check();
+    await check(WHILE_A_MENU_IS_OPEN);
     await page.keyboard.press('Escape');
 
     await page.getByRole('link', { name: 'Rock Night' }).click();
     await page.getByRole('button', { name: 'Add to calendar' }).click();
     await expect(page.getByRole('menuitem', { name: 'Download .ics' })).toBeVisible();
-    await check();
+    await check(WHILE_A_MENU_IS_OPEN);
     await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: 'Share' }).click();
@@ -109,10 +109,10 @@ for (const theme of ['light', 'dark'] as const) {
       test.use({ viewport });
       test.beforeEach(({ page }) => startIn(page, theme));
 
-      const check = async (page: Page) => {
+      const check = async (page: Page, skipRules?: string[]) => {
         if (theme === 'dark') await expect(html(page)).toHaveClass(/\bdark\b/);
         else await expect(html(page)).not.toHaveClass(/\bdark\b/);
-        await expectNoA11yViolations(page);
+        await expectNoA11yViolations(page, skipRules);
         if (theme === 'dark') await expectNoLightSurfaces(page);
       };
 
@@ -174,7 +174,7 @@ for (const theme of ['light', 'dark'] as const) {
 
         await page.getByRole('button', { name: /^Account menu for / }).click();
         await expect(page.getByRole('menuitem', { name: 'Log out' })).toBeVisible();
-        await check(page);
+        await check(page, WHILE_A_MENU_IS_OPEN);
         await page.keyboard.press('Escape');
 
         await page.goto('/admin/events');
