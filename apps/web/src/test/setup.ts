@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { toast } from 'sonner';
 import { afterAll, afterEach, beforeAll, expect } from 'vitest';
 
@@ -8,6 +8,10 @@ import { useAuthStore } from '@/features/auth';
 import { queryClient } from '@/lib/queryClient';
 
 import { server, unplanned } from './server';
+
+// The first test of a file waits for a lazy page to be compiled; with all the
+// packages testing at once that can pass the 1 s findBy waits by default.
+configure({ asyncUtilTimeout: 4000 });
 
 // jsdom has no layout engine. Radix menus and dialogs call these, so give
 // them harmless stand-ins.

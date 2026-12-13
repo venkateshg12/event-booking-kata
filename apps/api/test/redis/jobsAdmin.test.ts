@@ -105,11 +105,16 @@ describe('auth emails on the real queue (J5)', () => {
     await vi.waitFor(() => expect(sent).toHaveLength(1), { timeout: 5_000 });
 
     // The email goes out a moment before BullMQ marks its job completed.
-    const [job] = await vi.waitFor(async () => {
-      const completed = await inspect('email').getJobs(['completed']);
-      expect(completed).toHaveLength(1);
-      return completed;
-    });
+    // Looked up by user, so a job left over from the test before is not taken for it.
+    const job = await vi.waitFor(
+      async () => {
+        const completed = await inspect('email').getJobs(['completed']);
+        const mine = completed.find((done) => done.data.userId === body.data.id);
+        expect(mine).toBeDefined();
+        return mine;
+      },
+      { timeout: 5_000 },
+    );
     expect(job!.name).toBe('auth.activation');
     expect(job!.data).toEqual({ userId: body.data.id });
     const token = sent[0]!.text.match(/[a-f0-9]{64}/)![0];
