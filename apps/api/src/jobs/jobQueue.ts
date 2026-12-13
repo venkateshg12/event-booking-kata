@@ -72,6 +72,9 @@ export function createBullJobQueue({ redisUrl, prefix = 'bull', backoffDelayMs }
       ];
     }),
   ) as Record<QueueName, Queue>;
+  // A queue with no 'error' listener prints every connection error with its
+  // stack, again on each reconnect. The connection reports an outage once.
+  for (const queue of Object.values(queues)) queue.on('error', () => {});
 
   // BullMQ waits for a connection however long Redis is down; the relay
   // must not, or it would hang instead of backing off. So: wait for the

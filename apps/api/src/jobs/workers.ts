@@ -58,8 +58,16 @@ export function startWorkers({
   });
 
   return {
-    // Lets the running jobs finish first.
+    // Lets the running jobs finish first. While Redis is down, a running job
+    // can't be marked finished anyway, and BullMQ would wait for Redis to
+    // come back before closing: so close without waiting. Such a job is
+    // found stalled and runs again (at-least-once, platform/03 §5).
     async close() {
+      if (connection.status !== 'ready') {
+        connection.disconnect();
+        await Promise.allSettled(workers.map((worker) => worker.close(true)));
+        return;
+      }
       await Promise.all(workers.map((worker) => worker.close()));
       connection.disconnect();
     },
