@@ -20,6 +20,8 @@
     "e2e:server": "tsx test/e2e/server.ts"
   },
   "dependencies": {
+    "@bull-board/api": "9.14.0",
+    "@bull-board/express": "9.14.0",
     "@event-booking/shared": "workspace:*",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",

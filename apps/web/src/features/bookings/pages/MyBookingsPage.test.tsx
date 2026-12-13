@@ -272,6 +272,14 @@ describe('My bookings: cancelling', () => {
     expect(api.cancels).toEqual(['b-jazz']);
   });
 
+  it('says in the toast that a confirmation has been emailed (platform/03 §9)', async () => {
+    const { user, popup } = await askToCancel('Jazz Evening');
+
+    await user.click(popup.getByRole('button', { name: 'Yes, cancel it' }));
+
+    expect(await screen.findByText("We've emailed you a confirmation.")).toBeVisible();
+  });
+
   it('turns the card to Cancelled at once, without waiting for the list to reload', async () => {
     const { api, user, popup } = await askToCancel();
     const release = api.hold(); // the reloaded list will not arrive until we say so
