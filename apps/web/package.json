@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
     "test": "vitest run && vitest run -c vitest.bundle.config.ts",
+    "coverage": "vitest run --coverage",
     "e2e": "playwright test"
   },
   "dependencies": {
@@ -45,6 +46,7 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "@vitest/coverage-v8": "5.1.2",
     "jsdom": "31.2.0",
     "msw": "3.0.10",
     "typescript": "6.0.3",

@@ -12,6 +12,13 @@ const testRedisUrl = process.env.TEST_REDIS_URL ?? 'redis://localhost:6391';
 export default defineConfig({
   test: {
     include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
+    // `pnpm coverage`: every source file counts, tested or not. The Prisma
+    // client is generated, so it is left out.
+    coverage: {
+      include: ['src/**/*.ts'],
+      exclude: ['src/generated/**', 'src/**/*.test.ts'],
+      reporter: ['text', 'text-summary'],
+    },
     env: {
       NODE_ENV: 'test',
       DATABASE_URL: testDatabaseUrl,

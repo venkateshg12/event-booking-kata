@@ -13,6 +13,13 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    // `pnpm coverage`: every source file counts, tested or not, except the
+    // tests' own helpers.
+    coverage: {
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/test/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.d.ts'],
+      reporter: ['text', 'text-summary'],
+    },
     // Dates show in the user's time zone; tests pin one so results don't depend on the machine.
     // The Google button is off unless a test turns it on: a developer's own
     // apps/web/.env (which Vite loads) must not change test results.
