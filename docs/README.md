@@ -9,6 +9,7 @@ Start with the architecture, then the decisions.
 | [design.md](design.md)             | Look, layout, screens, popups and toasts                   |
 | [tracker.md](tracker.md)           | What is built and what is next                             |
 | [test-report.md](test-report.md)   | Test and coverage numbers, and what is not covered         |
+| [adr/](adr/)                       | One record per major engineering decision                  |
 
 ## Backend
 

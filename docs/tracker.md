@@ -167,6 +167,7 @@ E12 reviewed (goes in with B2). E14–E18, U1 and B10 approved; each goes into d
 | F1   | The app is called **Seatwise**: logo, favicon, tab titles, calendar file, emails; 320px bar | ✅ Done |
 | F2   | 500s from a NUL character or a badly encoded address are now 400                            | ✅ Done |
 | F3   | Coverage (`pnpm coverage`) and [test report](test-report.md)                                | ✅ Done |
+| F4   | Screenshots, [README](../README.md), architecture, ADRs, CONTRIBUTING                       | ✅ Done |
 
 ### Audit fixes (in this order, before the extras)
 

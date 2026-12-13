@@ -187,20 +187,20 @@ A changed password also removes the unused reset links, so an old email can't un
 
 ### Bookings
 
-| #   | Rule                                                                                                                                                       |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| B1  | **Tickets per booking:** a whole number from 1 to **7**, and never more than the seats left. Invalid requests are rejected and seats do not change.        |
-| B2  | **No per-user limit.** The same user can book the same event again as many times as they want; each booking is separate.                                   |
-| B3  | **Admins can book tickets too.**                                                                                                                           |
-| B4  | **Events that have started cannot be booked.**                                                                                                             |
-| B5  | **Two people booking at once:** one transaction with a conditional update ("decrease seats by n only where seats ≥ n"), then the booking insert.           |
-| B6  | **Booking record:** user, event, tickets, total price (price at booking time × tickets, in paise), booked-at time, status (confirmed or cancelled).        |
-| B7  | **Cancelling:** only before the event starts. Someone else's booking returns **403**. A booking cannot be cancelled twice.                                 |
-| B8  | **Cancelling twice at once:** one transaction; mark cancelled only where the status is still confirmed, and return the tickets only if that changed a row. |
-| B9  | **My Bookings** has tabs: **All, Upcoming, Past, Cancelled**, newest first.                                                                                |
-| B10 | **My Bookings is paged:** 10 bookings a page, newest first, with the same `meta` as events.                                                                |
-| B11 | **Idempotency-Key (optional header on booking).** See below.                                                                                               |
-| B12 | **The database keeps the rules too:** CHECK constraints for seats (0 to 1,000,000), price (0 or more), tickets (1 or more) and total (0 or more).          |
+| #   | Rule                                                                                                                                                                                                     |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B1  | **Tickets per booking:** a whole number from 1 to **7**, and never more than the seats left. Invalid requests are rejected and seats do not change.                                                      |
+| B2  | **No per-user limit.** The same user can book the same event again as many times as they want; each booking is separate.                                                                                 |
+| B3  | **Admins can book tickets too.**                                                                                                                                                                         |
+| B4  | **Events that have started cannot be booked.**                                                                                                                                                           |
+| B5  | **Two people booking at once:** one transaction that inserts the booking, then takes the seats with a conditional update ("decrease seats by n only where seats ≥ n"); no row changed rolls it all back. |
+| B6  | **Booking record:** user, event, tickets, total price (price at booking time × tickets, in paise), booked-at time, status (confirmed or cancelled).                                                      |
+| B7  | **Cancelling:** only before the event starts. Someone else's booking returns **403**. A booking cannot be cancelled twice.                                                                               |
+| B8  | **Cancelling twice at once:** one transaction; mark cancelled only where the status is still confirmed, and return the tickets only if that changed a row.                                               |
+| B9  | **My Bookings** has tabs: **All, Upcoming, Past, Cancelled**, newest first.                                                                                                                              |
+| B10 | **My Bookings is paged:** 10 bookings a page, newest first, with the same `meta` as events.                                                                                                              |
+| B11 | **Idempotency-Key (optional header on booking).** See below.                                                                                                                                             |
+| B12 | **The database keeps the rules too:** CHECK constraints for seats (0 to 1,000,000), price (0 or more), tickets (1 or more) and total (0 or more).                                                        |
 
 #### B11: Idempotency-Key
 
