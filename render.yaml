@@ -1,0 +1,64 @@
+# Render Blueprint for the API (the web app is on Vercel, which forwards /api here).
+# New > Blueprint in the Render dashboard, pick this repo, then fill in the
+# values marked sync: false. Render keeps them; this file never holds a secret.
+services:
+  - type: web
+    name: seatwise-api
+    runtime: node
+    plan: free
+    region: singapore # closest to India; put Neon and Redis Cloud in the same region
+    # Node comes from .nvmrc. The postinstall builds the shared package and the Prisma client.
+    # NODE_ENV=development only for the install, so the build tools (TypeScript, Prisma) are installed.
+    buildCommand: corepack enable && NODE_ENV=development pnpm install --frozen-lockfile && pnpm --filter @event-booking/api build
+    # The free plan has no pre-deploy step, so migrations run on start. They only
+    # apply what is new, and do nothing when the database is up to date.
+    startCommand: pnpm --filter @event-booking/api db:deploy && pnpm --filter @event-booking/api start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    # Redeploy only when the API, the shared package or the dependencies change.
+    buildFilter:
+      paths:
+        - apps/api/**
+        - packages/shared/**
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - render.yaml
+      ignoredPaths:
+        - apps/api/test/**
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Neon: the pooled connection string, with ?sslmode=require.
+      - key: DATABASE_URL
+        sync: false
+      # Redis Cloud: redis://default:<password>@<host>:<port> (rediss:// if TLS is on).
+      # This one needs the eviction policy set to noeviction (jobs and rate limits).
+      - key: REDIS_URL
+        sync: false
+      # A second Redis Cloud database for the cache; its default eviction is fine.
+      - key: REDIS_CACHE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      # The Vercel address, such as https://seatwise.vercel.app. Email links point here.
+      - key: CLIENT_URL
+        sync: false
+      # Vercel's rewrite, then Render's proxy. Check after deploy: log req.ip for one
+      # request and compare it with your real address (docs/backend/rate-limiting.md §4).
+      - key: TRUST_PROXY
+        value: '2'
+      # Free plan: no separate worker, so the jobs run inside the API.
+      - key: START_WORKER_IN_API
+        value: 'true'
+      # Optional: leave empty to turn Google sign-in off and print emails in the log.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GMAIL_SENDER_REFRESH_TOKEN
+        sync: false
+      - key: GMAIL_SENDER_EMAIL
+        sync: false
