@@ -107,11 +107,11 @@ export const createAuthController = (auth: AuthService): AuthController => ({
   },
 
   // Never fails for a guest, so a first visit makes no failing request.
+  // It never touches cookies, even dead ones: clearing them could land after a
+  // sign-in and wipe its new ones. They are rejected everywhere anyway.
   session: async (req, res) => {
     const token: unknown = req.cookies?.accessToken;
     const user = typeof token === 'string' ? await auth.sessionUser(token) : null;
-    // A cookie that names nobody is dead: remove it and its refresh cookie.
-    if (token !== undefined && !user) clearAuthCookies(res);
     res.status(OK).json(ok({ user }));
   },
 

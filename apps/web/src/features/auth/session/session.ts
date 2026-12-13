@@ -11,8 +11,27 @@ export function clearSession() {
   queryClient.clear();
 }
 
+// The start-up check while it runs; done until it has been started.
+let startUpCheck: Promise<void> = Promise.resolve();
+// The longest a sign-in waits for it: a reply that never comes must not block.
+const WAIT_AT_MOST_MS = 5_000;
+
 // Called once when the app starts. Public pages don't wait for it.
-export async function loadSession() {
+export function loadSession() {
+  startUpCheck = checkSession();
+  return startUpCheck;
+}
+
+// For a sign-in that can run beside the check (the activation link). Waiting
+// keeps the check's refresh from setting an older account's cookies over the
+// new ones. Resolves when the check ends, however it ends, or after 5 seconds.
+export const afterStartUpCheck = () =>
+  Promise.race([
+    startUpCheck,
+    new Promise<void>((resolve) => setTimeout(resolve, WAIT_AT_MOST_MS)),
+  ]);
+
+async function checkSession() {
   let checking = true;
   // From now on, a session that can't be refreshed logs the user out.
   // A guest has nothing private to clear: wiping the cache would also drop
@@ -24,8 +43,9 @@ export async function loadSession() {
     else useAuthStore.getState().clearUser();
   });
 
-  // Someone can sign in while this runs (the link in the activation email).
-  // The answer is then about the past, so it is used only if nobody has.
+  // Someone can sign in while this runs (the activation link, once it has
+  // waited long enough). The answer is then about the past, so it is used
+  // only if nobody has.
   const unanswered = () => useAuthStore.getState().status === 'loading';
 
   try {

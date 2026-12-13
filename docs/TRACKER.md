@@ -56,6 +56,7 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 - Fixed after W8: half-typed text in a price box (`-`, `1e`, `5-`) removed the price in use, because a number box reports it as empty. It is no longer sent; it stays in the box while typing (so `1e3` can be finished) and leaving the box shows the price in use again. Covered in Playwright only: jsdom can't produce this state.
 - Fixed after W8: a name or venue over 100 characters (the most the search takes) emptied the box and dropped that filter; both boxes now stop at 100. The "nothing matches" message said "Try different words" even with only a chip on; it now says to change or clear the filters.
 - Test warnings fixed: web tests that only passed through My bookings had no fake reply for its list, which printed MSW errors under load and still passed. The default replies now include an empty list, and any request without a reply fails its test.
+- Fixed after audit group 4: the start-up session check cleared dead cookies, and a reply that arrived after a sign-in would have cleared the new ones. It no longer sends any cookie, and activation waits for it (at most 5 seconds), which also keeps its refresh from overwriting the new account's cookies.
 - Audit group 1 (see "Audit fixes" below): the web app books with `POST /api/events/:id/book` and an `Idempotency-Key`, lists with `GET /api/bookings/me`; a double click sends one booking; Book is turned off with its reason ("Sold out", "Started") instead of removed; the admin forms say the price and seat limits; the filter text boxes no longer flash the old text while the URL catches up, and keep typing that is newer than the commit that arrives.
 
 **Shared package**
@@ -113,7 +114,7 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 
 **Install:** `pnpm install` builds the shared package and generates the Prisma client (root `postinstall`), so a fresh clone can run `db:seed` straight away.
 
-**Tests:** 643 API (unit + Supertest, 40 of them for the end-to-end seed, 54 against the test Redis; one contract suite runs on both rate-limit stores, another on both caches), 104 shared and 513 web (Vitest + Testing Library + MSW, 4 of them a check of the production build), all passing; plus 50 Playwright tests (`pnpm --filter @event-booking/web e2e`, run in CI by the `e2e` job, with the cache and the job queues on; they also pass with no Redis). Without Redis, every API test passes but the 54 Redis ones.
+**Tests:** 643 API (unit + Supertest, 40 of them for the end-to-end seed, 54 against the test Redis; one contract suite runs on both rate-limit stores, another on both caches), 104 shared and 515 web (Vitest + Testing Library + MSW, 4 of them a check of the production build), all passing; plus 50 Playwright tests (`pnpm --filter @event-booking/web e2e`, run in CI by the `e2e` job, with the cache and the job queues on; they also pass with no Redis). Without Redis, every API test passes but the 54 Redis ones.
 
 ## Next: frontend (step 5)
 

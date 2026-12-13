@@ -170,6 +170,8 @@ loadSession:
     no reply → clearUser()
 ```
 
+The activation page sends its request as soon as it opens, so it first waits for this check (`afterStartUpCheck`, at most 5 seconds; a failed check counts as done). Otherwise the check's refresh could set an older account's cookies over the new ones. Login and Google need nothing: `GuestOnly` shows the splash until the check ends.
+
 | Page while `status === 'loading'`   | Shows                                                                                                                                      |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `/events`, `/events/:id`, 404       | The page right away. In the top bar, the account area shows a small skeleton circle (not "Log in", which would flash for logged-in users). |
