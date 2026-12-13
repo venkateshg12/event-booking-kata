@@ -120,6 +120,7 @@ describe.each(['/api/events', '/api/events/search'])('GET %s is open to everyone
     expect(Object.keys(event).sort()).toEqual([
       'category',
       'code',
+      'description',
       'id',
       'name',
       'price',
@@ -151,6 +152,7 @@ describe('GET /api/events/:id (E12)', () => {
   const PUBLIC_EVENT_KEYS = [
     'category',
     'code',
+    'description',
     'id',
     'name',
     'price',
@@ -176,6 +178,7 @@ describe('GET /api/events/:id (E12)', () => {
       price: 50000,
       seatsAvailable: 100,
       sellingFast: false,
+      description: null,
     });
   });
 

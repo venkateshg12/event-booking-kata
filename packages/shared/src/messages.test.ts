@@ -100,6 +100,8 @@ const cases: Array<[string, z.ZodType, unknown]> = [
   ['profile: name too long', updateNameSchema, { name: 'a'.repeat(101) }],
   ['change password: nothing sent', changePasswordSchema, {}],
   ['change password: short', changePasswordSchema, { currentPassword: '', password: 'short' }],
+  ['event: description too long', updateEventSchema, { description: 'a'.repeat(2001) }],
+  ['event: description not text', updateEventSchema, { description: 5 }],
   ['search: bad sort', searchEventsSchema, { sort: 'oldest' }],
   ['search: too big', searchEventsSchema, { minPrice: '99999999999', page: '99999999999' }],
 ];

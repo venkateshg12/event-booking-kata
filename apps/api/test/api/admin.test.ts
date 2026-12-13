@@ -109,6 +109,7 @@ describe('GET /api/admin/events', () => {
         price: 50000,
         seatsAvailable: 100,
         sellingFast: false,
+        description: null,
         totalSeats: 100,
         ticketsSold: 0,
         revenue: 0,

@@ -11,5 +11,6 @@ export const makeEvent = (overrides: Partial<PublicEvent> = {}): PublicEvent => 
   price: 50000,
   seatsAvailable: 48,
   sellingFast: false,
+  description: null,
   ...overrides,
 });

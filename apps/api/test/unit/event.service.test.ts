@@ -87,6 +87,7 @@ describe('get', () => {
       price: 50000,
       seatsAvailable: 100,
       sellingFast: false,
+      description: null,
     });
   });
 

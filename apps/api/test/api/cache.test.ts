@@ -141,6 +141,21 @@ describe('with the cache on', () => {
     expect((await listed())[0]).toMatchObject({ sellingFast: false });
   });
 
+  // E17: entries cached before the field existed have no description.
+  it('gives null for an entry cached without a description', async () => {
+    const { id } = await createEvent();
+    await listed();
+    await page(id).expect(200);
+    await redis.ping();
+    for (const key of await redis.keys('cache:v1:events:*')) {
+      const old = (await redis.get(key))!.replaceAll(/,?"description":null/g, '');
+      await redis.set(key, old, 'KEEPTTL');
+    }
+
+    expect((await listed())[0]).toMatchObject({ description: null });
+    expect((await page(id)).body.data).toMatchObject({ description: null });
+  });
+
   it('does not bump the version for a booking, a cancel or add-seats', async () => {
     const { id } = await createEvent();
     const before = await version();

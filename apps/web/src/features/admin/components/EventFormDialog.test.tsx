@@ -109,6 +109,7 @@ describe('EventFormDialog: New event', () => {
       startsAt: STARTS_ISO,
       price: 49950,
       seatsAvailable: 100,
+      description: null,
     });
   });
 
