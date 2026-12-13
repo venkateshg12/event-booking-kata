@@ -69,6 +69,31 @@ describe('the list and search (C3)', () => {
     expect(fakes.calls.search).toBe(3);
   });
 
+  // E14: the order is part of the key.
+  it('caches each sort apart, for the list and for a search', async () => {
+    const all = async () => {
+      await list();
+      await events.search({ page: 1, sort: 'name' });
+      await events.search({ page: 1, sort: 'price-asc' });
+      await events.search({ page: 1, sort: 'price-desc' });
+      await events.search({ page: 1, venue: 'Hall' });
+      await events.search({ page: 1, venue: 'Hall', sort: 'name' });
+    };
+
+    await all();
+    expect(fakes.calls.search).toBe(6);
+
+    await all();
+    expect(fakes.calls.search).toBe(6);
+  });
+
+  it('shares one entry between no sort and sort=date', async () => {
+    await list();
+    await events.search({ page: 1, sort: 'date' });
+
+    expect(fakes.calls.search).toBe(1);
+  });
+
   it('shares one entry between the list and a search with only empty filters', async () => {
     await list();
     await events.search({ page: 1, name: '', venue: '' });

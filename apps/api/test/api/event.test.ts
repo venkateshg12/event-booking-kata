@@ -584,3 +584,106 @@ describe('GET /api/events/search (E10)', () => {
     await user.get('/api/events/search').query({ category: 'party' }).expect(400);
   });
 });
+
+// E14.
+describe.each(['/api/events', '/api/events/search'])('GET %s sorted', (path) => {
+  const get = (query: object) => request(app).get(path).query(query);
+
+  const day = (days: number) => inDays(days);
+
+  beforeEach(async () => {
+    await insert({ code: 'B', name: 'beta Bash', price: 30000, startsAt: day(1) });
+    await insert({ code: 'G', name: 'Gamma Gala', price: 10000, startsAt: day(2) });
+    await insert({ code: 'A', name: 'alpha Jam', price: 20000, startsAt: day(3) });
+    await insert({ code: 'D', name: 'Delta Days', price: 20000, startsAt: day(4) });
+  });
+
+  it.each([
+    ['nothing: soonest first', {}, ['B', 'G', 'A', 'D']],
+    ['date', { sort: 'date' }, ['B', 'G', 'A', 'D']],
+    ['price-asc, equal prices soonest first', { sort: 'price-asc' }, ['G', 'A', 'D', 'B']],
+    ['price-desc, equal prices soonest first', { sort: 'price-desc' }, ['B', 'A', 'D', 'G']],
+    ['name, ignoring case', { sort: 'name' }, ['A', 'B', 'D', 'G']],
+  ])('orders by %s', async (_case, query, expected) => {
+    const res = await get(query).expect(200);
+
+    expect(codes(res)).toEqual(expected);
+  });
+
+  it('puts names that differ only in case in start-time order', async () => {
+    await insert({ code: 'ROCK-3', name: 'ROCK NIGHT', startsAt: day(15) });
+    await insert({ code: 'ROCK-1', name: 'Rock Night', startsAt: day(5) });
+    await insert({ code: 'ROCK-2', name: 'rock night', startsAt: day(10) });
+
+    const res = await get({ sort: 'name' }).expect(200);
+
+    expect(codes(res).slice(-3)).toEqual(['ROCK-1', 'ROCK-2', 'ROCK-3']);
+  });
+
+  it.each(['oldest', ''])('returns 400 for sort=%j', async (sort) => {
+    const res = await get({ sort }).expect(400);
+
+    expect(res.body.errors).toEqual([expect.objectContaining({ field: 'sort' })]);
+  });
+
+  it('returns 400 for two sorts at once', async () => {
+    await request(app).get(`${path}?sort=name&sort=date`).expect(400);
+  });
+});
+
+// Many events that tie on the sorted value, and on the start time too.
+describe.each(['date', 'price-asc', 'price-desc', 'name'] as const)(
+  'pages sorted by %s with ties',
+  (sort) => {
+    const starts = [inDays(5), inDays(6)];
+    // Ids in no particular order, so insertion order cannot stand in for them.
+    const events = Array.from({ length: 30 }, (_, n) => ({
+      ...newEvent({
+        code: `TIE-${n}`,
+        name: ['Show', 'gala', 'show', 'GALA'][n % 4]!,
+        price: Math.floor(n / 4) % 2 ? 200 : 100,
+        startsAt: starts[Math.floor(n / 2) % 2]!,
+      }),
+      id: `evt-${String((n * 7) % 30).padStart(2, '0')}`,
+    }));
+
+    const compare = (a: (typeof events)[number], b: (typeof events)[number]) =>
+      (sort === 'price-asc' ? a.price - b.price : 0) ||
+      (sort === 'price-desc' ? b.price - a.price : 0) ||
+      (sort === 'name' ? a.name.toLowerCase().localeCompare(b.name.toLowerCase()) : 0) ||
+      a.startsAt.localeCompare(b.startsAt) ||
+      a.id.localeCompare(b.id);
+
+    it('never repeats or skips an event, and breaks ties by start time then id', async () => {
+      await prisma.event.createMany({ data: events });
+
+      const seen: string[] = [];
+      for (const page of [1, 2, 3]) {
+        const res = await request(app).get('/api/events').query({ sort, page }).expect(200);
+        seen.push(...res.body.data.map((event: { id: string }) => event.id));
+      }
+
+      expect(seen).toEqual([...events].sort(compare).map((event) => event.id));
+    });
+  },
+);
+
+describe('GET /api/events/search, sorted with filters and pages (E14)', () => {
+  it('sorts only the matching events, across pages', async () => {
+    for (let n = 1; n <= 14; n++) {
+      await insert({ code: `HALL-${n}`, venue: 'Town Hall', price: n * 100, startsAt: inDays(n) });
+    }
+    await insert({ code: 'OTHER', venue: 'Palace Grounds', price: 99999 });
+
+    const query = { venue: 'hall', sort: 'price-desc' };
+    const first = await request(app).get('/api/events/search').query(query).expect(200);
+    const second = await request(app)
+      .get('/api/events/search')
+      .query({ ...query, page: 2 })
+      .expect(200);
+
+    expect(codes(first)).toEqual(Array.from({ length: 12 }, (_, i) => `HALL-${14 - i}`));
+    expect(codes(second)).toEqual(['HALL-2', 'HALL-1']);
+    expect(second.body.meta).toEqual({ page: 2, pageSize: 12, total: 14, totalPages: 2 });
+  });
+});

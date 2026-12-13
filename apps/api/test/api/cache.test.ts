@@ -95,6 +95,20 @@ describe('with the cache on', () => {
     expect(keys.some((key) => key.endsWith(`:one:${id}`))).toBe(true);
   });
 
+  it('serves each sort from its own entry (E14)', async () => {
+    await createEvent({ code: 'B-1', name: 'Beta', price: 100 });
+    await createEvent({ code: 'A-1', name: 'Alpha', price: 200 });
+    const names = async (sort: string) =>
+      (await request(app).get('/api/events').query({ sort }).expect(200)).body.data.map(
+        (event: { name: string }) => event.name,
+      );
+
+    for (let read = 1; read <= 2; read++) {
+      expect(await names('name')).toEqual(['Alpha', 'Beta']);
+      expect(await names('price-asc')).toEqual(['Beta', 'Alpha']);
+    }
+  });
+
   it('shows the new seat count at once after a booking and a cancel', async () => {
     const { id } = await createEvent();
     await listed();

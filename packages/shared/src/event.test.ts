@@ -147,7 +147,7 @@ describe('addSeatsSchema (E6)', () => {
 
 describe('searchEventsSchema', () => {
   it('needs no filters and starts at page 1', () => {
-    expect(searchEventsSchema.parse({})).toEqual({ page: 1 });
+    expect(searchEventsSchema.parse({})).toEqual({ page: 1, sort: 'date' });
   });
 
   // Everything in a query string arrives as text.
@@ -172,13 +172,25 @@ describe('searchEventsSchema', () => {
       minPrice: 0,
       maxPrice: 50000,
       page: 2,
+      sort: 'date',
     });
   });
 
-  it.each([{ category: 'party' }, { page: '0' }, { minPrice: 'cheap' }, { from: 'tomorrow' }])(
-    'rejects %j',
-    (query) => {
-      expect(searchEventsSchema.safeParse(query).success).toBe(false);
-    },
-  );
+  // E14.
+  it.each(['date', 'price-asc', 'price-desc', 'name'])('accepts sort=%s', (sort) => {
+    expect(searchEventsSchema.parse({ sort }).sort).toBe(sort);
+  });
+
+  it.each([
+    { category: 'party' },
+    { page: '0' },
+    { minPrice: 'cheap' },
+    { from: 'tomorrow' },
+    { sort: 'oldest' },
+    { sort: 'Name' },
+    { sort: '' },
+    { sort: ['name', 'date'] },
+  ])('rejects %j', (query) => {
+    expect(searchEventsSchema.safeParse(query).success).toBe(false);
+  });
 });

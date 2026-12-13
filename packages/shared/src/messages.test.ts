@@ -94,6 +94,7 @@ const cases: Array<[string, z.ZodType, unknown]> = [
       page: '0',
     },
   ],
+  ['search: bad sort', searchEventsSchema, { sort: 'oldest' }],
   ['search: too big', searchEventsSchema, { minPrice: '99999999999', page: '99999999999' }],
 ];
 

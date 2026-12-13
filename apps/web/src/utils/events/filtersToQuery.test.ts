@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { filtersToQuery } from './filtersToQuery';
+import { filtersToQuery, hasFilters } from './filtersToQuery';
 
 // The URL holds readable values (rupees, plain days); the API wants paise and
 // ISO times (data-layer §8). The tests run in Asia/Kolkata (UTC+5:30).
@@ -38,6 +38,14 @@ describe('filtersToQuery', () => {
       venue: 'palace',
       page: 1,
     });
+  });
+
+  // E14. The order of the results is not a filter.
+  it('sends the sort, which is not a filter', () => {
+    const query = filtersToQuery({ sort: 'price-desc', page: 1 });
+
+    expect(query).toEqual({ sort: 'price-desc', page: 1 });
+    expect(hasFilters(query)).toBe(false);
   });
 
   it('always lists keys in the same order, so equal filters make the same cache key', () => {
