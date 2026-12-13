@@ -158,6 +158,8 @@ Each group is one red commit, then one green commit. **B** groups change the bac
 
 E12 reviewed (goes in with B2). E14–E18, U1 and B10 approved; each goes into decisions.md with its group (E13 no longer used).
 
+**Full check after W17 (2026-12-13):** lint, format, typecheck and build pass; 121 shared, 786 API and 622 web tests; 89 Playwright tests (one locator was fixed and that file run again). First load 234,082 of 235,520 bytes, so the limit is unchanged. In-app notifications are not built. Known and not fixed: a NUL character in a search (`name=a%00b`) answers 500.
+
 ### Audit fixes (in this order, before the extras)
 
 An audit against the brief found 24 problems (numbered in the audit). They are fixed in five groups, each one red commit and one green commit.
