@@ -18,7 +18,7 @@ export const activationEmail = (to: string, link: string) =>
   linkEmail(
     to,
     'Activate your account',
-    'Welcome! Activate your account to log in.',
+    'Welcome to Seatwise! Activate your account to log in.',
     'Activate my account',
     link,
   );

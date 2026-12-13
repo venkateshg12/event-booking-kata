@@ -50,7 +50,7 @@ export function icsFile({ id, name, venue, startsAt, url }: CalendarEntry, now: 
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Event Booking//EN',
+    'PRODID:-//Seatwise//EN',
     'BEGIN:VEVENT',
     `UID:${id}@event-booking`, // the same event replaces its old entry
     `DTSTAMP:${utc(now)}`,

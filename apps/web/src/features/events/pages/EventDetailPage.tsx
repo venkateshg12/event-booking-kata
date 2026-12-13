@@ -17,7 +17,7 @@ import { EventDescription } from '../components/EventDescription';
 import { useEvent } from '../hooks/useEvent';
 import { categoryLabel } from '@/utils/events/categories';
 
-const TITLE_SUFFIX = 'Event Booking';
+const TITLE_SUFFIX = 'Seatwise';
 
 function EventSkeleton() {
   return (

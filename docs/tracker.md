@@ -9,7 +9,7 @@ _Last updated: 2026-12-13._
 ## How we work
 
 - TDD in groups: **one red commit** with a group's tests, then **one green commit** with the code. Refactor only when really needed.
-- I make every design decision and every commit. Claude proposes, challenges, and writes code only after approval.
+- I make every design decision. Claude proposes, challenges, and writes code only after approval. I made the commits until the last features, where I let Claude commit.
 - Commit messages: a short subject, one line on how AI helped, then `Co-authored-by: Claude <claude@users.noreply.github.com>`.
 
 ## Build order
@@ -159,6 +159,12 @@ Each group is one red commit, then one green commit. **B** groups change the bac
 E12 reviewed (goes in with B2). E14–E18, U1 and B10 approved; each goes into decisions.md with its group (E13 no longer used).
 
 **Full check after W17 (2026-12-13):** lint, format, typecheck and build pass; 121 shared, 786 API and 622 web tests; 89 Playwright tests (one locator was fixed and that file run again). First load 234,082 of 235,520 bytes, so the limit is unchanged. In-app notifications are not built. Known and not fixed: a NUL character in a search (`name=a%00b`) answers 500.
+
+### Finish
+
+| Step | What                                                                                        | Status  |
+| ---- | ------------------------------------------------------------------------------------------- | ------- |
+| F1   | The app is called **Seatwise**: logo, favicon, tab titles, calendar file, emails; 320px bar | ✅ Done |
 
 ### Audit fixes (in this order, before the extras)
 

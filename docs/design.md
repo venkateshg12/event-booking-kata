@@ -115,11 +115,12 @@ The API sends ISO dates and paise; formatting lives in `src/utils/` and nowhere 
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│  ● Event Booking        Events   My bookings   Manage events    ☀  (AR) ▾ │
+│  ▣ Seatwise             Events   My bookings   Manage events    ☀  (AR) ▾ │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-- White, `border-b`, sticky. App name ("Event Booking") on the left as plain text with a small indigo dot; no logo.
+- White, `border-b`, sticky. On the left the logo (`public/favicon.svg`, 24px: an indigo ticket with a tick) and the name **Seatwise**. The same pair is on the auth pages and the splash; the logo is also the favicon.
+- Below 380px the bar sits closer together (less padding, smaller name), so the guest bar fits 320px.
 - **Guests** see the app name, **Events**, then **Log in** and **Sign up** on the right. While the session is still loading, the right side shows a small grey circle.
 - **Manage events** appears only for admins (B3: admins also see Events and My bookings).
 - The avatar shows the user's initials; its menu has the name, email and **Log out**.
@@ -152,7 +153,7 @@ Every screen that loads data has four states: **loading** (skeletons the shape o
 ### 5.1 Register — `/register`
 
 ```
-                    ● Event Booking
+                    ▣ Seatwise
         ┌────────────────────────────────┐
         │  Create your account           │
         │  Book tickets in a few clicks. │

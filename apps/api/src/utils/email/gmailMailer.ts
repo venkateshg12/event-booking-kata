@@ -36,7 +36,7 @@ const subjectHeader = (subject: string) => {
 export const toRawMessage = (from: string, { to, subject, text, html }: Mail) => {
   const boundary = 'mail-part';
   const message = [
-    `From: ${headerValue(from)}`,
+    `From: Seatwise <${headerValue(from)}>`,
     `To: ${headerValue(to)}`,
     `Subject: ${subjectHeader(subject)}`,
     'MIME-Version: 1.0',

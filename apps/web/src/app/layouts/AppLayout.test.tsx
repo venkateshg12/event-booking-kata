@@ -21,10 +21,7 @@ describe('top bar', () => {
     renderApp({ route: '/events' });
 
     await screen.findByRole('heading', { name: 'Upcoming events' });
-    expect(topBar().getByRole('link', { name: 'Seatwise' })).toHaveAttribute(
-      'href',
-      '/events',
-    );
+    expect(topBar().getByRole('link', { name: 'Seatwise' })).toHaveAttribute('href', '/events');
     expect(mainNav().getByRole('link', { name: 'Events' })).toBeVisible();
     expect(mainNav().queryByRole('link', { name: 'My bookings' })).not.toBeInTheDocument();
     expect(topBar().getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/register');

@@ -87,12 +87,12 @@ A small `QueryState` helper picks the right one from a query, so every page hand
 
 ### `AppLayout` — top bar + page
 
-| Part            | Guest                               | User                     | Admin                                          |
-| --------------- | ----------------------------------- | ------------------------ | ---------------------------------------------- |
-| Left            | ● Event Booking (link to `/events`) | same                     | same                                           |
-| Links           | Events                              | Events, My bookings      | Events, My bookings, Manage events, Stats (X6) |
-| Right           | Theme button, Log in, **Sign up**   | Theme button, `UserMenu` | same                                           |
-| Session loading | grey circle skeleton                | —                        | —                                              |
+| Part            | Guest                             | User                     | Admin                                          |
+| --------------- | --------------------------------- | ------------------------ | ---------------------------------------------- |
+| Left            | ▣ Seatwise (link to `/events`)    | same                     | same                                           |
+| Links           | Events                            | Events, My bookings      | Events, My bookings, Manage events, Stats (X6) |
+| Right           | Theme button, Log in, **Sign up** | Theme button, `UserMenu` | same                                           |
+| Session loading | grey circle skeleton              | —                        | —                                              |
 
 - `UserMenu` (shadcn `dropdown-menu`): name, email, Profile (X5), **Log out**.
 - `ThemeToggle` (X4): in the top bar for everyone, not in the account menu, so a guest can choose too.
@@ -242,7 +242,7 @@ EventDetailPage
 | Desktop | Two columns: details on the left (`lg:col-span-2`), `BookingPanel` on the right, `sticky top-20`.                          |
 | Phone   | One column; `BookingPanel` becomes a bar fixed to the bottom (price + Book), with page padding so it never covers content. |
 
-- The document title becomes "Rock Night · Event Booking" (React 19 renders `<title>` from components).
+- The document title becomes "Rock Night · Seatwise" (React 19 renders `<title>` from components).
 - `?book=1` opens the dialog after login ([routing and auth](routing-and-auth.md) §5).
 - **States:** loading → skeleton of the header and panel; **404** → "Event not found" + "Browse events" (deleted or wrong link); started → page shown, Book turned off and reading "Started"; error → "Couldn't load this event" + Try again.
 

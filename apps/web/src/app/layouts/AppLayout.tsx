@@ -2,6 +2,7 @@ import { Menu } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 
+import { Brand } from '@/components/common/Brand';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import {
@@ -53,11 +54,11 @@ function AccountArea() {
   if (status === 'loading') return <Skeleton className="size-8 rounded-full" aria-hidden />;
   if (user) return <UserMenu user={user} />;
   return (
-    <div className="flex items-center gap-2">
-      <Button variant="ghost" asChild>
+    <div className="flex items-center gap-2 max-[379px]:gap-0.5">
+      <Button variant="ghost" className="max-[379px]:px-1.5" asChild>
         <Link to={paths.login({ redirect: pathname + search })}>Log in</Link>
       </Button>
-      <Button asChild>
+      <Button className="max-[379px]:px-1.5" asChild>
         <Link to={paths.register()}>Sign up</Link>
       </Button>
     </div>
@@ -120,11 +121,14 @@ export function AppLayout() {
         Skip to content
       </a>
       <header className="sticky top-0 z-40 border-b bg-card">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3 sm:gap-6 sm:px-6">
+        {/* The guest bar is the widest: below 380px it sits closer, to fit 320px. */}
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3 max-[379px]:gap-1 max-[379px]:px-2 sm:gap-6 sm:px-6">
           <PhoneMenu items={items} />
-          <Link to={paths.events} className="flex items-center gap-2 font-semibold text-foreground">
-            <span className="size-2 rounded-full bg-indigo-600" aria-hidden />
-            Event Booking
+          <Link
+            to={paths.events}
+            className="flex items-center gap-2 font-semibold text-foreground max-[379px]:gap-1.5 max-[379px]:text-sm"
+          >
+            <Brand />
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-6 md:flex">
             {items.map((item) => (
@@ -133,7 +137,7 @@ export function AppLayout() {
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <div className="ml-auto flex items-center gap-1 max-[379px]:gap-0.5 sm:gap-2">
             <ThemeToggle />
             <AccountArea />
           </div>
