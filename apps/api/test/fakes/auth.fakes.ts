@@ -5,7 +5,7 @@ import type {
   SessionRepository,
 } from '../../src/repositories/session.repository.js';
 import type { UserRecord, UserRepository } from '../../src/repositories/user.repository.js';
-import type { VerificationLinkType } from '../../src/constants/verificationLinkType.js';
+import { VerificationLinkType } from '../../src/constants/verificationLinkType.js';
 import type { AuthDeps } from '../../src/services/auth.service.js';
 import type { GoogleProfile } from '../../src/utils/auth/google.js';
 import type { Mail } from '../../src/utils/email/mailer.js';
@@ -46,6 +46,17 @@ export function createFakeDeps() {
       const user = Object.assign(find(id), { googleId, verified: true });
       if (removePassword) user.passwordHash = null;
       return user;
+    },
+    updateName: async (id, name) => Object.assign(find(id), { name }),
+    async changePassword(id, passwordHash, keepSessionId) {
+      Object.assign(find(id), { passwordHash });
+      for (const [sessionId, session] of sessions) {
+        if (session.userId === id && sessionId !== keepSessionId) sessions.delete(sessionId);
+      }
+      for (const [hash, link] of links) {
+        if (link.userId === id && link.type === VerificationLinkType.PasswordReset)
+          links.delete(hash);
+      }
     },
   };
 

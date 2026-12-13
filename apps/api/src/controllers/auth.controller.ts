@@ -1,9 +1,11 @@
 import {
+  changePasswordSchema,
   emailSchema,
   googleAuthSchema,
   loginInSchema,
   registerSchema,
   resetPasswordSchema,
+  updateNameSchema,
 } from '@event-booking/shared';
 import type { RequestHandler } from 'express';
 
@@ -27,7 +29,9 @@ type Handler =
   | 'refresh'
   | 'logout'
   | 'session'
-  | 'me';
+  | 'me'
+  | 'updateName'
+  | 'changePassword';
 
 type AuthController = Record<Handler, RequestHandler>;
 
@@ -118,5 +122,17 @@ export const createAuthController = (auth: AuthService): AuthController => ({
   me: async (req, res) => {
     // authenticate has already checked the token and set req.userId.
     res.status(OK).json(ok(await auth.getUser(req.userId!)));
+  },
+
+  updateName: async (req, res) => {
+    const { name } = updateNameSchema.parse(req.body);
+    res.status(OK).json(ok(await auth.updateName(req.userId!, name)));
+  },
+
+  changePassword: async (req, res) => {
+    const data = changePasswordSchema.parse(req.body);
+    await auth.changePassword(req.userId!, req.sessionId!, data);
+    await clearOnSuccess(res); // the wrong tries before it are forgotten
+    res.status(OK).json(ok(null));
   },
 });

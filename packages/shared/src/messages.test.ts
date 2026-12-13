@@ -2,19 +2,19 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 
 import {
+  changePasswordSchema,
   emailSchema,
   googleAuthSchema,
   loginInSchema,
   registerSchema,
   resetPasswordSchema,
+  updateNameSchema,
 } from './auth.js';
 import { bookTicketsSchema, myBookingsSchema } from './booking.js';
 import {
   addSeatsSchema,
-  changePasswordSchema,
   createEventSchema,
   searchEventsSchema,
-  updateNameSchema,
   updateEventSchema,
 } from './event.js';
 

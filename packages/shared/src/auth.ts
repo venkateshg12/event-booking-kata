@@ -23,7 +23,7 @@ export const credentialSchema = z.object({
 });
 
 const nameField = (max: number) =>
-  z.string('Enter your name').trim().min(1).max(max, 'Name is too long');
+  z.string('Enter your name').trim().min(1, 'Enter your name').max(max, 'Name is too long');
 
 export const credentialsDataSchema = credentialSchema.extend({
   name: nameField(255),
@@ -62,7 +62,20 @@ export type PublicUser = {
   email: string;
   role: 'USER' | 'ADMIN';
   createdAt: string; // ISO 8601: JSON sends dates as text
+  hasPassword: boolean; // false for a Google-only account (U1)
 };
+
+// U1: the only things a user may change about themselves.
+export const updateNameSchema = z.object({ name: nameField(100) });
+
+export const changePasswordSchema = z.object({
+  currentPassword: z
+    .string('Enter your current password')
+    .min(1, 'Enter your current password')
+    .max(255, 'Password is too long'),
+  password: newPasswordField,
+});
+export type ChangePasswordSchema = z.infer<typeof changePasswordSchema>;
 
 // Used by "resend activation link" and "forgot password".
 export const emailSchema = z.object({ email: emailField });

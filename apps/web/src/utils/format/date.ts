@@ -46,3 +46,9 @@ export const formatShortDate = (iso: string) => {
 // "6 Mar, 6:30 PM" in the admin table.
 export const formatShortDateTime = (iso: string) =>
   `${formatShortDate(iso)}, ${time(new Date(iso), false)}`;
+
+// "Dec 2026", as in "Member since Dec 2026".
+export const formatMonthYear = (iso: string) => {
+  const date = new Date(iso);
+  return `${name(date, 'month', 'short')} ${date.getFullYear()}`;
+};

@@ -13,7 +13,7 @@ import { usePopup } from '@/hooks/usePopup';
 import { toApiError } from '@/lib/apiError';
 
 import { AuthCard } from '../components/AuthCard';
-import { SubmitButton } from '../components/SubmitButton';
+import { SubmitButton } from '@/components/common/SubmitButton';
 import { useForgotPassword } from '../hooks/useAuthMutations';
 
 // DESIGN §5.4. The reply is the same whether or not the account exists, so

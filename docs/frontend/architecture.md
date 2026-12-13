@@ -120,7 +120,7 @@ apps/web/
     │   │   ├── api/            auth.api.ts (no keys: the user lives in Zustand)
     │   │   ├── hooks/          useAuthMutations.ts (useLogin, useRegister, useVerifyEmail, useForgotPassword,
     │   │   │                   useResetPassword, useGoogleLogin), useLogout.ts
-    │   │   ├── components/     AuthCard, PasswordInput, SubmitButton, GoogleSignInButton, UserMenu
+    │   │   ├── components/     AuthCard, GoogleSignInButton, UserMenu
     │   │   ├── pages/          LoginPage, RegisterPage, VerifyEmailPage, ForgotPasswordPage, ResetPasswordPage
     │   │   ├── store/          auth.store.ts (user + session status)
     │   │   ├── session/        session.ts (loadSession, clearSession), safeRedirect.ts
@@ -153,14 +153,15 @@ apps/web/
     │   │   └── index.ts
     │   └── profile/            (X5) loaded lazily
     │       ├── api/, hooks/    useUpdateName, useChangePassword
-    │       ├── components/     ProfileDetails, NameForm, ChangePasswordForm
+    │       ├── components/     ProfileDetails, NameForm, ChangePasswordForm, ProfileCard
     │       └── pages/          ProfilePage
     │
     ├── components/             used by two or more features, no feature knowledge
     │   ├── ui/                 shadcn/ui components (generated; edited only to change the look)
     │   ├── filters/            EventFilters, CategoryChips (events page and admin table)
     │   └── common/             AlertPopup, EmptyState, ErrorState, Pagination, PageHeader,
-    │                           DebouncedInput, Splash, SkeletonGrid, ThemeToggle (X4), AddToCalendar (X3)
+    │                           DebouncedInput, Splash, SkeletonGrid, ThemeToggle (X4), AddToCalendar (X3),
+    │                           FormField, FormAlert, PasswordInput, SubmitButton (auth and profile forms)
     ├── hooks/                  usePopup, useEventFilters (events page and admin table share it), useRerenderOnNewDay,
     │                           useClockAtStarts ("now" that moves on when an event starts), useTheme
     ├── lib/                    http.ts, apiError.ts, queryClient.ts, utils.ts (shadcn's cn)

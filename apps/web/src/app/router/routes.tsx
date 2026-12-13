@@ -51,6 +51,7 @@ export const routes: RouteObject[] = [
             Component: RequireAuth,
             children: [
               { path: 'bookings', Component: MyBookingsPage },
+              { path: 'profile', lazy: () => import('@/features/profile/pages/ProfilePage') },
               {
                 Component: RequireAdmin,
                 children: [

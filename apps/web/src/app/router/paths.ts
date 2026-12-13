@@ -10,6 +10,7 @@ export const paths = {
   home: '/',
   events: '/events',
   bookings: '/bookings',
+  profile: '/profile',
   adminEvents: '/admin/events',
   adminStats: '/admin/stats',
   event: (id: string) => `/events/${id}`,

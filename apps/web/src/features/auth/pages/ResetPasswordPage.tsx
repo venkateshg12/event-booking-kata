@@ -11,8 +11,8 @@ import { usePopup } from '@/hooks/usePopup';
 import { toApiError } from '@/lib/apiError';
 
 import { AuthCard } from '../components/AuthCard';
-import { PasswordInput } from '../components/PasswordInput';
-import { SubmitButton } from '../components/SubmitButton';
+import { PasswordInput } from '@/components/common/PasswordInput';
+import { SubmitButton } from '@/components/common/SubmitButton';
 import { useResetPassword } from '../hooks/useAuthMutations';
 import { resetPasswordFormSchema, type ResetPasswordForm } from '../schemas';
 

@@ -26,6 +26,9 @@ export function createAuthRouter(
   router.post('/logout', controller.logout);
   router.get('/session', controller.session);
   router.get('/me', authenticate, controller.me);
+  router.patch('/me', authenticate, controller.updateName);
+  // Limited per user: it can be used to guess the current password.
+  router.post('/password/change', authenticate, limits.passwordChange, controller.changePassword);
 
   return router;
 }

@@ -20,6 +20,7 @@ export type RouteLimits = {
   refresh: RequestHandler;
   booking: RequestHandler;
   adminWrite: RequestHandler;
+  passwordChange: RequestHandler;
 };
 
 // The usual reply of a route that never says whether an account exists.
@@ -60,5 +61,6 @@ export function createRouteLimits(store: RateLimitStore, policies: Policies): Ro
     refresh: limit(policies.refresh),
     booking: limit(policies.booking, byUser),
     adminWrite: limit(policies['admin-write'], byUser),
+    passwordChange: limit(policies['password-change'], byUser, { clearable: true }),
   };
 }

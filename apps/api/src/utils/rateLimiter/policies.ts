@@ -17,6 +17,7 @@ export const POLICY_NAMES = [
   'refresh',
   'booking',
   'admin-write',
+  'password-change',
 ] as const;
 export type PolicyName = (typeof POLICY_NAMES)[number];
 export type Policies = Record<PolicyName, Policy>;
@@ -39,6 +40,7 @@ export const defaultPolicies: Policies = {
   refresh: policy('refresh', 60, MIN),
   booking: policy('booking', 20, MIN), // per user: book and cancel
   'admin-write': policy('admin-write', 60, MIN), // per user
+  'password-change': policy('password-change', 5, 15 * MIN), // per user; a success clears it
 };
 
 // The same policies with every limit multiplied: for the API tests (which

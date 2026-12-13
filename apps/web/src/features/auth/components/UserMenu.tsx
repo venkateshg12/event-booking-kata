@@ -1,6 +1,8 @@
 import type { PublicUser } from '@event-booking/shared';
-import { LogOut } from 'lucide-react';
+import { LogOut, User } from 'lucide-react';
+import { Link } from 'react-router';
 
+import { paths } from '@/app/router/paths';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -49,6 +51,12 @@ export function UserMenu({ user }: { user: PublicUser }) {
           <span className="text-xs font-normal text-muted-foreground">{user.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to={paths.profile}>
+            <User aria-hidden />
+            Profile
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem disabled={isPending} onSelect={() => logOut()}>
           <LogOut aria-hidden />
           Log out

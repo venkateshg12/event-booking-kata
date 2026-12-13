@@ -8,6 +8,8 @@ export class AppError extends Error {
     public readonly statusCode: HttpStatusCode,
     message: string,
     public readonly errorCode?: appErrorCode,
+    // The input it is about, so a form can show the message under it.
+    public readonly field?: string,
   ) {
     super(message);
     this.name = 'AppError';

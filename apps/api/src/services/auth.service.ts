@@ -1,6 +1,11 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 
-import type { LoginInSchema, PublicUser, RegisterSchema } from '@event-booking/shared';
+import type {
+  ChangePasswordSchema,
+  LoginInSchema,
+  PublicUser,
+  RegisterSchema,
+} from '@event-booking/shared';
 
 import { appErrorCode } from '../constants/appErrorCode.js';
 import { BAD_REQUEST, CONFLICT, FORBIDDEN, UNAUTHORIZED } from '../constants/http.js';
@@ -23,6 +28,7 @@ import { hashToken } from '../utils/auth/token.js';
 import { THIRTY_DAYS_MS, type Clock } from '../utils/date/date.js';
 import type { Mailer } from '../utils/email/mailer.js';
 import { appAssert } from '../utils/errors/appAssert.js';
+import { AppError } from '../utils/errors/appError.js';
 
 // Everything the service needs, passed in from outside so tests can use fakes.
 export type AuthDeps = {
@@ -47,14 +53,16 @@ const INVALID_LOGIN = 'Invalid email or password';
 // Same reply whether or not the account exists, so nobody can find out.
 export const ACTIVATION_SENT = 'If that account needs activating, we have sent a new link.';
 export const RESET_SENT = 'If an account with that email exists, we have sent a reset link.';
+const NO_PASSWORD = 'This account has no password. Use Forgot password to set one.';
 
-// Never send the password hash to the client.
-const toPublicUser = ({ id, name, email, role, createdAt }: UserRecord): PublicUser => ({
-  id,
-  name,
-  email,
-  role,
-  createdAt: createdAt.toISOString(),
+// Never send the password hash to the client, only whether there is one.
+const toPublicUser = (user: UserRecord): PublicUser => ({
+  id: user.id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  createdAt: user.createdAt.toISOString(),
+  hasPassword: user.passwordHash !== null,
 });
 
 export function createAuthService(deps: AuthDeps) {
@@ -108,6 +116,13 @@ export function createAuthService(deps: AuthDeps) {
     } catch (error) {
       console.error('Could not send email', error);
     }
+  };
+
+  // Behind `authenticate`: the account may have gone since the token was made.
+  const loggedInUser = async (userId: string) => {
+    const user = await users.findById(userId);
+    appAssert(user, UNAUTHORIZED, 'Please log in again', appErrorCode.InvalidAccessToken);
+    return user;
   };
 
   // Uses up an emailed link and returns its user's id.
@@ -258,9 +273,27 @@ export function createAuthService(deps: AuthDeps) {
     },
 
     async getUser(userId: string) {
-      const user = await users.findById(userId);
-      appAssert(user, UNAUTHORIZED, 'Please log in again', appErrorCode.InvalidAccessToken);
-      return toPublicUser(user);
+      return toPublicUser(await loggedInUser(userId));
+    },
+
+    async updateName(userId: string, name: string) {
+      await loggedInUser(userId);
+      return toPublicUser(await users.updateName(userId, name));
+    },
+
+    // U1: this device stays logged in; whoever else knew the old password does not.
+    async changePassword(
+      userId: string,
+      sessionId: string,
+      { currentPassword, password }: ChangePasswordSchema,
+    ) {
+      const user = await loggedInUser(userId);
+      appAssert(user.passwordHash, BAD_REQUEST, NO_PASSWORD);
+      if (!(await hasher.compare(currentPassword, user.passwordHash))) {
+        const message = 'Wrong current password';
+        throw new AppError(BAD_REQUEST, message, undefined, 'currentPassword');
+      }
+      await users.changePassword(userId, await hasher.hash(password), sessionId);
     },
   };
 }

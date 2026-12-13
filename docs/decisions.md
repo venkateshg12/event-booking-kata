@@ -93,19 +93,20 @@ Every response uses one envelope, built with `ok()` and `fail()`:
 
 Every limit is in one table, `apps/api/src/utils/rateLimiter/policies.ts`; the reasons are in [backend/rate-limiting](backend/rate-limiting.md).
 
-| Policy          | Routes                             | Key        | Limit       |
-| --------------- | ---------------------------------- | ---------- | ----------- |
-| `api`           | every `/api` route except health   | IP         | 300 / min   |
-| `login`         | login                              | IP + email | 5 / 15 min  |
-| `login-ip`      | login                              | IP         | 30 / 15 min |
-| `register`      | register                           | IP         | 5 / hour    |
-| `email-send`    | forgot password, resend activation | email      | 3 / hour    |
-| `email-send-ip` | the same two                       | IP         | 10 / hour   |
-| `token`         | activation and reset links         | IP         | 10 / 15 min |
-| `google`        | Google sign-in                     | IP         | 20 / 15 min |
-| `refresh`       | refresh                            | IP         | 60 / min    |
-| `booking`       | book, cancel                       | user       | 20 / min    |
-| `admin-write`   | create, edit, delete, add seats    | user       | 60 / min    |
+| Policy            | Routes                             | Key        | Limit       |
+| ----------------- | ---------------------------------- | ---------- | ----------- |
+| `api`             | every `/api` route except health   | IP         | 300 / min   |
+| `login`           | login                              | IP + email | 5 / 15 min  |
+| `login-ip`        | login                              | IP         | 30 / 15 min |
+| `register`        | register                           | IP         | 5 / hour    |
+| `email-send`      | forgot password, resend activation | email      | 3 / hour    |
+| `email-send-ip`   | the same two                       | IP         | 10 / hour   |
+| `token`           | activation and reset links         | IP         | 10 / 15 min |
+| `google`          | Google sign-in                     | IP         | 20 / 15 min |
+| `refresh`         | refresh                            | IP         | 60 / min    |
+| `booking`         | book, cancel                       | user       | 20 / min    |
+| `admin-write`     | create, edit, delete, add seats    | user       | 60 / min    |
+| `password-change` | change password                    | user       | 5 / 15 min  |
 
 - **Algorithm: sliding window counter.** Two numbers per key, never lets through twice the limit at a window edge (a fixed window does), and "5 per 15 minutes" is easy to say to a user (a token bucket is not). Rejected requests are not counted, so a blocked client is let in again on time.
 - A limit reached is **429** with `Retry-After` and `code: "RATE_LIMITED"`, "Too many attempts. Try again in 12 minutes." Every reply carries `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`.
@@ -153,6 +154,14 @@ The design is in [backend/background-jobs](backend/background-jobs.md).
 The two paths the brief names are the real ones: **`POST /api/events/:id/book`** with `{ "tickets": n }` (the event comes from the URL; an `eventId` in the body is ignored) and **`GET /api/bookings/me`** (with `?tab=`). Cancelling is `POST /api/bookings/:id/cancel`. The first paths, `POST /api/bookings` and `GET /api/bookings`, were removed rather than kept as aliases: two paths for one action would need two sets of tests and two rate-limit rules.
 
 ## 6. Business rules
+
+### Profile
+
+| #   | Rule                                                                                                                                                                                                                                                      |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| U1  | **Profile:** a user can change their name and, if the account has a password, change it by giving the current one. Changing the password logs out every other device but keeps this one. Email and role can't be changed. `PublicUser` has `hasPassword`. |
+
+A changed password also removes the unused reset links, so an old email can't undo it. Other devices are out at once, not after 15 minutes: every request checks that its session exists. The change is limited to 5 tries per 15 minutes per user, because a stolen session could otherwise guess the current password; a success clears the count.
 
 ### Events
 

@@ -149,7 +149,7 @@ Each group is one red commit, then one green commit. **B** groups change the bac
 | W10      | X4 dark mode                                  | ✅ Done |
 | B3 + W11 | X1 sorting (E14)                              | ✅ Done |
 | B4 + W12 | X6 admin stats (E15)                          | ✅ Done |
-| B5 + W13 | X5 profile: change name, change password (U1) | ⬜      |
+| B5 + W13 | X5 profile: change name, change password (U1) | ✅ Done |
 | B6 + W14 | X7 "Selling fast" badge (E16)                 | ⬜      |
 | B7 + W15 | X8 event description (E17)                    | ⬜      |
 | B8 + W16 | X9 admins see past events (E18)               | ⬜      |

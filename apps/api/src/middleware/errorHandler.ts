@@ -25,7 +25,9 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
 
   // A broken business rule, thrown by appAssert.
   if (error instanceof AppError) {
-    res.status(error.statusCode).json(fail({ message: error.message, code: error.errorCode }));
+    res
+      .status(error.statusCode)
+      .json(fail({ field: error.field, message: error.message, code: error.errorCode }));
     return;
   }
 

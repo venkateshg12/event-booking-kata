@@ -368,7 +368,7 @@ ProfilePage
 └── ChangePasswordForm   current password, new password, confirm
 ```
 
-- Google-only accounts (no password): the password form is replaced by "You sign in with Google. To add a password, use **Forgot password**." (the API says whether a password exists, B5).
+- Google-only accounts (no password): the password form is replaced by "You sign in with Google. To add a password, log out and use Forgot password on the login page." (the API says whether a password exists, B5). It isn't a link: the forgot-password page is for guests only.
 - Success: name → toast "Name updated" and the top bar updates; password → toast "Password changed. Other devices were logged out."
 - Wrong current password → under that field.
 

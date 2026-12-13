@@ -14,8 +14,8 @@ import { toApiError } from '@/lib/apiError';
 
 import { AuthCard } from '../components/AuthCard';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
-import { PasswordInput } from '../components/PasswordInput';
-import { SubmitButton } from '../components/SubmitButton';
+import { PasswordInput } from '@/components/common/PasswordInput';
+import { SubmitButton } from '@/components/common/SubmitButton';
 import { useRegister } from '../hooks/useAuthMutations';
 
 type Fields = z.input<typeof registerSchema>;

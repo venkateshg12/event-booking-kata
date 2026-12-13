@@ -43,6 +43,8 @@ Both are httpOnly cookies. Every login creates a session row; deleting it logs t
 | `POST /api/auth/refresh`               | New pair of tokens                             | Built   |
 | `POST /api/auth/logout`                | Deletes the session                            | Built   |
 | `GET /api/auth/me`                     | The logged-in user                             | Built   |
+| `PATCH /api/auth/me`                   | Changes the name (U1)                          | Built   |
+| `POST /api/auth/password/change`       | Replaces the password, logs out other devices  | Built   |
 | `GET /api/auth/session`                | The logged-in user, or `null` for a guest      | Built   |
 
 ### Activation
@@ -97,6 +99,8 @@ So anyone can run the project without Google credentials.
 | Same reply for known and unknown emails     | Finding out which emails have accounts          |
 | Activation checked **after** the password   | Strangers learning an account's state           |
 | Reset deletes all sessions                  | Someone who stole the old password staying in   |
+| Changing the password needs the current one | A stolen session taking over the account        |
+| It deletes other sessions and reset links   | Another device or an old email staying in       |
 | Google token checked on the server          | A made-up or another app's token being accepted |
 
 Not covered yet: rate limiting on forgot password and resend. It is planned separately.
