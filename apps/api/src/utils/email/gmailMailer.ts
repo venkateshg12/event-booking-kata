@@ -21,13 +21,17 @@ const part = (type: string, content: string) =>
     base64(content).replace(/.{76}/g, '$&\r\n'),
   ].join('\r\n');
 
+// A header is one line: a line break in a value would start a header of its
+// own (such as "Bcc:"), so each one becomes a space.
+const headerValue = (value: string) => value.replace(/[\r\n]+/g, ' ');
+
 // Gmail wants the whole email as one base64url string.
 export const toRawMessage = (from: string, { to, subject, text, html }: Mail) => {
   const boundary = 'mail-part';
   const message = [
-    `From: ${from}`,
-    `To: ${to}`,
-    `Subject: ${subject}`,
+    `From: ${headerValue(from)}`,
+    `To: ${headerValue(to)}`,
+    `Subject: ${headerValue(subject)}`,
     'MIME-Version: 1.0',
     `Content-Type: multipart/alternative; boundary="${boundary}"`,
     '',
