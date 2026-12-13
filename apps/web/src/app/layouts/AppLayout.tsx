@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 
 import { Brand } from '@/components/common/Brand';
+import { LegalFooter } from './LegalFooter';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import {
@@ -146,6 +147,7 @@ export function AppLayout() {
       <main id="main" className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <Outlet />
       </main>
+      <LegalFooter />
     </>
   );
 }

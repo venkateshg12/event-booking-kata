@@ -1,6 +1,7 @@
 import { Link, Outlet } from 'react-router';
 
 import { Brand } from '@/components/common/Brand';
+import { LegalFooter } from './LegalFooter';
 
 import { paths } from '../router/paths';
 
@@ -17,6 +18,7 @@ export function AuthLayout() {
       <div className="w-full max-w-sm">
         <Outlet />
       </div>
+      <LegalFooter />
     </main>
   );
 }

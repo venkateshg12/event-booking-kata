@@ -68,6 +68,9 @@ export const routes: RouteObject[] = [
               },
             ],
           },
+          // Public, and linked from Google's consent screen.
+          { path: 'privacy', lazy: () => import('@/features/legal/pages/PrivacyPage') },
+          { path: 'terms', lazy: () => import('@/features/legal/pages/TermsPage') },
           { path: '*', Component: NotFoundPage },
         ],
       },

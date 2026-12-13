@@ -19,4 +19,6 @@ export const paths = {
   login: withRedirect('/login'),
   register: withRedirect('/register'), // kept for the "Go to login" after sign-up
   forgotPassword: '/forgot-password',
+  privacy: '/privacy',
+  terms: '/terms',
 };
