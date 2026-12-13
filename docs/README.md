@@ -20,7 +20,6 @@ Start with the architecture, then the decisions.
 | [backend/rate-limiting.md](backend/rate-limiting.md)     | Limits and the algorithm                                    |
 | [backend/caching.md](backend/caching.md)                 | What is cached and how it is invalidated                    |
 | [backend/background-jobs.md](backend/background-jobs.md) | Outbox, queues and email                                    |
-| [backend/notifications.md](backend/notifications.md)     | The in-app bell                                             |
 
 ## Frontend
 

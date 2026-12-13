@@ -389,7 +389,6 @@ Chat history goes in [prompts/](prompts/). TODO(venkatesh): export the chats int
 
 - No payment, no choosing of particular seats and no holding seats while deciding.
 - Not deployed. The plan is Vercel for the web app, Render for the API and Neon for the database.
-- The in-app notification bell is [designed](docs/backend/notifications.md) but not built.
 - Google sign-in and real email need your own Google credentials, and the tests replace both with fakes.
 - While Redis is down, rate limits count per process.
 - A crash between Gmail accepting an email and the app recording it can send that email twice.
