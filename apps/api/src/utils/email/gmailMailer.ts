@@ -1,4 +1,4 @@
-import type { Mail, Mailer } from './mailer.js';
+import { MailerError, type Mail, type Mailer } from './mailer.js';
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const SEND_URL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
@@ -25,13 +25,20 @@ const part = (type: string, content: string) =>
 // own (such as "Bcc:"), so each one becomes a space.
 const headerValue = (value: string) => value.replace(/[\r\n]+/g, ' ');
 
+// A subject with anything but plain ASCII (an event name in Hindi, "₹") is
+// sent as an RFC 2047 encoded word.
+const subjectHeader = (subject: string) => {
+  const line = headerValue(subject);
+  return /^[\x20-\x7e]*$/.test(line) ? line : `=?UTF-8?B?${base64(line)}?=`;
+};
+
 // Gmail wants the whole email as one base64url string.
 export const toRawMessage = (from: string, { to, subject, text, html }: Mail) => {
   const boundary = 'mail-part';
   const message = [
     `From: ${headerValue(from)}`,
     `To: ${headerValue(to)}`,
-    `Subject: ${headerValue(subject)}`,
+    `Subject: ${subjectHeader(subject)}`,
     'MIME-Version: 1.0',
     `Content-Type: multipart/alternative; boundary="${boundary}"`,
     '',
@@ -58,7 +65,8 @@ export const gmailMailer = (config: GmailConfig, request: typeof fetch = fetch):
         refresh_token: config.refreshToken,
       }),
     });
-    if (!res.ok) throw new Error(`Gmail refused the refresh token (${res.status})`);
+    // No status: a broken setup is tried again while it is fixed.
+    if (!res.ok) throw new MailerError(`Gmail refused the refresh token (${res.status})`);
     const { access_token } = (await res.json()) as { access_token: string };
     return access_token;
   };
@@ -73,7 +81,9 @@ export const gmailMailer = (config: GmailConfig, request: typeof fetch = fetch):
         },
         body: JSON.stringify({ raw: toRawMessage(config.sender, mail) }),
       });
-      if (!res.ok) throw new Error(`Gmail could not send the email (${res.status})`);
+      if (!res.ok) {
+        throw new MailerError(`Gmail could not send the email (${res.status})`, res.status);
+      }
     },
   };
 };

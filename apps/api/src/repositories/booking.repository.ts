@@ -1,6 +1,7 @@
 import type { BookingStatus, BookingTab } from '@event-booking/shared';
 
 import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
+import type { OutboxSignal } from '../jobs/outbox/signal.js';
 
 export type NewBooking = {
   userId: string;
@@ -65,7 +66,12 @@ class Refused extends Error {}
 const isUniqueViolation = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 
-export const prismaBookingRepository = (prisma: PrismaClient): BookingRepository => {
+// Booking and cancelling each owe an email: the outbox row is written in the
+// same transaction (platform/03 §3), and the relay is woken after the commit.
+export const prismaBookingRepository = (
+  prisma: PrismaClient,
+  signal?: OutboxSignal,
+): BookingRepository => {
   const findByIdempotencyKey = (userId: string, idempotencyKey: string) =>
     prisma.booking.findUnique({
       where: { userId_idempotencyKey: { userId, idempotencyKey } },
@@ -90,6 +96,10 @@ export const prismaBookingRepository = (prisma: PrismaClient): BookingRepository
             data: { userId, eventId, tickets, totalPrice, bookedAt, idempotencyKey },
             include,
           });
+          // Before the seats are taken, so a refused booking rolls it back too.
+          await tx.outboxMessage.create({
+            data: { type: 'booking.confirmed', payload: { bookingId: created.id } },
+          });
 
           // One conditional update: "take n seats only where at least n are
           // left, and the event is there and has not started". Two people
@@ -107,6 +117,7 @@ export const prismaBookingRepository = (prisma: PrismaClient): BookingRepository
           if (count === 0) throw new Refused();
           return created;
         });
+        signal?.notify();
         return { status: 'created', booking };
       } catch (error) {
         if (error instanceof Refused) {
@@ -124,8 +135,8 @@ export const prismaBookingRepository = (prisma: PrismaClient): BookingRepository
 
     findByIdempotencyKey,
 
-    cancel: (id, cancelledAt) =>
-      prisma.$transaction(async (tx) => {
+    async cancel(id, cancelledAt) {
+      const cancelled = await prisma.$transaction(async (tx) => {
         // Only one of two cancels at once can change the status, so the seats
         // are given back once.
         const { count } = await tx.booking.updateMany({
@@ -139,8 +150,14 @@ export const prismaBookingRepository = (prisma: PrismaClient): BookingRepository
           where: { id: booking.eventId },
           data: { seatsAvailable: { increment: booking.tickets } },
         });
+        await tx.outboxMessage.create({
+          data: { type: 'booking.cancelled', payload: { bookingId: id } },
+        });
         return booking;
-      }),
+      });
+      if (cancelled) signal?.notify();
+      return cancelled;
+    },
 
     listByUser: (userId, tab, now) =>
       prisma.booking.findMany({

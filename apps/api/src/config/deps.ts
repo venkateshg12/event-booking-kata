@@ -8,8 +8,13 @@ import {
   REDIS_URL,
   TRUST_PROXY,
 } from '../constants/env.js';
+import { createOutboxSignal } from '../jobs/outbox/signal.js';
+import type { JobDeps } from '../jobs/start.js';
 import { prismaBookingRepository } from '../repositories/booking.repository.js';
 import { prismaEventRepository } from '../repositories/event.repository.js';
+import { prismaNotificationRepository } from '../repositories/notification.repository.js';
+import { prismaOutboxRepository } from '../repositories/outbox.repository.js';
+import { prismaSentEmailRepository } from '../repositories/sentEmail.repository.js';
 import { prismaSessionRepository } from '../repositories/session.repository.js';
 import { prismaUserRepository } from '../repositories/user.repository.js';
 import { prismaVerificationLinkRepository } from '../repositories/verificationLink.repository.js';
@@ -47,7 +52,8 @@ export type RateLimitDeps = { store: RateLimitStore; policies: Policies };
 
 export type AppDeps = AuthDeps &
   EventDeps &
-  BookingDeps & {
+  BookingDeps &
+  JobDeps & {
     rateLimits: RateLimitDeps;
     trustProxy: number; // proxies in front of the API (TRUST_PROXY)
   };
@@ -77,18 +83,34 @@ export const createCache = (cacheUrl: string): Cache =>
 // limit is 1,000 times higher; the tests of the limits pass their own.
 const policies = NODE_ENV === 'test' ? relaxed(defaultPolicies, 1000) : defaultPolicies;
 
-// The real implementations. Tests can pass their own instead.
-export const createDeps = (): AppDeps => ({
-  users: prismaUserRepository(prisma),
-  sessions: prismaSessionRepository(prisma),
-  links: prismaVerificationLinkRepository(prisma),
-  events: prismaEventRepository(prisma),
-  bookings: prismaBookingRepository(prisma),
-  hasher: bcryptHasher,
+// What the relay and the email workers need, and nothing else, so
+// `pnpm worker` opens no rate-limit or cache connection.
+export const createJobDeps = (): JobDeps => ({
+  outbox: prismaOutboxRepository(prisma),
+  notifications: prismaNotificationRepository(prisma),
+  sentEmails: prismaSentEmailRepository(prisma),
   mailer,
-  google: googleVerifier(GOOGLE_CLIENT_ID),
   clock: systemClock,
-  cache: createCache(REDIS_CACHE_URL),
-  rateLimits: { store: createRateLimitStore(REDIS_URL), policies },
-  trustProxy: TRUST_PROXY,
+  outboxSignal: createOutboxSignal(),
 });
+
+// The real implementations. Tests can pass their own instead. The booking
+// and event repositories wake the relay through the same signal.
+export const createDeps = (): AppDeps => {
+  const jobs = createJobDeps();
+  return {
+    ...jobs,
+    users: prismaUserRepository(prisma),
+    sessions: prismaSessionRepository(prisma),
+    links: prismaVerificationLinkRepository(prisma),
+    events: prismaEventRepository(prisma, jobs.outboxSignal),
+    bookings: prismaBookingRepository(prisma, jobs.outboxSignal),
+    hasher: bcryptHasher,
+    mailer,
+    google: googleVerifier(GOOGLE_CLIENT_ID),
+    clock: systemClock,
+    cache: createCache(REDIS_CACHE_URL),
+    rateLimits: { store: createRateLimitStore(REDIS_URL), policies },
+    trustProxy: TRUST_PROXY,
+  };
+};

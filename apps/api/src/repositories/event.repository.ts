@@ -2,6 +2,7 @@ import { MAX_SEATS, type EventCategory, type SearchEventsSchema } from '@event-b
 
 import { CONFLICT } from '../constants/http.js';
 import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
+import type { OutboxSignal } from '../jobs/outbox/signal.js';
 import { AppError } from '../utils/errors/appError.js';
 
 export const CODE_TAKEN = 'Event code is already used';
@@ -69,7 +70,12 @@ const contains = (text?: string) =>
 // The rows a change may touch: there, and not started yet.
 const changeable = (id: string, now: Date) => ({ id, deletedAt: null, startsAt: { gt: now } });
 
-export const prismaEventRepository = (prisma: PrismaClient): EventRepository => ({
+// Deleting an event that had bookings owes their bookers an email: the
+// outbox row goes in with the delete (platform/03 §3).
+export const prismaEventRepository = (
+  prisma: PrismaClient,
+  signal?: OutboxSignal,
+): EventRepository => ({
   create: (data) => prisma.event.create({ data }).catch(rejectTakenCode),
   findById: (id) => prisma.event.findUnique({ where: { id } }),
   findByCode: (code) => prisma.event.findUnique({ where: { code } }),
@@ -83,19 +89,30 @@ export const prismaEventRepository = (prisma: PrismaClient): EventRepository => 
       : prisma.event.findUniqueOrThrow({ where: { id } });
   },
 
-  softDelete: (id, deletedAt) =>
-    prisma.$transaction(async (tx) => {
+  async softDelete(id, deletedAt) {
+    let emailed = false;
+    const refused = await prisma.$transaction(async (tx) => {
       const { count } = await tx.event.updateMany({
         where: changeable(id, deletedAt),
         data: { deletedAt },
       });
       if (count === 0) return whyRefused(tx, id, deletedAt);
-      await tx.booking.updateMany({
+      // cancelledAt = deletedAt marks the bookings this delete cancelled.
+      const cancelled = await tx.booking.updateMany({
         where: { eventId: id, status: 'CONFIRMED' },
         data: { status: 'CANCELLED', cancelledAt: deletedAt },
       });
+      if (cancelled.count > 0) {
+        await tx.outboxMessage.create({
+          data: { type: 'event.cancelled', payload: { eventId: id } },
+        });
+        emailed = true;
+      }
       return undefined;
-    }),
+    });
+    if (emailed) signal?.notify();
+    return refused;
+  },
 
   // `increment` adds inside the database, so two requests can't overwrite
   // each other, and the total is checked in the same step.

@@ -81,6 +81,8 @@ export async function runE2eSeed(
   if (cacheUrl) assertTestCache(cacheUrl);
 
   // Children first, so no foreign key is in the way.
+  await prisma.outboxMessage.deleteMany(); // or the relay would email about wiped bookings
+  await prisma.sentEmail.deleteMany();
   await prisma.booking.deleteMany();
   await prisma.session.deleteMany();
   await prisma.verificationLink.deleteMany();

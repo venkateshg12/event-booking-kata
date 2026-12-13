@@ -4,7 +4,7 @@ Sends every email outside the request, retries the ones that fail, and **never l
 
 See the [overview](00-overview.md) for how this fits with rate limiting and caching. Built last, after [caching](02-caching.md).
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-13_
 
 ---
 
@@ -33,7 +33,7 @@ Doing it the other way round is worse: the job can run for a booking that was ro
 ## 3. The design: transactional outbox
 
 ```
- request transaction (PostgreSQL)                relay (every 1 s)                     worker
+ request transaction (PostgreSQL)                relay (woken, or polling)             worker
 ┌──────────────────────────────────┐     ┌──────────────────────────────┐     ┌───────────────────────┐
 │ UPDATE events SET seats = …       │     │ claim up to 50 PENDING rows   │     │ load fresh data by id  │
 │ INSERT INTO bookings …            │ ──► │ (FOR UPDATE SKIP LOCKED)      │ ──► │ render the email       │
@@ -45,7 +45,8 @@ Doing it the other way round is worse: the job can run for a booking that was ro
 
 - **The outbox row is written in the same transaction as the change.** If the booking commits, the email request exists. If it rolls back, so does the request.
 - **The relay moves rows to Redis.** If Redis is down, rows wait in PostgreSQL and go out when it returns.
-- **`FOR UPDATE SKIP LOCKED`** lets several relays run at once without taking the same row.
+- **`FOR UPDATE SKIP LOCKED`** lets several relays run at once without taking the same row. The claim is one statement that also **leases** the rows (moves `availableAt` 60 s ahead), then the rows go to Redis outside any transaction: holding the lock while calling Redis (or Gmail, without Redis) would run into Prisma's 5 s transaction limit. A relay that crashes gets its rows back when the lease ends.
+- **When it runs:** a write in the same process wakes it after the commit (`outbox/signal.ts`). After a full batch of 50 it runs again at once; while rows come, every second; otherwise it sleeps until the next row is due, **at most 10 minutes**. A free Neon database scales to zero after 5 minutes without a query, so polling every second (or every 30 s) would keep it awake all day. A separate `pnpm worker` process isn't woken by the API's writes: its emails can wait up to 10 minutes.
 - **The BullMQ job id is the outbox row id.** If the relay adds a job and crashes before marking the row, the next run adds it again with the same id, and BullMQ ignores the duplicate.
 
 ### Outbox table
@@ -68,12 +69,15 @@ model OutboxMessage {
 enum OutboxStatus { PENDING DISPATCHED FAILED }
 ```
 
+- **Booking writes its row before taking the seats**, so a refused booking rolls the row back with it. Deleting an event writes `event.cancelled` only when it cancelled bookings.
 - **Payloads hold ids only** (`{ bookingId }`, `{ eventId }`). The worker reads fresh data, so an email never shows data that changed after the job was queued, and no email address sits in Redis.
 - If adding to the queue fails, the relay raises `attempts` and pushes `availableAt` back (1 s, 2 s, 4 s … up to 5 min). After 20 attempts the row becomes `FAILED` and is logged.
 
 ### Activation and reset emails don't use the outbox
 
-They go straight to the queue (`jobQueue.add`) after the link is saved. If that fails, the user presses "resend", which is already built, and the register or forgot-password reply doesn't change. The outbox is for emails nobody can ask for again.
+They go straight to the queue (`jobQueue.add`). If that fails, the user presses "resend", which is already built, and the register or forgot-password reply doesn't change. The outbox is for emails nobody can ask for again.
+
+**The worker makes the link** (decided 2026-12-13). Links are stored only as a hash, so a job made after the link was saved would have to carry the raw token into Redis (kept 24 hours) and onto the admin dashboard, where an admin could use a live reset link. Instead the job holds only `{ userId, type }`, and the worker creates the link (replacing the old one, as "resend" does) and sends it. No token ever reaches Redis, and the 10 minutes start when the email is sent. A rare duplicate send leaves the first email's link dead.
 
 ## 4. Queues
 
@@ -85,7 +89,7 @@ Two queues with different jobs: one decides **who** to email, the other **delive
 | `email`         | `email.send`                                                | 2, rate limited to 2 per second | 6        | exponential, 30 s | Talks to Gmail, which has quotas. One slow email doesn't hold up the others.        |
 | `maintenance`   | `maintenance.cleanup`                                       | 1                               | 3        | fixed, 1 min      | A scheduled job, never in the way of email.                                         |
 
-**Fan-out example:** deleting an event with 300 bookings adds one `event.cancelled` job. Its processor reads the cancelled bookings in pages of 100 and adds 300 `email.send` jobs, each with id `event-cancelled:{eventId}:{userId}`. A user with three bookings gets **one** email listing all three.
+**Fan-out example:** deleting an event with 300 bookings adds one `event.cancelled` job. Its processor reads the cancelled bookings in pages of 100 and adds 300 `email.send` jobs, each with id `event-cancelled_{eventId}_{userId}` (BullMQ refuses `:` in a custom id; ids are UUIDs, which already hold `-`). A user with three bookings gets **one** email listing all three.
 
 **Finished jobs are kept for 24 hours, failed ones for 7 days**, so they can be inspected and retried from the dashboard. 24 hours is longer than any relay retry, so duplicate ids are still recognised.
 
@@ -195,6 +199,8 @@ Small text changes, no new screens:
 - **Red:** `booking.confirmed`, `booking.cancelled` and `event.cancelled` processors, including fan-out in pages and one email per user.
 - **Green:** the three processors and the workers that run them.
 
+**Done (2026-12-13):** J0 to J4. The browser tests run the relay and workers in the e2e API (`e2e/emails.spec.ts`), with Redis and without.
+
 ### J5: Auth emails through the queue
 
 - **Red:** register, resend and forgot-password add a job instead of calling the mailer; replies unchanged.
@@ -203,7 +209,7 @@ Small text changes, no new screens:
 ### J6: Nightly cleanup
 
 - **Red:** expired sessions, used or expired links and outbox rows older than 7 days are deleted; nothing else is.
-- **Green:** the `maintenance.cleanup` processor and its schedule (BullMQ job scheduler, so it is set up once however many processes start).
+- **Green:** the `maintenance.cleanup` processor and its schedule (BullMQ job scheduler, so it is set up once however many processes start). It also runs once when the jobs start: a free host can be asleep at 03:00.
 
 ### J7: Dashboard, shutdown, readiness
 

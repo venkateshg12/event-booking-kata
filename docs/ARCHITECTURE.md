@@ -53,7 +53,7 @@ apps/api/
 ├── src/
 │   ├── app.ts                   builds the Express app (tests use this)
 │   ├── server.ts                only starts it listening
-│   ├── worker.ts                (later) runs the background worker
+│   ├── worker.ts                `pnpm worker`: the outbox relay and the email workers on their own
 │   ├── seed/                    seedAdmin.ts: a verified admin, used by prisma/seed.ts
 │   │
 │   ├── config/                  db.ts (Prisma client), redis.ts (Redis clients), deps.ts (real dependencies)
@@ -61,7 +61,8 @@ apps/api/
 │   ├── routes/                  auth.route.ts, event.route.ts, booking.route.ts
 │   ├── controllers/             auth, event, booking controllers
 │   ├── services/                auth, event, booking services
-│   ├── repositories/            user, session, verificationLink, event, booking
+│   ├── repositories/            user, session, verificationLink, event, booking, outbox,
+│   │                            notification (what emails read), sentEmail
 │   ├── middleware/              securityHeaders, authenticate, requireAdmin, errorHandler,
 │   │                            notFound, rateLimit (one limit), routeLimits (the policy table per route)
 │   ├── types/                   auth.types.ts, express.d.ts
@@ -76,14 +77,14 @@ apps/api/
 │   │   ├── rateLimiter/         policies, sliding window, memory / Redis / resilient stores, client IP
 │   │   └── resilience/          circuit breaker, used by the rate limiter and the cache
 │   │
-│   ├── jobs/                    (later) email users when their event is deleted
-│   │   ├── interfaces/          the data each job carries
-│   │   ├── queues/              queue definitions
-│   │   ├── producers/           add jobs to a queue
-│   │   ├── processors/          what a job does
-│   │   ├── workers/             pick jobs up and run processors
-│   │   ├── redis/               the Redis connection
-│   │   └── dashboard/           queue dashboard, admin only
+│   ├── jobs/                    background jobs (platform/03)
+│   │   ├── payloads.ts          job names and their payloads (ids only, checked with Zod)
+│   │   ├── queues.ts            the queues: which jobs, concurrency, attempts, backoff
+│   │   ├── jobQueue.ts          JobQueue: BullMQ, or inline without Redis
+│   │   ├── outbox/              relay.ts (outbox rows → queue), signal.ts (wake it after a write)
+│   │   ├── processors/          what each job does: notifications, emailSend
+│   │   ├── workers.ts           the BullMQ workers
+│   │   └── start.ts             starts the relay and the workers (API process or worker.ts)
 │   │
 │   └── generated/prisma/        created by Prisma, never edited, not committed
 │
@@ -111,6 +112,7 @@ apps/api/
 - **Same-time requests are settled by the database.** Booking takes seats with one conditional update ("only where seats ≥ n") inside a transaction; cancelling changes the status only where it is still confirmed, and returns seats only if that changed a row. Unique indexes back up the email and event-code checks (409, not 500).
 - **Deleting an event is a soft delete** that cancels its confirmed bookings in the same transaction.
 - **`constants/env.ts` stops the app at startup** if a required variable is missing.
+- **Emails go through an outbox:** the booking and event repositories write an outbox row in the transaction that owes the email; the relay moves rows to the queue; processors read fresh data by id. No service knows the outbox exists ([platform/03](platform/03-background-jobs.md)).
 - **Cache:** the event service reads the public list, search and event page through `Cache` (from `EventDeps`) and adds the seats live from `seatsFor`; create, update and delete bump the version. Redis failing is a miss. Without `REDIS_CACHE_URL` it is `noCache` ([platform/02](platform/02-caching.md)).
 - **Rate limiter:** Redis-backed (a Lua script per hit). If Redis fails, a circuit breaker switches to an in-memory store and retries Redis after 30 seconds. Without `REDIS_URL` it counts in memory. Every limit is in `utils/rateLimiter/policies.ts` ([platform/01](platform/01-rate-limiting.md)).
 

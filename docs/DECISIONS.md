@@ -22,7 +22,7 @@ _Last updated: 2026-12-11_
 | Search filters  | URL query parameters                                                      | Survive a reload and can be shared.                                                                                 |
 | Redux           | **Not used**                                                              | TanStack Query, Zustand and the URL already cover all state.                                                        |
 | Tests           | Vitest everywhere, Supertest for the API                                  | One test runner across the repo.                                                                                    |
-| Background jobs | Redis + a job queue, with an admin-only dashboard                         | One job: email users when their event is deleted. Built after the core features.                                    |
+| Background jobs | A transactional outbox in PostgreSQL, then BullMQ queues in Redis         | Booking, cancel and event-cancelled emails, sent outside the request and retried; never lost. See §5 "Emails".      |
 | Rate limiting   | Redis, with an in-memory fallback and a circuit breaker                   | Protects login, sign-up, emails, tokens and booking. Keeps working if Redis goes down. See §5 "Rate limits".        |
 | Caching         | Redis (its own instance), behind a circuit breaker                        | The public list, search and event page. Seats are never cached. Off without `REDIS_CACHE_URL`. See §5 "Caching".    |
 | Hosting         | Frontend on **Vercel**, API on **Render**, PostgreSQL on **Neon**         | Vercel rewrites `/api/*` to the API, so the browser sees one origin. Neon's Postgres major version must match 18.x. |
@@ -129,6 +129,18 @@ The reasons are in [platform/02](platform/02-caching.md).
 - **Admins read through the same cache** (Manage events uses the public list and search). Their own changes bump the version, so they see them on the next request.
 - **Redis down, slow (100 ms) or behind an open breaker is a miss**, never an error; while the client is still connecting it is a miss too, and not a breaker failure. "Not found" is never cached. Many misses on one key run one query (per process).
 - **No HTTP caching** (`Cache-Control`, `ETag`) on these replies: a browser or Vercel would keep seat counts the server can't take back.
+
+### Emails (background jobs)
+
+The design is in [platform/03](platform/03-background-jobs.md).
+
+- **Transactional outbox.** Booking, cancelling and deleting an event that had bookings write an outbox row (`{ bookingId }` or `{ eventId }`, ids only) in the same transaction as the change. If the change commits, the email request exists; if it rolls back, so does the request.
+- **The relay** leases ready rows with one `UPDATE … SKIP LOCKED` (so two relays never take one row, and no transaction stays open), adds each to BullMQ with the row id as job id (a repeat is ignored), then marks it dispatched. If Redis is down, rows wait: 1 s, 2 s, 4 s … up to 5 minutes between attempts, `FAILED` and logged after 20.
+- **Polling that lets the database sleep.** A write in the same process wakes the relay at once. While rows come it polls every second; with nothing waiting it sleeps until the next retry is due, at most 10 minutes, so a free Neon database can scale to zero (it does after 5 minutes without a query).
+- **Two queues:** `notifications` decides who to email (5 at a time, 5 attempts), `email` delivers one email (2 at a time, at most 2 a second, 6 attempts). Deleting an event emails each person it cancelled once, listing all their bookings.
+- **At-least-once delivery.** `SentEmail` records each sent job id, checked before and written after sending; only a crash between Gmail's answer and that write can send one twice. Gmail 429 and 5xx are retried; other 4xx, a missing booking and a malformed payload fail at once.
+- **Without Redis** the jobs run in the API process at once, and the relay retries a row whose email failed. `START_WORKER_IN_API=false` moves the relay and workers to `pnpm worker`.
+- Typed text (event names, venues, names) is HTML-escaped in emails, and no line break can reach an email header. Dates are in India time, marked IST.
 
 ### Paths
 
