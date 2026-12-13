@@ -59,6 +59,9 @@ beforeAll(() => {
 });
 beforeEach(async () => {
   await redis.flushdb();
+  // Emails other test files still owe would queue ahead of these ones: the
+  // email queue sends two a second.
+  await prisma.outboxMessage.deleteMany();
   await prisma.user.deleteMany();
 });
 afterEach(async () => {

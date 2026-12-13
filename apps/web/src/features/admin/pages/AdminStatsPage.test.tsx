@@ -196,6 +196,8 @@ describe('AdminStatsPage: who sees it', () => {
 
   it('gives an admin a Stats link in the top bar', async () => {
     await openStats();
+    // Let the page finish loading, so its request isn't counted against the next test.
+    await table();
 
     expect(topBar().getByRole('link', { name: 'Stats' })).toHaveAttribute('href', '/admin/stats');
   });
