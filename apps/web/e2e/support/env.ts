@@ -16,6 +16,9 @@ export const TEST_DATABASE_URL =
 // the e2e rate limiter 1). The seed clears it, and refuses any other Redis.
 export const TEST_CACHE_URL = 'redis://localhost:6391/2';
 
+// The e2e API's rate limit counts and job queues. The seed clears it too.
+export const TEST_LIMITER_URL = 'redis://localhost:6391/1';
+
 // The e2e API writes the emails it would send into this folder (git-ignored).
 export const MAIL_DIR = join(import.meta.dirname, '..', '..', '.e2e-mail');
 

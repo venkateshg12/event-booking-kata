@@ -6,6 +6,7 @@ import {
   MAIL_DIR,
   TEST_CACHE_URL,
   TEST_DATABASE_URL,
+  TEST_LIMITER_URL,
   WEB_URL,
 } from './e2e/support/env';
 
@@ -43,7 +44,7 @@ export default defineConfig({
         NODE_ENV: 'test',
         // The test Redis, database 1, so the API tests (database 0) never
         // share counters with it.
-        REDIS_URL: 'redis://localhost:6391/1',
+        REDIS_URL: TEST_LIMITER_URL,
         // The cache is on, so the browser tests see seats live through it.
         // Set here, so it is never the dev cache from the shell.
         REDIS_CACHE_URL: TEST_CACHE_URL,

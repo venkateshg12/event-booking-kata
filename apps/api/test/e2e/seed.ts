@@ -1,10 +1,10 @@
 import { Redis } from 'ioredis';
 
 import { prisma } from '../../src/config/db.js';
-import { DATABASE_URL, REDIS_CACHE_URL } from '../../src/constants/env.js';
+import { DATABASE_URL, REDIS_CACHE_URL, REDIS_URL } from '../../src/constants/env.js';
 import { seedAdmin } from '../../src/seed/seedAdmin.js';
 import { bcryptHasher } from '../../src/utils/auth/password.js';
-import { assertTestCache, assertTestDatabase } from './guard.js';
+import { assertTestCache, assertTestDatabase, assertTestLimiter } from './guard.js';
 
 // The accounts the browser tests log in with (apps/web/e2e/support/accounts.ts
 // has the same values).
@@ -71,14 +71,16 @@ const events = () => [
 // Wipes the database and fills it with the browser tests' data. It stops
 // before touching anything unless BOTH the URL it is given and the URL the
 // database client really connects with (DATABASE_URL) are the test database,
-// and the cache it is given (if any) is the test cache.
+// and the cache and rate limiter it is given (if any) are the test ones.
 export async function runE2eSeed(
   databaseUrl: string | undefined = DATABASE_URL,
   cacheUrl: string = REDIS_CACHE_URL,
+  limiterUrl: string = REDIS_URL,
 ) {
   assertTestDatabase(databaseUrl);
   assertTestDatabase(DATABASE_URL);
   if (cacheUrl) assertTestCache(cacheUrl);
+  if (limiterUrl) assertTestLimiter(limiterUrl);
 
   // Children first, so no foreign key is in the way.
   await prisma.outboxMessage.deleteMany(); // or the relay would email about wiped bookings
@@ -100,13 +102,16 @@ export async function runE2eSeed(
   await seedAdmin(ADMIN);
   await prisma.event.createMany({ data: events() });
 
-  // The e2e API's cache would still list the events just wiped.
-  if (cacheUrl) {
-    const cache = new Redis(cacheUrl);
-    try {
-      await cache.flushdb();
-    } finally {
-      await cache.quit();
-    }
+  // The e2e API's cache would still list the events just wiped, and its
+  // limiter would still count the logins of the last run.
+  for (const url of [cacheUrl, limiterUrl]) if (url) await empty(url);
+}
+
+async function empty(url: string) {
+  const redis = new Redis(url);
+  try {
+    await redis.flushdb();
+  } finally {
+    await redis.quit();
   }
 }

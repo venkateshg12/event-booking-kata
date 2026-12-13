@@ -194,7 +194,7 @@ pnpm --filter @event-booking/web dev    # the web app on http://localhost:5173 (
 - `prisma migrate dev` needs an interactive terminal. Elsewhere, write the migration with `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script` and apply it with `db:deploy`.
 - Express 5 sends errors from async handlers to `errorHandler` by itself, so there is no `catchError` wrapper.
 - `Event.name` is `citext` with the `und-x-icu` collation (E14). The extension and collation are only in the migration SQL; a new migration that changes that column must keep them.
-- The Playwright API keeps the real login limit and counts in Redis database 1, which is not cleared between runs: running the suite more than about four times in 15 minutes fails `auth.spec.ts` with "Too many attempts". `redis-cli -n 1 flushdb` on the test Redis clears it.
+- The Playwright API keeps the real login limit and counts in Redis database 1 of the test Redis; the e2e seed empties it (and only it) before each spec file.
 - Deleted events' codes stay reserved; seats change only by booking, cancelling and add-seats.
 - Accounts made before activation existed are "not activated"; logging in emails them a link.
 - The limiter's Redis client keeps its offline queue only until the first connect or error: with it off from the start, the first command after start-up fails before the connection is up.

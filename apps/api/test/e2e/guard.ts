@@ -52,3 +52,28 @@ export function assertTestCache(url: string): void {
 
   if (!isTestCache) throw new Error(CACHE_REFUSED);
 }
+
+// The seed also empties the e2e API's rate limit counts and queues, or a run
+// soon after another starts with the login limit used up. Only the test Redis,
+// database 1: never the dev Redis, never the API tests' database 0.
+const LIMITER_DATABASE = '/1';
+const LIMITER_REFUSED =
+  'Refusing to run: the end-to-end seed only empties the test rate limiter (localhost:6391/1).';
+
+// Throws unless `url` is the e2e rate limiter. The message never contains the URL.
+export function assertTestLimiter(url: string): void {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error(LIMITER_REFUSED);
+  }
+
+  const isTestLimiter =
+    parsed.protocol === 'redis:' &&
+    HOSTS.includes(parsed.hostname) &&
+    parsed.port === CACHE_PORT &&
+    parsed.pathname === LIMITER_DATABASE;
+
+  if (!isTestLimiter) throw new Error(LIMITER_REFUSED);
+}
