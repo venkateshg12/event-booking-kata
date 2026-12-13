@@ -24,6 +24,7 @@ _Last updated: 2026-12-11_
 | Tests           | Vitest everywhere, Supertest for the API                                  | One test runner across the repo.                                                                                    |
 | Background jobs | Redis + a job queue, with an admin-only dashboard                         | One job: email users when their event is deleted. Built after the core features.                                    |
 | Rate limiting   | Redis, with an in-memory fallback and a circuit breaker                   | Protects login, sign-up, emails, tokens and booking. Keeps working if Redis goes down. See §5 "Rate limits".        |
+| Caching         | Redis (its own instance), behind a circuit breaker                        | The public list, search and event page. Seats are never cached. Off without `REDIS_CACHE_URL`. See §5 "Caching".    |
 | Hosting         | Frontend on **Vercel**, API on **Render**, PostgreSQL on **Neon**         | Vercel rewrites `/api/*` to the API, so the browser sees one origin. Neon's Postgres major version must match 18.x. |
 
 ## 2. Repository layout
@@ -110,6 +111,24 @@ Every limit is in one table, `apps/api/src/utils/rateLimiter/policies.ts`; the r
 - A good login clears its `login` count. The email limits answer with the route's usual reply instead of 429, so they never tell whether an account exists. Email keys are hashed. Limits run before validation, so bad input counts too.
 - The client's IP comes from `trust proxy` set to the number of proxies in front (`TRUST_PROXY`), never `true`; IPv6 counts per `/64`.
 - No account lockout: it would let anyone lock a real user out.
+
+### Caching
+
+The reasons are in [platform/02](platform/02-caching.md).
+
+| Read                            | Cached | TTL          |
+| ------------------------------- | ------ | ------------ |
+| `GET /api/events` and `/search` | Yes    | 60 s ± 10 %  |
+| `GET /api/events/:id`           | Yes    | 5 min ± 10 % |
+| Seat counts                     | Never  | read live    |
+| My bookings, the session check  | No     |              |
+
+- **Cache the event, read the seats live.** The cached entries hold everything but `seatsAvailable`; every reply adds the seats from one query by primary key. Booking, cancelling and add-seats change only seats, so they never invalidate, and the cache stays warm in a rush of bookings.
+- **One versioned namespace.** Keys are `cache:v1:events:{version}:…`; create, update and delete run one `INCR` on the version after the database change. Old keys are never read again and expire by themselves. No `KEYS` or `SCAN`, and a slow request can't write old data back where it is read.
+- **A deleted event never shows:** the live seat read only finds events that are not deleted, so one deleted behind the cache (its bump lost to a Redis outage) is left out of the list and its page is 404.
+- **Admins read through the same cache** (Manage events uses the public list and search). Their own changes bump the version, so they see them on the next request.
+- **Redis down, slow (100 ms) or behind an open breaker is a miss**, never an error; while the client is still connecting it is a miss too, and not a breaker failure. "Not found" is never cached. Many misses on one key run one query (per process).
+- **No HTTP caching** (`Cache-Control`, `ETag`) on these replies: a browser or Vercel would keep seat counts the server can't take back.
 
 ### Paths
 

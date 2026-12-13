@@ -26,3 +26,29 @@ export function assertTestDatabase(url: string | undefined): void {
 
   if (!isTestDatabase) throw new Error(REFUSED);
 }
+
+// The seed also empties the e2e API's cache. Only the test Redis
+// (docker-compose redis-test), database 2: the API tests use 0 and the e2e
+// rate limiter 1.
+const CACHE_PORT = '6391';
+const CACHE_DATABASE = '/2';
+const CACHE_REFUSED =
+  'Refusing to run: the end-to-end seed only empties the test cache (localhost:6391/2).';
+
+// Throws unless `url` is the test cache. The message never contains the URL.
+export function assertTestCache(url: string): void {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error(CACHE_REFUSED);
+  }
+
+  const isTestCache =
+    parsed.protocol === 'redis:' &&
+    HOSTS.includes(parsed.hostname) &&
+    parsed.port === CACHE_PORT &&
+    parsed.pathname === CACHE_DATABASE;
+
+  if (!isTestCache) throw new Error(CACHE_REFUSED);
+}

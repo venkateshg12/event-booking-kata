@@ -69,11 +69,12 @@ apps/api/
 │   ├── utils/
 │   │   ├── api/                 apiEnvelope.ts: ok() and fail()
 │   │   ├── auth/                password, jwt, cookies, token, google
+│   │   ├── cache/               Cache interface, Redis / memory / no cache, keys, single flight
 │   │   ├── date/                durations and a clock tests can control
 │   │   ├── email/               mailer interface, console and Gmail API mailers, templates
 │   │   ├── errors/              AppError, appAssert
 │   │   ├── rateLimiter/         policies, sliding window, memory / Redis / resilient stores, client IP
-│   │   └── resilience/          circuit breaker (reused by the cache)
+│   │   └── resilience/          circuit breaker, used by the rate limiter and the cache
 │   │
 │   ├── jobs/                    (later) email users when their event is deleted
 │   │   ├── interfaces/          the data each job carries
@@ -89,7 +90,8 @@ apps/api/
 └── test/
     ├── api/                     API tests against the test database
     ├── unit/                    service tests with fakes
-    ├── contracts/               test suites every implementation must pass (rate-limit stores)
+    ├── contracts/               test suites every implementation must pass (rate-limit stores, caches)
+    ├── repositories/            repository tests against the test database
     ├── redis/                   tests against the test Redis (port 6391)
     ├── e2e/                     the seed and API server for the browser tests
     └── fakes/                   in-memory repositories and other fakes
@@ -109,6 +111,7 @@ apps/api/
 - **Same-time requests are settled by the database.** Booking takes seats with one conditional update ("only where seats ≥ n") inside a transaction; cancelling changes the status only where it is still confirmed, and returns seats only if that changed a row. Unique indexes back up the email and event-code checks (409, not 500).
 - **Deleting an event is a soft delete** that cancels its confirmed bookings in the same transaction.
 - **`constants/env.ts` stops the app at startup** if a required variable is missing.
+- **Cache:** the event service reads the public list, search and event page through `Cache` (from `EventDeps`) and adds the seats live from `seatsFor`; create, update and delete bump the version. Redis failing is a miss. Without `REDIS_CACHE_URL` it is `noCache` ([platform/02](platform/02-caching.md)).
 - **Rate limiter:** Redis-backed (a Lua script per hit). If Redis fails, a circuit breaker switches to an in-memory store and retries Redis after 30 seconds. Without `REDIS_URL` it counts in memory. Every limit is in `utils/rateLimiter/policies.ts` ([platform/01](platform/01-rate-limiting.md)).
 
 ---
@@ -164,4 +167,3 @@ The brief does not ask for these, so they are left out:
 
 - Image uploads
 - Online payments
-- Response caching

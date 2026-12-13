@@ -4,6 +4,7 @@ import {
   GOOGLE_CLIENT_ID,
   GOOGLE_CLIENT_SECRET,
   NODE_ENV,
+  REDIS_CACHE_URL,
   REDIS_URL,
   TRUST_PROXY,
 } from '../constants/env.js';
@@ -17,6 +18,9 @@ import type { BookingDeps } from '../services/booking.service.js';
 import type { EventDeps } from '../services/event.service.js';
 import { googleVerifier } from '../utils/auth/google.js';
 import { bcryptHasher } from '../utils/auth/password.js';
+import { noCache } from '../utils/cache/noCache.js';
+import { createRedisCache } from '../utils/cache/redisCache.js';
+import type { Cache } from '../utils/cache/types.js';
 import { systemClock } from '../utils/date/date.js';
 import { gmailMailer } from '../utils/email/gmailMailer.js';
 import { consoleMailer } from '../utils/email/mailer.js';
@@ -27,7 +31,7 @@ import { createResilientStore } from '../utils/rateLimiter/resilientStore.js';
 import type { RateLimitStore } from '../utils/rateLimiter/types.js';
 import { createCircuitBreaker } from '../utils/resilience/circuitBreaker.js';
 import { prisma } from './db.js';
-import { createLimiterRedis } from './redis.js';
+import { createCacheRedis, createLimiterRedis } from './redis.js';
 
 // Send real email only when Gmail is set up.
 const mailer = GMAIL_SENDER_REFRESH_TOKEN
@@ -59,6 +63,16 @@ export const createRateLimitStore = (redisUrl: string): RateLimitStore =>
       })
     : createMemoryStore();
 
+// Redis behind its own circuit breaker; no cache at all when there is no
+// cache Redis (platform/02 §5).
+export const createCache = (cacheUrl: string): Cache =>
+  cacheUrl
+    ? createRedisCache({
+        redis: createCacheRedis(cacheUrl),
+        breaker: createCircuitBreaker({ name: 'cache' }),
+      })
+    : noCache;
+
 // The API tests make many requests from one address, so under test every
 // limit is 1,000 times higher; the tests of the limits pass their own.
 const policies = NODE_ENV === 'test' ? relaxed(defaultPolicies, 1000) : defaultPolicies;
@@ -74,6 +88,7 @@ export const createDeps = (): AppDeps => ({
   mailer,
   google: googleVerifier(GOOGLE_CLIENT_ID),
   clock: systemClock,
+  cache: createCache(REDIS_CACHE_URL),
   rateLimits: { store: createRateLimitStore(REDIS_URL), policies },
   trustProxy: TRUST_PROXY,
 });

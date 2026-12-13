@@ -4,21 +4,21 @@ Serves the public event list, search and event page from Redis, so the busiest r
 
 See the [overview](00-overview.md) for how this fits with rate limiting and background jobs. Built after [rate limiting](01-rate-limiting.md), whose circuit breaker it reuses.
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-13_
 
 ---
 
 ## 1. What is cached, and what is not
 
-| Read                            | Cached    | Why                                                                                      |
-| ------------------------------- | --------- | ---------------------------------------------------------------------------------------- |
-| `GET /api/events` (list)        | **Yes**   | The busiest public page. The same for every visitor.                                     |
-| `GET /api/events/search`        | **Yes**   | Filters repeat (chips, shared links). The count query is the costly part.                |
-| `GET /api/events/:id`           | **Yes**   | Shared links and the page users land on before booking.                                  |
-| Seat counts                     | **Never** | They change on every booking. A stale count makes users try to book seats that are gone. |
-| My bookings                     | No        | Per user, read rarely, changes on every booking and cancel. Little to gain.              |
-| Session check in `authenticate` | No        | Logout must take effect at once (DECISIONS §4). The check is a primary-key lookup.       |
-| Anything for admins             | No        | Admins must see exactly what is in the database.                                         |
+| Read                            | Cached    | Why                                                                                                                        |
+| ------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/events` (list)        | **Yes**   | The busiest public page. The same for every visitor.                                                                       |
+| `GET /api/events/search`        | **Yes**   | Filters repeat (chips, shared links). The count query is the costly part.                                                  |
+| `GET /api/events/:id`           | **Yes**   | Shared links and the page users land on before booking.                                                                    |
+| Seat counts                     | **Never** | They change on every booking. A stale count makes users try to book seats that are gone.                                   |
+| My bookings                     | No        | Per user, read rarely, changes on every booking and cancel. Little to gain.                                                |
+| Session check in `authenticate` | No        | Logout must take effect at once (DECISIONS §4). The check is a primary-key lookup.                                         |
+| Admin pages                     | **Yes**   | Manage events reads the same list and search. An admin's own change bumps the version, so they see it on the next request. |
 
 ## 2. The key idea: cache the event, read the seats live
 
@@ -37,6 +37,7 @@ service.search(filters)
 - Booking and cancelling change only seats, so they **never invalidate the cache**. The cache stays warm during a rush of bookings, exactly when it matters.
 - `seatsFor` reads by primary key: a few rows, always fast.
 - `add-seats` also changes only seats, so it does not invalidate either.
+- `seatsFor` returns rows only for events that are **not deleted**, and the service drops a cached event with no row. So an event deleted behind the cache (its bump lost) is gone from the list at once, and its page is 404.
 
 ## 3. Invalidation: one versioned namespace
 
@@ -93,7 +94,7 @@ Implementations: `RedisCache` (real), `MemoryCache` (tests) and `NoCache` (when 
 - **The write is not awaited:** the response does not wait for Redis.
 - **`null` (event not found) is not cached**, so a new event is never hidden by an old "not found".
 - **Values are plain JSON** of the public shape without seats. Dates are ISO strings already, so there is nothing to convert back.
-- **Filters are normalised before hashing:** keys sorted, empty values removed, dates as ISO, so `?venue=Hall&name=` and `?venue=hall` (if matching ignores case) don't create two entries. Hash: SHA-256, first 16 hex characters.
+- **Filters are normalised before hashing:** keys sorted, empty values removed, dates as ISO, so `?venue=Hall&name=` and `?venue=Hall` share one entry, and a search with only empty filters shares the plain list's. Text keeps its case: Postgres matches ignoring case, but JavaScript and Postgres don't lowercase every letter alike, and two entries are safer than one that answers for the wrong text. Hash: SHA-256, first 16 hex characters.
 
 ### Redis client
 
@@ -142,11 +143,16 @@ Its own client to `redis-cache`, with `enableOfflineQueue: false` and a 100 ms c
 
 - DECISIONS.md: what is cached and why seats never are. ARCHITECTURE.md: `utils/cache/`.
 
+**Browser tests:** the e2e API uses the test Redis, database 2, as its cache (set in `playwright.config.ts`, never taken from the shell). The e2e seed empties that database after it reseeds, and refuses any other Redis.
+
+**Done (2026-12-13):** C0 to C5.
+
 **Done when:** every test passes with and without the cache Redis, and a booking changes the seat count on the next page load.
 
 ## 8. Trade-offs and limits
 
-- **A deleted or renamed event can show for up to one TTL** if Redis was down at the moment of the change, because the bump was lost.
+- **A renamed or edited event can show its old details for up to one TTL** if Redis was down at the moment of the change, because the bump was lost. A deleted one never shows: the live seat read leaves it out (§2).
+- **The demo seed writes straight to the database**, so a running API's cached list catches up within 60 s.
 - **An event can stay in the list up to 60 s after it starts.** Booking it is still refused by the server.
 - **Single flight is per process.** With several API processes, each may run one loader for the same key at once. That is a handful of queries, not a stampede.
 - **No HTTP caching (`Cache-Control`, `ETag`) on these responses.** Browsers and Vercel would hold seat counts the server can't take back. TanStack Query already avoids repeat requests in the browser.

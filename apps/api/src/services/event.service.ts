@@ -13,6 +13,8 @@ import {
   type EventRecord,
   type EventRepository,
 } from '../repositories/event.repository.js';
+import { filtersKey } from '../utils/cache/keys.js';
+import type { Cache } from '../utils/cache/types.js';
 import type { Clock } from '../utils/date/date.js';
 import { appAssert } from '../utils/errors/appAssert.js';
 import { AppError } from '../utils/errors/appError.js';
@@ -20,9 +22,14 @@ import { AppError } from '../utils/errors/appError.js';
 export type EventDeps = {
   events: EventRepository;
   clock: Clock;
+  cache: Cache;
 };
 
 const PAGE_SIZE = 12;
+// platform/02 §4. The list shows upcoming events only, so an event that
+// starts drops off within a minute; one event shows a started one too.
+const LIST_TTL_SECONDS = 60;
+const EVENT_TTL_SECONDS = 5 * 60;
 const NOT_FOUND_MESSAGE = 'Event not found';
 const STARTED_MESSAGE = 'This event has already started';
 
@@ -40,7 +47,11 @@ const changed = <T extends object | undefined>(result: T | ChangeRefusal): T => 
   return result;
 };
 
-const toPublicEvent = (event: EventRecord): PublicEvent => ({
+// What is cached: everything but the seats, which change on every booking
+// and are always read live (platform/02 §2).
+type CachedEvent = Omit<PublicEvent, 'seatsAvailable'>;
+
+const toCachedEvent = (event: EventRecord): CachedEvent => ({
   id: event.id,
   code: event.code,
   name: event.name,
@@ -48,10 +59,14 @@ const toPublicEvent = (event: EventRecord): PublicEvent => ({
   category: event.category,
   startsAt: event.startsAt.toISOString(),
   price: event.price,
+});
+
+const toPublicEvent = (event: EventRecord): PublicEvent => ({
+  ...toCachedEvent(event),
   seatsAvailable: event.seatsAvailable,
 });
 
-export function createEventService({ events, clock }: EventDeps) {
+export function createEventService({ events, clock, cache }: EventDeps) {
   const hasStarted = (startsAt: Date) => startsAt <= clock();
 
   const assertInFuture = (startsAt: Date) =>
@@ -70,24 +85,50 @@ export function createEventService({ events, clock }: EventDeps) {
     appAssert(!hasStarted(event.startsAt), CONFLICT, STARTED_MESSAGE);
   };
 
+  // From the cache when it can give a key (Redis up), else straight from
+  // the database.
+  const cached = async <T>(parts: string[], ttlSeconds: number, load: () => Promise<T>) => {
+    const key = await cache.key('events', ...parts);
+    return key ? cache.getOrSet(key, ttlSeconds, load) : load();
+  };
+
+  // The live seats, read by id. An event with no live row was deleted after
+  // it was cached (its bump lost to a Redis outage): it is left out.
+  const withSeats = async (found: CachedEvent[]): Promise<PublicEvent[]> => {
+    const seats = await events.seatsFor(found.map((event) => event.id));
+    return found.flatMap((event) => {
+      const seatsAvailable = seats.get(event.id);
+      return seatsAvailable === undefined ? [] : [{ ...event, seatsAvailable }];
+    });
+  };
+
+  // After every change to a cached field, once the database has it. Seats
+  // are not cached, so add-seats, booking and cancelling don't bump.
+  const invalidate = () => cache.bump('events');
+
   return {
     async create(data: CreateEventSchema) {
       assertInFuture(data.startsAt);
       await assertCodeFree(data.code);
-      return toPublicEvent(await events.create(data));
+      const event = await events.create(data);
+      await invalidate();
+      return toPublicEvent(event);
     },
 
     async update(id: string, data: UpdateEventSchema) {
       await assertCanChange(id);
       assertInFuture(data.startsAt);
       await assertCodeFree(data.code, id);
-      return toPublicEvent(changed(await events.update(id, data, clock())));
+      const event = changed(await events.update(id, data, clock()));
+      await invalidate();
+      return toPublicEvent(event);
     },
 
     // A soft delete: the row stays, so its code stays taken.
     async remove(id: string) {
       await assertCanChange(id);
       changed(await events.softDelete(id, clock()));
+      await invalidate();
     },
 
     async addSeats(id: string, seats: number) {
@@ -98,19 +139,30 @@ export function createEventService({ events, clock }: EventDeps) {
     // One event, for anyone (E12). A started event is still returned, so old
     // links and My bookings keep working; a deleted or unknown one is 404.
     // Ids are plain text, so a malformed id is just not found.
+    // "Not found" is not cached, so a new event is never hidden.
     async get(id: string) {
-      const event = await events.findById(id);
-      appAssert(event && !event.deletedAt, NOT_FOUND, NOT_FOUND_MESSAGE);
-      return toPublicEvent(event);
+      const event = await cached(['one', id], EVENT_TTL_SECONDS, async () => {
+        const found = await events.findById(id);
+        return found && !found.deletedAt ? toCachedEvent(found) : null;
+      });
+      const [live] = event ? await withSeats([event]) : [];
+      appAssert(live, NOT_FOUND, NOT_FOUND_MESSAGE);
+      return live;
     },
 
-    // The plain list is a search with no filters.
+    // The plain list is a search with no filters, and shares its entries
+    // with a search whose filters are all empty.
     async search({ page, ...filters }: SearchEventsSchema) {
       const skip = (page - 1) * PAGE_SIZE;
-      const { events: found, total } = await events.search(filters, clock(), skip, PAGE_SIZE);
+      const hash = filtersKey(filters);
+      const parts = hash ? ['search', hash, String(page)] : ['list', String(page)];
+      const { events: found, total } = await cached(parts, LIST_TTL_SECONDS, async () => {
+        const result = await events.search(filters, clock(), skip, PAGE_SIZE);
+        return { events: result.events.map(toCachedEvent), total: result.total };
+      });
 
       return {
-        events: found.map(toPublicEvent),
+        events: await withSeats(found),
         meta: {
           page,
           pageSize: PAGE_SIZE,

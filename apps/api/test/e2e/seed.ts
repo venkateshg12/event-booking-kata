@@ -1,8 +1,10 @@
+import { Redis } from 'ioredis';
+
 import { prisma } from '../../src/config/db.js';
-import { DATABASE_URL } from '../../src/constants/env.js';
+import { DATABASE_URL, REDIS_CACHE_URL } from '../../src/constants/env.js';
 import { seedAdmin } from '../../src/seed/seedAdmin.js';
 import { bcryptHasher } from '../../src/utils/auth/password.js';
-import { assertTestDatabase } from './guard.js';
+import { assertTestCache, assertTestDatabase } from './guard.js';
 
 // The accounts the browser tests log in with (apps/web/e2e/support/accounts.ts
 // has the same values).
@@ -68,10 +70,15 @@ const events = () => [
 
 // Wipes the database and fills it with the browser tests' data. It stops
 // before touching anything unless BOTH the URL it is given and the URL the
-// database client really connects with (DATABASE_URL) are the test database.
-export async function runE2eSeed(databaseUrl: string | undefined = DATABASE_URL) {
+// database client really connects with (DATABASE_URL) are the test database,
+// and the cache it is given (if any) is the test cache.
+export async function runE2eSeed(
+  databaseUrl: string | undefined = DATABASE_URL,
+  cacheUrl: string = REDIS_CACHE_URL,
+) {
   assertTestDatabase(databaseUrl);
   assertTestDatabase(DATABASE_URL);
+  if (cacheUrl) assertTestCache(cacheUrl);
 
   // Children first, so no foreign key is in the way.
   await prisma.booking.deleteMany();
@@ -90,4 +97,14 @@ export async function runE2eSeed(databaseUrl: string | undefined = DATABASE_URL)
   });
   await seedAdmin(ADMIN);
   await prisma.event.createMany({ data: events() });
+
+  // The e2e API's cache would still list the events just wiped.
+  if (cacheUrl) {
+    const cache = new Redis(cacheUrl);
+    try {
+      await cache.flushdb();
+    } finally {
+      await cache.quit();
+    }
+  }
 }
