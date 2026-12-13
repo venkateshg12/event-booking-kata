@@ -2,17 +2,21 @@ import cookieParser from 'cookie-parser';
 import express, { type Express } from 'express';
 
 import { createDeps, type AppDeps } from './config/deps.js';
+import { OK, SERVICE_UNAVAILABLE } from './constants/http.js';
 import { authenticate } from './middleware/authenticate.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFound } from './middleware/notFound.js';
+import { requireAdmin } from './middleware/requireAdmin.js';
 import { createRouteLimits } from './middleware/routeLimits.js';
 import { securityHeaders } from './middleware/securityHeaders.js';
 import { createAuthRouter } from './routes/auth.route.js';
 import { createBookingRouter } from './routes/booking.route.js';
+import { createDashboardRouter, DASHBOARD_PATH } from './routes/dashboard.route.js';
 import { createEventRouter } from './routes/event.route.js';
 import { createAuthService } from './services/auth.service.js';
 import { createBookingService } from './services/booking.service.js';
 import { createEventService } from './services/event.service.js';
+import { readiness } from './utils/health/readiness.js';
 
 /**
  * Builds the Express application without starting a server, so tests can
@@ -35,11 +39,20 @@ export function createApp(deps: AppDeps = createDeps()): Express {
     res.json({ status: 'ok' });
   });
 
+  // What each dependency is doing (platform/03 J7). 503 only when the
+  // database is down: everything else has a fallback.
+  app.get('/api/health/ready', async (_req, res) => {
+    const report = await readiness({ ...deps.health, queue: deps.jobs?.ping ?? deps.health.queue });
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(report.status === 'down' ? SERVICE_UNAVAILABLE : OK).json(report);
+  });
+
   const limits = createRouteLimits(deps.rateLimits.store, deps.rateLimits.policies);
   app.use('/api', limits.api);
 
-  const auth = createAuthService(deps);
+  const auth = createAuthService({ ...deps, jobQueue: deps.jobs?.jobQueue });
   const requireLogin = authenticate(deps.sessions, deps.clock);
+  app.use(DASHBOARD_PATH, requireLogin, requireAdmin, createDashboardRouter(deps.jobs?.queues));
   app.use('/api/auth', createAuthRouter(auth, requireLogin, limits));
   app.use('/api/events', createEventRouter(createEventService(deps), requireLogin, limits));
   app.use('/api', createBookingRouter(createBookingService(deps), requireLogin, limits));

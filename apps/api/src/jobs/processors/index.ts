@@ -1,8 +1,10 @@
+import type { MaintenanceRepository } from '../../repositories/maintenance.repository.js';
 import type { NotificationReads } from '../../repositories/notification.repository.js';
-import type { SentEmailRepository } from '../../repositories/sentEmail.repository.js';
-import type { Mailer } from '../../utils/email/mailer.js';
 import type { JobQueue } from '../jobQueue.js';
 import type { JobName } from '../payloads.js';
+import { processAuthActivation, processAuthReset, type AuthEmailDeps } from './authEmails.js';
+import { processCleanup } from './cleanup.js';
+import type { DeliveryDeps } from './deliver.js';
 import { processEmailSend } from './emailSend.js';
 import {
   processBookingCancelled,
@@ -15,17 +17,30 @@ import {
 export type Processor = (payload: unknown, job: { id: string }) => Promise<void>;
 export type Processors = Partial<Record<JobName, Processor>>;
 
-export type ProcessorDeps = {
+// The auth and cleanup processors need more; each is there when its
+// dependencies are given.
+export type ProcessorDeps = DeliveryDeps & {
   reads: NotificationReads;
-  sentEmails: SentEmailRepository;
-  mailer: Mailer;
-  now: () => Date;
   jobQueue: JobQueue;
+  users?: AuthEmailDeps['users'];
+  links?: AuthEmailDeps['links'];
+  maintenance?: MaintenanceRepository;
+  log?: (line: string) => void;
 };
 
-export const createProcessors = (deps: ProcessorDeps): Processors => ({
-  'booking.confirmed': processBookingConfirmed(deps),
-  'booking.cancelled': processBookingCancelled(deps),
-  'event.cancelled': processEventCancelled(deps),
-  'email.send': processEmailSend(deps),
-});
+export function createProcessors(deps: ProcessorDeps): Processors {
+  const { users, links, maintenance } = deps;
+  return {
+    'booking.confirmed': processBookingConfirmed(deps),
+    'booking.cancelled': processBookingCancelled(deps),
+    'event.cancelled': processEventCancelled(deps),
+    'email.send': processEmailSend(deps),
+    ...(users && links
+      ? {
+          'auth.activation': processAuthActivation({ ...deps, users, links }),
+          'auth.reset': processAuthReset({ ...deps, users, links }),
+        }
+      : {}),
+    ...(maintenance ? { 'maintenance.cleanup': processCleanup({ ...deps, maintenance }) } : {}),
+  };
+}

@@ -81,6 +81,7 @@ export function BookingDialog({ event, closedReason, open, onOpenChange }: Props
             type: 'success',
             title: 'Booking confirmed',
             message: `${plural(booking.tickets)} for ${event.name} · ${formatPrice(booking.totalPrice)}`,
+            note: "We've emailed you the details.",
             actionLabel: 'View my bookings',
             onAction: () => void navigate(paths.bookings),
           });

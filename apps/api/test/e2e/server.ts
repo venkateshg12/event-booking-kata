@@ -19,11 +19,12 @@ const { startJobs } = await import('../../src/jobs/start.js');
 
 const port = Number(process.env.PORT ?? '4100');
 const deps = { ...createDeps(), mailer: fileMailer(mailDir) };
-// The booking emails go through the outbox and the queues, like in the real
-// API, into the same folder.
-startJobs(deps);
+// The booking and auth emails go through the outbox and the queues, like in
+// the real API, into the same folder.
+const jobs = startJobs(deps);
 createApp({
   ...deps,
+  jobs,
   rateLimits: { ...deps.rateLimits, policies: relaxed(defaultPolicies, 100, ['login']) },
 }).listen(port, (error) => {
   if (error) throw error;

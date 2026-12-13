@@ -9,9 +9,10 @@ import {
   TRUST_PROXY,
 } from '../constants/env.js';
 import { createOutboxSignal } from '../jobs/outbox/signal.js';
-import type { JobDeps } from '../jobs/start.js';
+import type { JobDeps, StartedJobs } from '../jobs/start.js';
 import { prismaBookingRepository } from '../repositories/booking.repository.js';
 import { prismaEventRepository } from '../repositories/event.repository.js';
+import { prismaMaintenanceRepository } from '../repositories/maintenance.repository.js';
 import { prismaNotificationRepository } from '../repositories/notification.repository.js';
 import { prismaOutboxRepository } from '../repositories/outbox.repository.js';
 import { prismaSentEmailRepository } from '../repositories/sentEmail.repository.js';
@@ -28,6 +29,7 @@ import { createRedisCache } from '../utils/cache/redisCache.js';
 import type { Cache } from '../utils/cache/types.js';
 import { systemClock } from '../utils/date/date.js';
 import { gmailMailer } from '../utils/email/gmailMailer.js';
+import type { ReadinessChecks } from '../utils/health/readiness.js';
 import { consoleMailer } from '../utils/email/mailer.js';
 import { createMemoryStore } from '../utils/rateLimiter/memoryStore.js';
 import { defaultPolicies, relaxed, type Policies } from '../utils/rateLimiter/policies.js';
@@ -36,6 +38,8 @@ import { createResilientStore } from '../utils/rateLimiter/resilientStore.js';
 import type { RateLimitStore } from '../utils/rateLimiter/types.js';
 import { createCircuitBreaker } from '../utils/resilience/circuitBreaker.js';
 import { prisma } from './db.js';
+import type { Redis } from 'ioredis';
+
 import { createCacheRedis, createLimiterRedis } from './redis.js';
 
 // Send real email only when Gmail is set up.
@@ -56,28 +60,36 @@ export type AppDeps = AuthDeps &
   JobDeps & {
     rateLimits: RateLimitDeps;
     trustProxy: number; // proxies in front of the API (TRUST_PROXY)
+    // What /api/health/ready asks; the queue's check comes from `jobs`.
+    health: ReadinessChecks;
+    // From startJobs: where requests add jobs, the dashboard's queues and
+    // the queue's ping. Without it, auth emails run in the request.
+    jobs?: StartedJobs;
+    // Closes the rate-limit and cache connections, on shutdown.
+    close?: () => Promise<void>;
   };
 
 // Redis behind a circuit breaker, with memory as the fallback; memory alone
 // when there is no Redis (platform/01 §4).
-export const createRateLimitStore = (redisUrl: string): RateLimitStore =>
-  redisUrl
+const rateLimitStoreOn = (redis: Redis | null): RateLimitStore =>
+  redis
     ? createResilientStore({
-        primary: createRedisStore(createLimiterRedis(redisUrl)),
+        primary: createRedisStore(redis),
         fallback: createMemoryStore(),
         breaker: createCircuitBreaker({ name: 'rate limiter' }),
       })
     : createMemoryStore();
 
+export const createRateLimitStore = (redisUrl: string): RateLimitStore =>
+  rateLimitStoreOn(redisUrl ? createLimiterRedis(redisUrl) : null);
+
 // Redis behind its own circuit breaker; no cache at all when there is no
 // cache Redis (platform/02 §5).
+const cacheOn = (redis: Redis | null): Cache =>
+  redis ? createRedisCache({ redis, breaker: createCircuitBreaker({ name: 'cache' }) }) : noCache;
+
 export const createCache = (cacheUrl: string): Cache =>
-  cacheUrl
-    ? createRedisCache({
-        redis: createCacheRedis(cacheUrl),
-        breaker: createCircuitBreaker({ name: 'cache' }),
-      })
-    : noCache;
+  cacheOn(cacheUrl ? createCacheRedis(cacheUrl) : null);
 
 // The API tests make many requests from one address, so under test every
 // limit is 1,000 times higher; the tests of the limits pass their own.
@@ -89,6 +101,9 @@ export const createJobDeps = (): JobDeps => ({
   outbox: prismaOutboxRepository(prisma),
   notifications: prismaNotificationRepository(prisma),
   sentEmails: prismaSentEmailRepository(prisma),
+  users: prismaUserRepository(prisma),
+  links: prismaVerificationLinkRepository(prisma),
+  maintenance: prismaMaintenanceRepository(prisma),
   mailer,
   clock: systemClock,
   outboxSignal: createOutboxSignal(),
@@ -98,6 +113,8 @@ export const createJobDeps = (): JobDeps => ({
 // and event repositories wake the relay through the same signal.
 export const createDeps = (): AppDeps => {
   const jobs = createJobDeps();
+  const limiterRedis = REDIS_URL ? createLimiterRedis(REDIS_URL) : null;
+  const cacheRedis = REDIS_CACHE_URL ? createCacheRedis(REDIS_CACHE_URL) : null;
   return {
     ...jobs,
     users: prismaUserRepository(prisma),
@@ -109,8 +126,18 @@ export const createDeps = (): AppDeps => {
     mailer,
     google: googleVerifier(GOOGLE_CLIENT_ID),
     clock: systemClock,
-    cache: createCache(REDIS_CACHE_URL),
-    rateLimits: { store: createRateLimitStore(REDIS_URL), policies },
+    cache: cacheOn(cacheRedis),
+    rateLimits: { store: rateLimitStoreOn(limiterRedis), policies },
     trustProxy: TRUST_PROXY,
+    health: {
+      database: () => prisma.$queryRaw`SELECT 1`,
+      redis: limiterRedis && (() => limiterRedis.ping()),
+      cache: cacheRedis && (() => cacheRedis.ping()),
+      queue: null,
+    },
+    async close() {
+      limiterRedis?.disconnect();
+      cacheRedis?.disconnect();
+    },
   };
 };

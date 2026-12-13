@@ -1,10 +1,12 @@
 import { prisma } from './config/db.js';
 import { createJobDeps } from './config/deps.js';
 import { startJobs } from './jobs/start.js';
+import { createShutdown } from './utils/process/shutdown.js';
 
-// `pnpm worker`: the outbox relay and the email workers on their own, for a
-// host that allows a background worker (set START_WORKER_IN_API=false on
-// the API). A crash in email code then can't take the API down.
+// `pnpm worker`: the outbox relay, the email workers and the cleanup on
+// their own, for a host that allows a background worker (set
+// START_WORKER_IN_API=false on the API). A crash in email code then can't
+// take the API down.
 
 try {
   await prisma.$queryRaw`SELECT 1`;
@@ -14,15 +16,16 @@ try {
 }
 
 const jobs = startJobs(createJobDeps());
-console.log('Worker running: outbox relay and email jobs');
+console.log('Worker running: outbox relay, email jobs and the nightly cleanup');
 
-const shutdown = async (signal: string) => {
-  console.log(`${signal} received, shutting down`);
-  setTimeout(() => process.exit(1), 10_000).unref();
-  await jobs.stop();
-  await prisma.$disconnect();
-  process.exit(0);
-};
+// Stop the relay, let running jobs finish, then close the database.
+const shutdown = createShutdown({
+  steps: [
+    ['jobs', () => jobs.stop()],
+    ['database', () => prisma.$disconnect()],
+  ],
+  exit: (code) => process.exit(code),
+});
 
 process.on('SIGTERM', () => void shutdown('SIGTERM'));
 process.on('SIGINT', () => void shutdown('SIGINT'));

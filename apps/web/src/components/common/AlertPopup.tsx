@@ -13,6 +13,8 @@ export type PopupContent = {
   type: 'success' | 'error' | 'info' | 'warning';
   title: string;
   message: string;
+  // A second, separate line under the message.
+  note?: string;
   actionLabel?: string;
   // Runs when the main button is pressed. Closing any other way does not run it.
   onAction?: () => void;
@@ -33,7 +35,7 @@ const icons = {
 // The one popup for every message that needs an answer (POPUPS.md).
 export function AlertPopup({ content, onClose }: Props) {
   if (!content) return null;
-  const { type, title, message, actionLabel = 'OK', onAction } = content;
+  const { type, title, message, note, actionLabel = 'OK', onAction } = content;
 
   const handleAction = () => {
     onClose();
@@ -48,6 +50,7 @@ export function AlertPopup({ content, onClose }: Props) {
           {icons[type]}
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{message}</DialogDescription>
+          {note && <p className="text-muted-foreground text-sm">{note}</p>}
         </DialogHeader>
         <Button className="w-full" onClick={handleAction}>
           {actionLabel}

@@ -1,7 +1,7 @@
 import type { JobName } from './payloads.js';
 
-// platform/03 §4. One queue decides who to email, the other delivers one
-// email, so a slow Gmail never holds up the decisions.
+// platform/03 §4. One queue decides who to email, another delivers one
+// email, so a slow Gmail never holds up the decisions; the third cleans up.
 export const QUEUES = {
   notifications: {
     jobs: ['booking.confirmed', 'booking.cancelled', 'event.cancelled'],
@@ -10,12 +10,20 @@ export const QUEUES = {
     backoff: { type: 'exponential', delay: 5_000 },
   },
   email: {
-    jobs: ['email.send'],
+    // The auth emails are deliveries too, under the same Gmail limit.
+    jobs: ['email.send', 'auth.activation', 'auth.reset'],
     concurrency: 2,
     // Gmail has quotas.
     limiter: { max: 2, duration: 1_000 },
     attempts: 6,
     backoff: { type: 'exponential', delay: 30_000 },
+  },
+  // A scheduled job, never in the way of email.
+  maintenance: {
+    jobs: ['maintenance.cleanup'],
+    concurrency: 1,
+    attempts: 3,
+    backoff: { type: 'fixed', delay: 60_000 },
   },
 } as const satisfies Record<
   string,

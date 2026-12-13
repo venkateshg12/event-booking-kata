@@ -49,6 +49,7 @@ export function Component() {
       type: 'warning',
       title: `Delete ${event.name}?`,
       message: 'Its confirmed bookings will be cancelled. This cannot be undone.',
+      note: 'Everyone with a booking will be emailed.',
       actionLabel: 'Yes, delete it',
       onAction: () => deleteEvent(event),
     });

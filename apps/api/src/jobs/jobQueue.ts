@@ -4,6 +4,7 @@ import { createQueueRedis } from '../config/redis.js';
 import { PermanentJobError } from './errors.js';
 import type { JobName, JobPayloads } from './payloads.js';
 import type { Processors } from './processors/index.js';
+import { CLEANUP_SCHEDULE, CLEANUP_SCHEDULER_ID, startupCleanupJobId } from './schedule.js';
 import {
   KEEP_COMPLETED_SECONDS,
   KEEP_FAILED_SECONDS,
@@ -41,6 +42,23 @@ export function createInlineJobQueue(
   };
 }
 
+// For jobs a request adds without Redis, where the job runs in this process:
+// the request must not wait for it. Waiting for Gmail would make the reply
+// slow, and a slower forgot-password reply would tell that the account
+// exists. The job starts, the add returns at once, a failure is logged.
+export function inBackground(
+  queue: JobQueue,
+  log: (line: string) => void = console.error,
+): JobQueue {
+  return {
+    async add(name, payload, opts) {
+      queue
+        .add(name, payload, opts)
+        .catch((error: unknown) => log(`job ${opts.jobId} (${name}) failed: ${message(error)}`));
+    },
+  };
+}
+
 const ADD_TIMEOUT_MS = 5_000;
 
 type BullOptions = {
@@ -52,6 +70,8 @@ type BullOptions = {
 
 // The real queues, in Redis. Adding fails at once while Redis is down, so the
 // relay backs off and the rows wait in the outbox.
+export type BullJobQueue = ReturnType<typeof createBullJobQueue>;
+
 export function createBullJobQueue({ redisUrl, prefix = 'bull', backoffDelayMs }: BullOptions) {
   const connection = createQueueRedis(redisUrl, 'producer');
   const queues = Object.fromEntries(
@@ -117,11 +137,37 @@ export function createBullJobQueue({ redisUrl, prefix = 'bull', backoffDelayMs }
       }
     },
 
+    // For the dashboard.
+    queues: Object.values(queues),
+
+    // For readiness: Redis answers, or this rejects.
+    async ping() {
+      await connected();
+      await withinTime(connection.ping());
+    },
+
+    // Set up once however many processes start: upserting the same
+    // scheduler id replaces it. The startup run has one id per day, so
+    // BullMQ ignores the copies other processes add.
+    async scheduleCleanup(now: Date) {
+      await connected();
+      const maintenance = queues.maintenance;
+      await withinTime(
+        maintenance.upsertJobScheduler(CLEANUP_SCHEDULER_ID, CLEANUP_SCHEDULE, {
+          name: 'maintenance.cleanup',
+          data: {},
+        }),
+      );
+      await withinTime(
+        maintenance.add('maintenance.cleanup', {}, { jobId: startupCleanupJobId(now) }),
+      );
+    },
+
     // A queue that never connected doesn't wait for Redis to close.
     async close() {
       const queuesClosed = Promise.allSettled(Object.values(queues).map((queue) => queue.close()));
       if (connection.status === 'ready') await withinTime(queuesClosed).catch(() => {});
       connection.disconnect();
     },
-  } satisfies JobQueue & { close(): Promise<void> };
+  };
 }

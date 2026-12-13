@@ -1,6 +1,5 @@
 import type { NotificationReads } from '../../repositories/notification.repository.js';
-import type { SentEmailRepository } from '../../repositories/sentEmail.repository.js';
-import { MailerError, type Mail, type Mailer } from '../../utils/email/mailer.js';
+import type { Mail } from '../../utils/email/mailer.js';
 import {
   bookingCancelledEmail,
   bookingConfirmedEmail,
@@ -8,24 +7,10 @@ import {
 } from '../../utils/email/templates.js';
 import { PermanentJobError } from '../errors.js';
 import { parsePayload, type EmailJob } from '../payloads.js';
+import { deliver, type DeliveryDeps } from './deliver.js';
 import type { Processor } from './index.js';
 
-type Deps = {
-  reads: NotificationReads;
-  sentEmails: SentEmailRepository;
-  mailer: Mailer;
-  now: () => Date;
-};
-
-// Gmail's answer says whether trying again can help: 429 (quota) and 5xx
-// can; any other 4xx (a bad address) can't. No status (a network error, a
-// refresh token being fixed) is tried again.
-const isPermanent = (error: unknown) =>
-  error instanceof MailerError &&
-  error.status !== undefined &&
-  error.status >= 400 &&
-  error.status < 500 &&
-  error.status !== 429;
+type Deps = DeliveryDeps & { reads: NotificationReads };
 
 // The email, from fresh data; null when there is nothing to send any more.
 async function render(reads: NotificationReads, job: EmailJob): Promise<Mail | null> {
@@ -66,23 +51,14 @@ async function render(reads: NotificationReads, job: EmailJob): Promise<Mail | n
   }
 }
 
-// One email.send job delivers one email (platform/03 §5). SentEmail is
-// checked before and written after, so a retried job doesn't send again;
-// only a crash between Gmail's answer and that write can send twice.
+// One email.send job delivers one email, at most once per job id as far as
+// the app can tell (platform/03 §5).
 export const processEmailSend =
-  ({ reads, sentEmails, mailer, now }: Deps): Processor =>
+  ({ reads, ...delivery }: Deps): Processor =>
   async (payload, job) => {
     const email = parsePayload('email.send', payload);
-    if (await sentEmails.has(job.id)) return;
+    if (await delivery.sentEmails.has(job.id)) return;
 
     const mail = await render(reads, email);
-    if (!mail) return;
-
-    try {
-      await mailer.send(mail);
-    } catch (error) {
-      if (isPermanent(error)) throw new PermanentJobError((error as Error).message);
-      throw error;
-    }
-    await sentEmails.record(job.id, now());
+    if (mail) await deliver(delivery, job.id, mail);
   };

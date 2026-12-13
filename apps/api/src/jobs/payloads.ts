@@ -15,6 +15,10 @@ const schemas = {
     z.object({ template: z.literal('booking.cancelled'), bookingId: id }),
     z.object({ template: z.literal('event.cancelled'), eventId: id, userId: id }),
   ]),
+  // The worker makes the link (platform/03 §3), so no token is in the job.
+  'auth.activation': z.object({ userId: id }),
+  'auth.reset': z.object({ userId: id }),
+  'maintenance.cleanup': z.object({}),
 };
 
 export type JobName = keyof typeof schemas;

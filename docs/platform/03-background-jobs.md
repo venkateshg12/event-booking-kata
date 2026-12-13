@@ -10,13 +10,13 @@ _Last updated: 2026-12-13_
 
 ## 1. Jobs
 
-| Job                             | Trigger                           | What it does                                                         |
-| ------------------------------- | --------------------------------- | -------------------------------------------------------------------- |
-| `booking.confirmed`             | A booking is made                 | Emails the booker: event, date, venue, tickets, total                |
-| `booking.cancelled`             | A user cancels                    | Emails the booker: what was cancelled, seats returned                |
-| `event.cancelled`               | An admin deletes an event (E8)    | Emails **every user whose booking it cancelled**                     |
-| `auth.activation`, `auth.reset` | Register, resend, forgot password | Sends the link email (today sent directly, not retried)              |
-| `maintenance.cleanup`           | Every night at 03:00 UTC          | Deletes expired sessions, used or expired links, and old outbox rows |
+| Job                             | Trigger                                                    | What it does                                                                              |
+| ------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `booking.confirmed`             | A booking is made                                          | Emails the booker: event, date, venue, tickets, total                                     |
+| `booking.cancelled`             | A user cancels                                             | Emails the booker: what was cancelled, seats returned                                     |
+| `event.cancelled`               | An admin deletes an event (E8)                             | Emails **every user whose booking it cancelled**                                          |
+| `auth.activation`, `auth.reset` | Register, login before activating, resend, forgot password | Makes the link and emails it, retried like any email                                      |
+| `maintenance.cleanup`           | Every night at 03:00 UTC, and at startup                   | Deletes expired sessions and links, and outbox rows and sent-email keys older than 7 days |
 
 ## 2. The problem with "just add a job"
 
@@ -75,9 +75,11 @@ enum OutboxStatus { PENDING DISPATCHED FAILED }
 
 ### Activation and reset emails don't use the outbox
 
-They go straight to the queue (`jobQueue.add`). If that fails, the user presses "resend", which is already built, and the register or forgot-password reply doesn't change. The outbox is for emails nobody can ask for again.
+They go straight to the queue (`jobQueue.add`), from register, login before activating, resend and forgot password. If that fails, the failure is logged, the reply doesn't change, and the user presses "resend", which is already built. The outbox is for emails nobody can ask for again.
 
-**The worker makes the link** (decided 2026-12-13). Links are stored only as a hash, so a job made after the link was saved would have to carry the raw token into Redis (kept 24 hours) and onto the admin dashboard, where an admin could use a live reset link. Instead the job holds only `{ userId, type }`, and the worker creates the link (replacing the old one, as "resend" does) and sends it. No token ever reaches Redis, and the 10 minutes start when the email is sent. A rare duplicate send leaves the first email's link dead.
+**Without Redis** the job runs in the API process, in the background: the reply never waits for Gmail. Waiting would make it slow, and a slower forgot-password reply would tell that the account exists. With Redis the reply waits only for one Redis write.
+
+**The worker makes the link** (decided 2026-12-13). Links are stored only as a hash, so a job made after the link was saved would have to carry the raw token into Redis (kept 24 hours) and onto the admin dashboard, where an admin could use a live reset link. Instead the job holds only `{ userId }` (its name says which email), and the worker creates the link (replacing the old one, as "resend" does) and sends it. No token ever reaches Redis, and the 10 minutes start when the email is sent. A rare duplicate send leaves the first email's link dead. An activation job for an account that is active by then, or a job for a deleted user, sends nothing.
 
 ## 4. Queues
 
@@ -86,7 +88,7 @@ Two queues with different jobs: one decides **who** to email, the other **delive
 | Queue           | Jobs                                                        | Concurrency                     | Attempts | Backoff           | Why separate                                                                        |
 | --------------- | ----------------------------------------------------------- | ------------------------------- | -------- | ----------------- | ----------------------------------------------------------------------------------- |
 | `notifications` | `booking.confirmed`, `booking.cancelled`, `event.cancelled` | 5                               | 5        | exponential, 5 s  | Reads the database and adds one `email` job per person. Cheap, can run in parallel. |
-| `email`         | `email.send`                                                | 2, rate limited to 2 per second | 6        | exponential, 30 s | Talks to Gmail, which has quotas. One slow email doesn't hold up the others.        |
+| `email`         | `email.send`, `auth.activation`, `auth.reset`               | 2, rate limited to 2 per second | 6        | exponential, 30 s | Talks to Gmail, which has quotas. One slow email doesn't hold up the others.        |
 | `maintenance`   | `maintenance.cleanup`                                       | 1                               | 3        | fixed, 1 min      | A scheduled job, never in the way of email.                                         |
 
 **Fan-out example:** deleting an event with 300 bookings adds one `event.cancelled` job. Its processor reads the cancelled bookings in pages of 100 and adds 300 `email.send` jobs, each with id `event-cancelled_{eventId}_{userId}` (BullMQ refuses `:` in a custom id; ids are UUIDs, which already hold `-`). A user with three bookings gets **one** email listing all three.
@@ -114,18 +116,24 @@ Email is **at-least-once**: if the worker sends an email and crashes before Bull
 
 ## 6. Processes
 
-| Setting                                     | What runs where                                          | When to use                                                                              |
-| ------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `START_WORKER_IN_API=true` (default)        | The API process also runs the relay and the workers      | Local development, and a single free hosting instance                                    |
-| `START_WORKER_IN_API=false` + `pnpm worker` | Workers and relay in `src/worker.ts`, a separate process | When the host allows a background worker. A crash in email code can't take the API down. |
+| Setting                                     | What runs where                                                                           | When to use                                                                              |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `START_WORKER_IN_API=true` (default)        | The API process also runs the relay and the workers                                       | Local development, and a single free hosting instance                                    |
+| `START_WORKER_IN_API=false` + `pnpm worker` | Workers, relay and cleanup in `src/worker.ts`, a separate process; the API only adds jobs | When the host allows a background worker. A crash in email code can't take the API down. |
 
 - **Without `REDIS_URL`**, `config/deps.ts` builds an `InlineJobQueue`: `add` runs the processor in the same process right away. Local development and API tests work with only Postgres, like the console mailer today.
 - **Worker connections** use `maxRetriesPerRequest: null`, as BullMQ requires, so workers wait for Redis instead of failing.
-- **Graceful shutdown** (extends `server.ts`): stop taking requests, stop the relay, `await worker.close()` (finishes running jobs), close the queues, then disconnect Prisma. The 10-second hard exit stays.
+- **Graceful shutdown** (`utils/process/shutdown.ts`, in `server.ts` and `worker.ts`): stop taking requests, stop the relay, `await worker.close()` (finishes running jobs), close the queues and the Redis connections, then disconnect Prisma. Each step runs after the one before, the rest still run when one fails, and the 10-second hard exit stays. While Redis is down the workers close without waiting: a running job can't be marked finished then, and BullMQ would wait for Redis to come back. Such a job is found stalled later and runs again.
 
-## 7. Dashboard
+## 7. Dashboard and readiness
 
-Bull Board at `/api/admin/queues`, behind `authenticate` and `requireAdmin`, in every environment. It shows waiting, running, finished and failed jobs, with their errors, and can retry failed ones. Guests get 401 and users 403.
+Bull Board at `/api/admin/queues`, behind `authenticate` and `requireAdmin`, in every environment. It shows waiting, running, finished and failed jobs, with their errors, and can retry failed ones. Guests get 401 and users 403. Without Redis there are no queues to show: admins get 503 "The job dashboard needs Redis".
+
+- **Its own CSP** (decided 2026-12-13). Every API reply says `default-src 'none'`, which gives the dashboard a blank page. Its replies only get `script-src`, `connect-src`, `img-src` (and `data:`), `font-src` from `'self'`, `style-src 'self' 'unsafe-inline'` (the page uses inline styles), `base-uri` and `form-action 'self'`, and `frame-ancestors 'none'`. The page's Google Fonts link is blocked, so it uses a system font and an admin's IP never goes to Google. Its only inline script is JSON data, which a CSP doesn't block.
+- **Retry only** (decided 2026-12-13). Bull Board is read-only (no retry) or writable, and writable also means add, edit, clean, empty, pause and obliterate: one click could wipe emails not sent yet. A guard lets through reads and the two retry routes (all failed jobs of a queue, or one job) only; everything else gets 403. It is an allow-list, so an action a newer Bull Board adds is refused too.
+- The access token lasts 15 minutes; after that the dashboard's requests get 401 until the admin reloads the web app, which refreshes it.
+
+**Readiness:** `GET /api/health/ready` reports `{ status, checks: { database, redis, cache, queue } }`, each `up`, `down` or `off` (not configured), each check within 1 s. Only the database being down gives 503 (`status: "down"`); the others have a fallback, so one of them down is `degraded` with 200. A host that restarts on a failed check would otherwise restart a working API whenever Redis blinks. It is never cached and, like `/api/health`, not rate limited. `GET /api/health` stays the liveness check.
 
 ## 8. Code shape
 
@@ -203,12 +211,12 @@ Small text changes, no new screens:
 
 ### J5: Auth emails through the queue
 
-- **Red:** register, resend and forgot-password add a job instead of calling the mailer; replies unchanged.
+- **Red:** register, login before activating, resend and forgot-password add a job instead of calling the mailer; replies unchanged.
 - **Green:** `auth.service.ts` uses `jobQueue`; the mailer moves to the email processor.
 
 ### J6: Nightly cleanup
 
-- **Red:** expired sessions, used or expired links and outbox rows older than 7 days are deleted; nothing else is.
+- **Red:** expired sessions and links, and sent or failed outbox rows and sent-email keys older than 7 days, are deleted; nothing else is, never a pending row. (A used link is already gone: using it deletes it.)
 - **Green:** the `maintenance.cleanup` processor and its schedule (BullMQ job scheduler, so it is set up once however many processes start). It also runs once when the jobs start: a free host can be asleep at 03:00.
 
 ### J7: Dashboard, shutdown, readiness
@@ -219,13 +227,15 @@ Small text changes, no new screens:
 ### J8: Frontend text and docs
 
 - **Red:** web tests for the three new sentences.
-- **Green:** the text. DECISIONS.md: the outbox and at-least-once delivery. ARCHITECTURE.md: `jobs/`. README: `pnpm worker` and the dashboard.
+- **Green:** the text, each a separate line. DECISIONS.md: the outbox and at-least-once delivery. ARCHITECTURE.md: `jobs/`. The README (audit group 5) will cover `pnpm worker` and the dashboard.
+
+**Done (2026-12-13):** J5 to J8. Checked by hand: with Redis stopped, a booking succeeded and its email arrived 16 s after Redis started again; a SIGTERM shut the API down in under 30 ms, with Redis up and with it stopped.
 
 **Done when:** with Redis stopped, a booking still succeeds and its email arrives after Redis starts again; and killing the worker mid-send never loses an email.
 
 ## 12. Trade-offs and limits
 
 - **Emails are at-least-once.** A crash in one narrow gap can send one twice. Never zero times.
-- **Up to about 1 s of delay** from the relay's poll. PostgreSQL `LISTEN/NOTIFY` could wake it sooner; the poll is simpler and a second doesn't matter for email.
-- **The outbox table grows.** The nightly cleanup keeps 7 days.
+- **A write in the same process wakes the relay at once**; a separate `pnpm worker` isn't woken, so its emails can wait up to 10 minutes. PostgreSQL `LISTEN/NOTIFY` could wake it too, but it holds a connection open, which keeps a free Neon database awake.
+- **The outbox table grows.** The nightly cleanup keeps 7 days of sent and failed rows; a pending row is kept however old.
 - **Running the worker inside the API** shares its memory and CPU. Fine at this size; the switch to a separate process is one setting.

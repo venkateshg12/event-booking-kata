@@ -3,19 +3,19 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import type { LoginInSchema, PublicUser, RegisterSchema } from '@event-booking/shared';
 
 import { appErrorCode } from '../constants/appErrorCode.js';
-import { CLIENT_URL } from '../constants/env.js';
 import { BAD_REQUEST, CONFLICT, FORBIDDEN, UNAUTHORIZED } from '../constants/http.js';
 import { VerificationLinkType } from '../constants/verificationLinkType.js';
+import { createInlineJobQueue, type JobQueue } from '../jobs/jobQueue.js';
+import { processAuthActivation, processAuthReset } from '../jobs/processors/authEmails.js';
 import type { SessionRepository } from '../repositories/session.repository.js';
 import type { UserRecord, UserRepository } from '../repositories/user.repository.js';
 import type { VerificationLinkRepository } from '../repositories/verificationLink.repository.js';
 import type { GoogleVerifier } from '../utils/auth/google.js';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/auth/jwt.js';
 import type { PasswordHasher } from '../utils/auth/password.js';
-import { createToken, hashToken } from '../utils/auth/token.js';
-import { TEN_MINUTES_MS, THIRTY_DAYS_MS, type Clock } from '../utils/date/date.js';
+import { hashToken } from '../utils/auth/token.js';
+import { THIRTY_DAYS_MS, type Clock } from '../utils/date/date.js';
 import type { Mailer } from '../utils/email/mailer.js';
-import { activationEmail, passwordResetEmail } from '../utils/email/templates.js';
 import { appAssert } from '../utils/errors/appAssert.js';
 
 // Everything the service needs, passed in from outside so tests can use fakes.
@@ -27,6 +27,10 @@ export type AuthDeps = {
   mailer: Mailer;
   google: GoogleVerifier;
   clock: Clock;
+  // Where the link emails go (platform/03 §3). Without one, a job runs here
+  // and now, and the request waits for it: tests read the email right after
+  // the reply. The server always passes its own (see startJobs).
+  jobQueue?: JobQueue;
 };
 
 // Two browser tabs can refresh at the same moment. For this long, the
@@ -49,6 +53,22 @@ const toPublicUser = ({ id, name, email, role, createdAt }: UserRecord): PublicU
 
 export function createAuthService(deps: AuthDeps) {
   const { users, sessions, links, hasher, mailer, google, clock } = deps;
+  const jobQueue =
+    deps.jobQueue ??
+    createInlineJobQueue(() => {
+      const emailDeps = {
+        users,
+        links,
+        mailer,
+        now: clock,
+        // One run per job: nothing to send twice.
+        sentEmails: { has: async () => false, record: async () => {} },
+      };
+      return {
+        'auth.activation': processAuthActivation(emailDeps),
+        'auth.reset': processAuthReset(emailDeps),
+      };
+    });
 
   // Made once, by the same hasher (so with the same bcrypt cost as real
   // hashes), from random bytes nobody knows.
@@ -72,19 +92,16 @@ export function createAuthService(deps: AuthDeps) {
     };
   };
 
+  // Adds the job; the worker makes the link and sends it. The reply is the
+  // same whether or not that works: the user can always ask for a new link.
   const emailLink = async (user: UserRecord, type: VerificationLinkType) => {
-    const { token, tokenHash } = createToken();
-    const expiresAt = new Date(clock().getTime() + TEN_MINUTES_MS);
-    await links.replace(user.id, type, tokenHash, expiresAt);
-
-    const mail =
-      type === VerificationLinkType.EmailVerification
-        ? activationEmail(user.email, `${CLIENT_URL}/auth/verify/${token}`)
-        : passwordResetEmail(user.email, `${CLIENT_URL}/password/reset/${token}`);
-
-    // Not awaited: a slow or broken email service must not fail the request.
-    // The user can always ask for a new link.
-    mailer.send(mail).catch((error) => console.error('Could not send email', error));
+    const name = type === VerificationLinkType.EmailVerification ? 'auth.activation' : 'auth.reset';
+    const jobId = `${name.replace('.', '-')}_${user.id}_${randomUUID()}`;
+    try {
+      await jobQueue.add(name, { userId: user.id }, { jobId });
+    } catch (error) {
+      console.error('Could not send email', error);
+    }
   };
 
   // Uses up an emailed link and returns its user's id.

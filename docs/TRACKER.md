@@ -24,7 +24,7 @@ _Last updated: 2026-12-13._
 | 5   | Frontend (React, Vite, Tailwind, shadcn/ui)   | 🔄 W0–W8, B1–B2, P1 done |
 | 6   | Forgot / reset password                       | ✅ Done (API and pages)  |
 | 7   | Google sign-in                                | ✅ Done (API and button) |
-| 8   | Background jobs (outbox, email queues)        | 🔄 Audit group 3         |
+| 8   | Background jobs (outbox, email queues)        | ✅ Done (audit group 3)  |
 | 9   | Rate limiter (Redis + fallback + breaker)     | ✅ Done (audit group 2)  |
 | 10  | Deploy (Vercel, Render, Neon), README, report | ⬜ Last                  |
 
@@ -101,6 +101,8 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 
 **API: booking emails (audit group 3, batch B; [platform/03](platform/03-background-jobs.md)):** booking, cancelling and deleting an event that had bookings write an outbox row (ids only) in the same transaction, then wake the relay. The relay leases ready rows (`UPDATE … SKIP LOCKED`), adds each to BullMQ with the row id as job id, and backs off while Redis is down (1 s doubling to 5 minutes, `FAILED` after 20); with nothing waiting it sleeps up to 10 minutes, so a free Neon database can scale to zero. `notifications` decides who to email (an event's delete: one email per person, read 100 at a time); `email` sends one, at most 2 a second, recorded in `SentEmail` so a retry doesn't send again. Gmail 429 and 5xx are retried, other 4xx fail at once. Emails show India time (IST), escape typed text, and no line break reaches a header. Without Redis the jobs run in the API process. `pnpm worker` runs them on their own (`START_WORKER_IN_API=false`). The e2e API runs them too, and `e2e/emails.spec.ts` reads the three emails.
 
+**API: auth emails, cleanup, dashboard, readiness (audit group 3, batch C; [platform/03](platform/03-background-jobs.md)):** register, login before activating, resend and forgot password add an `auth.activation` or `auth.reset` job holding only the user's id; the worker makes the link (10 minutes) and sends it, so no token reaches Redis. Without Redis the job runs in the background, so the reply never waits for Gmail. The nightly cleanup (03:00 UTC, set up once as a BullMQ job scheduler, and once at startup; a timer without Redis) deletes expired sessions and links, and sent or failed outbox rows and sent-email keys older than 7 days, never a pending row. Bull Board at `/api/admin/queues`, admins only, with its own CSP (no Google Fonts) and a guard that allows reads and retrying failed jobs only; 503 without Redis. `/api/health/ready` reports the database, Redis, the cache and the queue (up, down, off); 503 only when the database is down. Shutdown runs its steps in order within 10 s, and the workers close at once while Redis is down (they used to wait for it, and the queues printed a stack trace per reconnect). The web app says "We've emailed you the details." after booking, "Everyone with a booking will be emailed." in the delete warning, and "We've emailed you a confirmation." in the cancel toast.
+
 **Admin:** `pnpm --filter @event-booking/api db:seed` creates a **verified** admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Safe to run again.
 
 **Demo events:** `pnpm --filter @event-booking/api db:seed:demo` adds 16 upcoming events (`DEMO-` codes, all four categories, two free, one with 6 seats left, one sold out; enough for two pages) so the events page has something to show. A separate command: the admin seed never runs it, it skips events that are already there (safe to run again, keeps their seats), and it refuses to run when `NODE_ENV=production`.
@@ -109,7 +111,7 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 
 **Install:** `pnpm install` builds the shared package and generates the Prisma client (root `postinstall`), so a fresh clone can run `db:seed` straight away.
 
-**Tests:** 572 API (unit + Supertest, 40 of them for the end-to-end seed, 42 against the test Redis; one contract suite runs on both rate-limit stores, another on both caches), 104 shared and 495 web (Vitest + Testing Library + MSW), all passing; plus 47 Playwright tests (`pnpm --filter @event-booking/web e2e`, run in CI by the `e2e` job, with the cache and the job queues on; they also pass with no Redis). Without Redis, every API test passes but the 42 Redis ones.
+**Tests:** 637 API (unit + Supertest, 40 of them for the end-to-end seed, 54 against the test Redis; one contract suite runs on both rate-limit stores, another on both caches), 104 shared and 498 web (Vitest + Testing Library + MSW), all passing; plus 47 Playwright tests (`pnpm --filter @event-booking/web e2e`, run in CI by the `e2e` job, with the cache and the job queues on; they also pass with no Redis). Without Redis, every API test passes but the 54 Redis ones.
 
 ## Next: frontend (step 5)
 
@@ -155,13 +157,13 @@ E12 reviewed (goes in with B2). Waiting on review: E14–E18, U1, B10 (E13 no lo
 
 An audit against the brief found 24 problems (numbered in the audit). They are fixed in five groups, each one red commit and one green commit.
 
-| Group | Problems                                                                                                                                                                                                        | Status  |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| 1     | 1 brief's paths, 4 double booking + Idempotency-Key, 5 Book turned off, 8 500s on limits, 9 fresh clone, 10 text box flicker, 22 race on edit/delete/add-seats, 14 CHECKs, 19 plain messages                    | ✅ Done |
-| 2     | 12 security headers, 13 login timing, 15 dependency advisory (batch A); then rate limiting ([platform/01](platform/01-rate-limiting.md)), which covers 7 (batch B)                                              | ✅ Done |
-| 3     | Caching ([platform/02](platform/02-caching.md)) ✅ (batch A), then background jobs ([platform/03](platform/03-background-jobs.md)) ✅ outbox and booking emails (batch B), which cover 17 and 18 (batch C next) | 🔄 Next |
-| 4     | 16 bundle size, 20 failing requests on a guest's load, 21 "Started" only on load, 23 silent redirect from /admin/events                                                                                         | ⬜      |
-| 5     | 11 coverage report, deploy, README (3), prompts/ (2)                                                                                                                                                            | ⬜      |
+| Group | Problems                                                                                                                                                                                                                                          | Status  |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 1     | 1 brief's paths, 4 double booking + Idempotency-Key, 5 Book turned off, 8 500s on limits, 9 fresh clone, 10 text box flicker, 22 race on edit/delete/add-seats, 14 CHECKs, 19 plain messages                                                      | ✅ Done |
+| 2     | 12 security headers, 13 login timing, 15 dependency advisory (batch A); then rate limiting ([platform/01](platform/01-rate-limiting.md)), which covers 7 (batch B)                                                                                | ✅ Done |
+| 3     | Caching ([platform/02](platform/02-caching.md)) (batch A), then background jobs ([platform/03](platform/03-background-jobs.md)): outbox and booking emails (batch B), auth emails, cleanup, dashboard, readiness (batch C), which cover 17 and 18 | ✅ Done |
+| 4     | 16 bundle size, 20 failing requests on a guest's load, 21 "Started" only on load, 23 silent redirect from /admin/events                                                                                                                           | ⬜      |
+| 5     | 11 coverage report, deploy, README (3), prompts/ (2)                                                                                                                                                                                              | ⬜      |
 
 ## Run it locally
 

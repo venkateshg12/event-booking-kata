@@ -42,7 +42,8 @@ export function MyBookingsPage() {
 
   const cancel = (booking: PublicBooking) =>
     mutate(booking.id, {
-      onSuccess: () => toast.success('Booking cancelled'),
+      onSuccess: () =>
+        toast.success('Booking cancelled', { description: "We've emailed you a confirmation." }),
       onError: (error) =>
         show({ type: 'error', title: 'Could not cancel', message: toApiError(error).message }),
     });
