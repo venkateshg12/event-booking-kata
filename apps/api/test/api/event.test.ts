@@ -124,6 +124,7 @@ describe.each(['/api/events', '/api/events/search'])('GET %s is open to everyone
       'name',
       'price',
       'seatsAvailable',
+      'sellingFast',
       'startsAt',
       'venue',
     ]);
@@ -154,6 +155,7 @@ describe('GET /api/events/:id (E12)', () => {
     'name',
     'price',
     'seatsAvailable',
+    'sellingFast',
     'startsAt',
     'venue',
   ];
@@ -173,6 +175,7 @@ describe('GET /api/events/:id (E12)', () => {
       startsAt: new Date(startsAt).toISOString(),
       price: 50000,
       seatsAvailable: 100,
+      sellingFast: false,
     });
   });
 

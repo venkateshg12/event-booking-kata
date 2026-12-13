@@ -43,17 +43,51 @@ describe('seatsFor', () => {
 
     expect(seats).toEqual(
       new Map([
-        [rock.id, 48],
-        [jazz.id, 0],
+        [rock.id, { available: 48, sold: 0 }],
+        [jazz.id, { available: 0, sold: 0 }],
       ]),
     );
+  });
+
+  // E16: what "selling fast" is worked out from.
+  it('adds up the tickets of the confirmed bookings, and only those', async () => {
+    const rock = await insert('ROCK-1', 48);
+    const jazz = await insert('JAZZ-1', 10);
+    const user = await prisma.user.create({
+      data: { name: 'Asha', email: 'asha@example.com', passwordHash: 'x' },
+    });
+    const booking = (eventId: string, tickets: number, status: 'CONFIRMED' | 'CANCELLED') => ({
+      userId: user.id,
+      eventId,
+      tickets,
+      totalPrice: tickets * 50000,
+      status,
+    });
+    await prisma.booking.createMany({
+      data: [
+        booking(rock.id, 3, 'CONFIRMED'),
+        booking(rock.id, 2, 'CONFIRMED'),
+        booking(rock.id, 7, 'CANCELLED'),
+        booking(jazz.id, 1, 'CONFIRMED'),
+      ],
+    });
+
+    const seats = await repository.seatsFor([rock.id, jazz.id]);
+
+    expect(seats.get(rock.id)).toEqual({ available: 48, sold: 5 });
+    expect(seats.get(jazz.id)).toEqual({ available: 10, sold: 1 });
+    await prisma.booking.deleteMany();
+    await prisma.user.deleteMany();
   });
 
   it('reads the seats as they are now', async () => {
     const rock = await insert('ROCK-1', 48);
     await prisma.event.update({ where: { id: rock.id }, data: { seatsAvailable: 45 } });
 
-    expect((await repository.seatsFor([rock.id])).get(rock.id)).toBe(45);
+    expect((await repository.seatsFor([rock.id])).get(rock.id)).toEqual({
+      available: 45,
+      sold: 0,
+    });
   });
 
   it('leaves out deleted and unknown events', async () => {

@@ -10,5 +10,6 @@ export const makeEvent = (overrides: Partial<PublicEvent> = {}): PublicEvent => 
   startsAt: '2027-03-06T13:00:00.000Z',
   price: 50000,
   seatsAvailable: 48,
+  sellingFast: false,
   ...overrides,
 });

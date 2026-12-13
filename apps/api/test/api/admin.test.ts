@@ -108,6 +108,7 @@ describe('GET /api/admin/events', () => {
         startsAt: rock.startsAt.toISOString(),
         price: 50000,
         seatsAvailable: 100,
+        sellingFast: false,
         totalSeats: 100,
         ticketsSold: 0,
         revenue: 0,

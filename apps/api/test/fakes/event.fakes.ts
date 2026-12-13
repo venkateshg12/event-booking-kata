@@ -14,6 +14,8 @@ import type { Cache } from '../../src/utils/cache/types.js';
 // In-memory versions of everything the event service needs.
 export function createFakeEventDeps() {
   const records: EventRecord[] = [];
+  // Tickets in confirmed bookings, by event id (E16).
+  const sold = new Map<string, number>();
   let now = new Date();
   // How often each read reached the "database", to see what the cache saved.
   const calls = { findById: 0, search: 0, seatsFor: 0 };
@@ -77,7 +79,10 @@ export function createFakeEventDeps() {
       return new Map(
         records
           .filter((event) => ids.includes(event.id) && !event.deletedAt)
-          .map((event) => [event.id, event.seatsAvailable]),
+          .map((event) => [
+            event.id,
+            { available: event.seatsAvailable, sold: sold.get(event.id) ?? 0 },
+          ]),
       );
     },
   };
@@ -99,6 +104,7 @@ export function createFakeEventDeps() {
   return {
     deps,
     records,
+    sold,
     calls,
     bumps,
     now: () => now,

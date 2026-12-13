@@ -123,6 +123,24 @@ describe('with the cache on', () => {
     expect((await page(id)).body.data).toMatchObject({ seatsAvailable: 100 });
   });
 
+  // E16: worked out from the bookings on every read, like the seats.
+  it('reads sellingFast live, and never stores it', async () => {
+    const { id } = await createEvent({ seatsAvailable: 10 });
+    await listed();
+    await page(id).expect(200);
+
+    const booked = await asha.post(`/api/events/${id}/book`).send({ tickets: 7 }).expect(201);
+    expect((await listed())[0]).toMatchObject({ sellingFast: true });
+    expect((await page(id)).body.data).toMatchObject({ sellingFast: true });
+
+    for (const key of await redis.keys('cache:v1:events:*')) {
+      expect(await redis.get(key)).not.toContain('sellingFast');
+    }
+
+    await asha.post(`/api/bookings/${booked.body.data.id}/cancel`).expect(200);
+    expect((await listed())[0]).toMatchObject({ sellingFast: false });
+  });
+
   it('does not bump the version for a booking, a cancel or add-seats', async () => {
     const { id } = await createEvent();
     const before = await version();

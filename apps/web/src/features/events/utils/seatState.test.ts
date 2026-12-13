@@ -17,6 +17,15 @@ describe('seatState', () => {
     expect(seatState(makeEvent({ seatsAvailable }), now)).toBe(state);
   });
 
+  // E16: "Only n left" says more than "Selling fast", so it comes first.
+  it.each([
+    ['selling fast with 11 seats', 11, 'sellingFast'],
+    ['few at 10 seats, though selling fast', 10, 'few'],
+    ['sold out, whatever it was', 0, 'soldOut'],
+  ] as const)('is %s', (_case, seatsAvailable, state) => {
+    expect(seatState(makeEvent({ seatsAvailable, sellingFast: true }), now)).toBe(state);
+  });
+
   it('is started once the start time has come, even when sold out', () => {
     const event = makeEvent({ startsAt: now.toISOString(), seatsAvailable: 0 });
 
