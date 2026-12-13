@@ -44,7 +44,7 @@ test('a started event moves to Past, where it cannot be changed', async ({ page 
   await page.keyboard.press('Escape');
 
   await page.goto('/admin/stats?tab=past');
-  await expect(page.getByText('Past events')).toBeVisible();
+  await expect(page.getByText('Past events', { exact: true })).toBeVisible();
   await expect(page.getByRole('row', { name: /Matinee/ })).toBeVisible();
   await page.evaluate(() => localStorage.setItem('theme', 'dark'));
   await page.reload();
