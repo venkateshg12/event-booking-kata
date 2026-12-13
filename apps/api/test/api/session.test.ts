@@ -9,7 +9,9 @@ import { createDeps } from '../../src/config/deps.js';
 // GET /api/auth/session: what the web app asks when it opens (audit problem
 // 20). A guest gets 200 and no user, so a first visit makes no failing
 // request. Only an expired access token of a live session gets 401, so the
-// app refreshes it; cookies that can never work again are cleared.
+// app refreshes it. It never sends a cookie: a browser can't clear one "only
+// if it is still the old one", so a slow reply could wipe the cookies of a
+// sign-in that had just finished.
 const app = createApp({ ...createDeps(), mailer: { send: async () => {} } });
 
 const account = { name: 'Asha Rao', email: 'asha@example.com', password: 'secret123' };
@@ -41,13 +43,6 @@ const expiredTokenFor = async () => {
     process.env.JWT_SECRET!,
     { algorithm: 'HS256', audience: 'access' },
   );
-};
-
-const setCookies = (res: request.Response) => [res.headers['set-cookie'] ?? []].flat().join('\n');
-const clearsBothCookies = (res: request.Response) => {
-  const cookies = setCookies(res);
-  expect(cookies).toMatch(/accessToken=;.*Expires=Thu, 01 Jan 1970/);
-  expect(cookies).toMatch(/refreshToken=;.*Path=\/api\/auth\/refresh/);
 };
 
 beforeEach(async () => {
@@ -92,7 +87,7 @@ describe('GET /api/auth/session', () => {
     expect(res.body.errors[0].code).toBe('TOKEN_EXPIRED');
   });
 
-  it('answers no user and clears the cookies when the session has ended', async () => {
+  it('answers no user when the session has ended, and sends no cookie', async () => {
     await loggedIn();
     const token = await expiredTokenFor();
     await prisma.session.deleteMany(); // logged out elsewhere, or the password was reset
@@ -103,17 +98,17 @@ describe('GET /api/auth/session', () => {
       .expect(200);
 
     expect(res.body.data).toEqual({ user: null });
-    clearsBothCookies(res);
+    expect(res.headers['set-cookie']).toBeUndefined();
   });
 
-  it('answers no user and clears the cookies for a made-up token', async () => {
+  it('answers no user for a made-up token, and sends no cookie', async () => {
     const res = await request(app)
       .get('/api/auth/session')
       .set('Cookie', 'accessToken=made-up')
       .expect(200);
 
     expect(res.body.data).toEqual({ user: null });
-    clearsBothCookies(res);
+    expect(res.headers['set-cookie']).toBeUndefined();
   });
 
   it('leaves /me as it was: 401 without a cookie', async () => {
