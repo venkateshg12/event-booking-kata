@@ -19,6 +19,7 @@ import type { Cache } from '../utils/cache/types.js';
 import type { Clock } from '../utils/date/date.js';
 import { appAssert } from '../utils/errors/appAssert.js';
 import { AppError } from '../utils/errors/appError.js';
+import { isSellingFast } from '../utils/events/sellingFast.js';
 
 export type EventDeps = {
   events: EventRepository;
@@ -48,9 +49,9 @@ const changed = <T extends object | undefined>(result: T | ChangeRefusal): T => 
   return result;
 };
 
-// What is cached: everything but the seats, which change on every booking
-// and are always read live (backend/caching §2).
-type CachedEvent = Omit<PublicEvent, 'seatsAvailable'>;
+// What is cached: everything but the seats and "selling fast", which change
+// with every booking and are always read live (backend/caching §2).
+type CachedEvent = Omit<PublicEvent, 'seatsAvailable' | 'sellingFast'>;
 
 const toCachedEvent = (event: EventRecord): CachedEvent => ({
   id: event.id,
@@ -62,9 +63,12 @@ const toCachedEvent = (event: EventRecord): CachedEvent => ({
   price: event.price,
 });
 
-export const toPublicEvent = (event: EventRecord): PublicEvent => ({
+// `sold` is the tickets in confirmed bookings, read now. Only the yes or no
+// leaves the server (E16).
+export const toPublicEvent = (event: EventRecord, sold: number): PublicEvent => ({
   ...toCachedEvent(event),
   seatsAvailable: event.seatsAvailable,
+  sellingFast: isSellingFast(event.seatsAvailable, sold),
 });
 
 // The sort may be left out: soonest first.
@@ -101,9 +105,17 @@ export function createEventService({ events, clock, cache }: EventDeps) {
   const withSeats = async (found: CachedEvent[]): Promise<PublicEvent[]> => {
     const seats = await events.seatsFor(found.map((event) => event.id));
     return found.flatMap((event) => {
-      const seatsAvailable = seats.get(event.id);
-      return seatsAvailable === undefined ? [] : [{ ...event, seatsAvailable }];
+      const live = seats.get(event.id);
+      if (!live) return [];
+      const sellingFast = isSellingFast(live.available, live.sold);
+      return [{ ...event, seatsAvailable: live.available, sellingFast }];
     });
+  };
+
+  // The reply to a change: the row just written, with its sales.
+  const toReply = async (event: EventRecord) => {
+    const live = await events.seatsFor([event.id]);
+    return toPublicEvent(event, live.get(event.id)?.sold ?? 0);
   };
 
   // After every change to a cached field, once the database has it. Seats
@@ -116,7 +128,7 @@ export function createEventService({ events, clock, cache }: EventDeps) {
       await assertCodeFree(data.code);
       const event = await events.create(data);
       await invalidate();
-      return toPublicEvent(event);
+      return toPublicEvent(event, 0); // new: nothing is booked yet
     },
 
     async update(id: string, data: UpdateEventSchema) {
@@ -125,7 +137,7 @@ export function createEventService({ events, clock, cache }: EventDeps) {
       await assertCodeFree(data.code, id);
       const event = changed(await events.update(id, data, clock()));
       await invalidate();
-      return toPublicEvent(event);
+      return toReply(event);
     },
 
     // A soft delete: the row stays, so its code stays taken.
@@ -137,7 +149,7 @@ export function createEventService({ events, clock, cache }: EventDeps) {
 
     async addSeats(id: string, seats: number) {
       await assertCanChange(id);
-      return toPublicEvent(changed(await events.addSeats(id, seats, clock())));
+      return toReply(changed(await events.addSeats(id, seats, clock())));
     },
 
     // One event, for anyone (E12). A started event is still returned, so old

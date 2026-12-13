@@ -32,6 +32,10 @@ export type EventFilters = Omit<SearchEventsSchema, 'page' | 'sort'>;
 // started or was deleted after the service looked is never changed.
 export type ChangeRefusal = 'notFound' | 'started' | 'tooManySeats';
 
+// What changes with every booking: the seats left, and the tickets in
+// confirmed bookings (E16).
+export type LiveSeats = { available: number; sold: number };
+
 export interface EventRepository {
   create(data: NewEvent): Promise<EventRecord>;
   /** Also returns deleted events. */
@@ -56,10 +60,10 @@ export interface EventRepository {
     sort: EventSort,
   ): Promise<{ events: EventRecord[]; total: number }>;
   /**
-   * The seats available now, by id, for the events that are there and not
-   * deleted (backend/caching §2). Read next to the cached events, by primary key.
+   * The seats and sales now, by id, for the events that are there and not
+   * deleted (backend/caching §2). Read next to the cached events, never cached.
    */
-  seatsFor(ids: string[]): Promise<Map<string, number>>;
+  seatsFor(ids: string[]): Promise<Map<string, LiveSeats>>;
 }
 
 // Two requests can both pass the service's check; the unique index stops one.
@@ -172,11 +176,29 @@ export const prismaEventRepository = (
 
   async seatsFor(ids) {
     if (ids.length === 0) return new Map();
-    const rows = await prisma.event.findMany({
-      where: { id: { in: ids }, deletedAt: null },
-      select: { id: true, seatsAvailable: true },
-    });
-    return new Map(rows.map((row) => [row.id, row.seatsAvailable]));
+    // Seats and sales are two reads. In one snapshot, a booking between them
+    // is never counted twice or not at all (as for the admin, E15).
+    return prisma.$transaction(
+      async (tx) => {
+        const rows = await tx.event.findMany({
+          where: { id: { in: ids }, deletedAt: null },
+          select: { id: true, seatsAvailable: true },
+        });
+        const sales = await tx.booking.groupBy({
+          by: ['eventId'],
+          where: { eventId: { in: ids }, status: 'CONFIRMED' },
+          _sum: { tickets: true },
+        });
+        const sold = new Map(sales.map((group) => [group.eventId, group._sum.tickets ?? 0]));
+        return new Map(
+          rows.map((row) => [
+            row.id,
+            { available: row.seatsAvailable, sold: sold.get(row.id) ?? 0 },
+          ]),
+        );
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
   },
 });
 

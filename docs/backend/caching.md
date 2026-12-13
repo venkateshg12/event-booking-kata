@@ -16,26 +16,27 @@ _Last updated: 2026-12-13_
 | `GET /api/events/search`        | **Yes**   | Filters repeat (chips, shared links). The count query is the costly part.                                               |
 | `GET /api/events/:id`           | **Yes**   | Shared links and the page users land on before booking.                                                                 |
 | Seat counts                     | **Never** | They change on every booking. A stale count makes users try to book seats that are gone.                                |
+| `sellingFast`                   | **Never** | Worked out from the same bookings as the seats (E16), so it changes with them.                                          |
 | My bookings                     | No        | Per user, read rarely, changes on every booking and cancel. Little to gain.                                             |
 | Session check in `authenticate` | No        | Logout must take effect at once (DECISIONS §4). The check is a primary-key lookup.                                      |
 | Admin pages (`/api/admin/*`)    | No        | Manage events and Stats show sales, which change on every booking. They read the database, so they are never old (E15). |
 
 ## 2. The key idea: cache the event, read the seats live
 
-An event has fields that rarely change (name, venue, date, price) and one that changes constantly (`seatsAvailable`).
+An event has fields that rarely change (name, venue, date, price) and two that change with bookings (`seatsAvailable`, `sellingFast`).
 
 ```
 service.search(filters)
    │
    ├─► cache.getOrSet(key, () => repository.search(...))   ← events WITHOUT seats, plus total
    │
-   └─► repository.seatsFor(ids)                              ← one indexed query: SELECT id, seats_available WHERE id IN (...)
+   └─► repository.seatsFor(ids)                              ← one indexed query: seats and confirmed tickets WHERE id IN (...)
    │
    └─► merge → PublicEvent[]
 ```
 
 - Booking and cancelling change only seats, so they **never invalidate the cache**. The cache stays warm during a rush of bookings, exactly when it matters.
-- `seatsFor` reads by primary key: a few rows, always fast.
+- `seatsFor` reads the events by primary key and adds up their confirmed tickets by the `eventId` index: a few rows. Both reads are in one `REPEATABLE READ` transaction, so a booking between them can't be counted twice or missed (E15, E16).
 - `add-seats` also changes only seats, so it does not invalidate either.
 - `seatsFor` returns rows only for events that are **not deleted**, and the service drops a cached event with no row. So an event deleted behind the cache (its bump lost) is gone from the list at once, and its page is 404.
 

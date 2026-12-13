@@ -15,6 +15,9 @@ export const MAX_PRICE = 300_000_000;
 // adding seats. The database checks it too.
 export const MAX_SEATS = 1_000_000;
 
+// E16: an event is "selling fast" once this share of all its seats is booked.
+export const SELLING_FAST_SHARE = 0.7;
+
 // The messages are sent to whoever called the API, so they are written for
 // people. A message given to the schema covers its checks too (Zod 4).
 const SEATS_RULE = 'Seats must be a whole number from 1 to 1,000,000';
@@ -96,4 +99,5 @@ export type PublicEvent = {
   startsAt: string; // ISO 8601
   price: number; // in paise
   seatsAvailable: number;
+  sellingFast: boolean; // E16. The numbers behind it are for admins only.
 };

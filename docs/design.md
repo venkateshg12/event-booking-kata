@@ -96,14 +96,14 @@ The primary button keeps indigo in both themes. Native controls (date pickers, l
 
 ## 3. Formatting
 
-| Value        | Shown as                                           | Rule                                                          |
-| ------------ | -------------------------------------------------- | ------------------------------------------------------------- |
-| Price        | `₹500`, `₹1,250.50`, **`Free`**                    | Paise ÷ 100, `Intl.NumberFormat('en-IN')`, no `.00`. 0 → Free |
-| Date on card | `SAT, 1 MAR · 6:30 PM`                             | In the user's own time zone                                   |
-| Date tile    | `MAR` over a large `1`                             |                                                               |
-| Full date    | `Saturday, 1 March 2027 at 6:30 PM`                | Dialogs and booking cards                                     |
-| Seats        | `48 seats left`, **`Only 6 left`**, **`Sold out`** | "Only n left" in amber when 10 or fewer                       |
-| Total        | `3 × ₹500 = ₹1,500`                                | In the booking dialog                                         |
+| Value        | Shown as                                                               | Rule                                                          |
+| ------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Price        | `₹500`, `₹1,250.50`, **`Free`**                                        | Paise ÷ 100, `Intl.NumberFormat('en-IN')`, no `.00`. 0 → Free |
+| Date on card | `SAT, 1 MAR · 6:30 PM`                                                 | In the user's own time zone                                   |
+| Date tile    | `MAR` over a large `1`                                                 |                                                               |
+| Full date    | `Saturday, 1 March 2027 at 6:30 PM`                                    | Dialogs and booking cards                                     |
+| Seats        | `48 seats left`, **`Only 6 left`**, **`Selling fast`**, **`Sold out`** | "Only n left" in amber when 10 or fewer                       |
+| Total        | `3 × ₹500 = ₹1,500`                                                    | In the booking dialog                                         |
 
 The API sends ISO dates and paise; formatting lives in `src/utils/` and nowhere else.
 

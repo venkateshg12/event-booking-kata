@@ -12,7 +12,7 @@ export type AdminDeps = { admin: AdminRepository; clock: Clock };
 const totalSeats = (event: EventWithSales) => event.seatsAvailable + event.ticketsSold;
 
 const toAdminEvent = (event: EventWithSales): AdminEvent => ({
-  ...toPublicEvent(event),
+  ...toPublicEvent(event, event.ticketsSold),
   totalSeats: totalSeats(event),
   ticketsSold: event.ticketsSold,
   revenue: event.revenue,
