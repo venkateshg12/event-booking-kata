@@ -267,10 +267,16 @@ describe('a booking while Redis is down', () => {
     );
     await createRelay({ outbox, queue, now: () => new Date(Date.now() + 2_000) }).runOnce();
 
-    await vi.waitFor(() => expect(sent).toHaveLength(1), { timeout: 10_000 });
-    expect(sent[0]).toMatchObject({
-      to: 'asha@example.com',
-      subject: 'Booking confirmed: Rock Night',
-    });
+    // Registering sent Asha's activation email through the same mailer, so
+    // only the booking emails are counted.
+    const confirmations = () =>
+      sent.filter(
+        (mail) =>
+          mail.to === 'asha@example.com' && mail.subject === 'Booking confirmed: Rock Night',
+      );
+    await vi.waitFor(() => expect(confirmations()).toHaveLength(1), { timeout: 10_000 });
+    // And no second one follows.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(confirmations()).toHaveLength(1);
   });
 });
