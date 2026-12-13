@@ -9,5 +9,5 @@ export const defaultHandlers = [
   http.get('/api/events', () => pageReply([])),
   http.get('/api/events/search', () => pageReply([])),
   http.get('/api/admin/events', () => pageReply([])),
-  http.get('/api/bookings/me', () => okReply([])),
+  http.get('/api/bookings/me', () => pageReply([], { pageSize: 10, totalPages: 0 })),
 ];

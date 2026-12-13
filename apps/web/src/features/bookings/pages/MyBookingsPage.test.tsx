@@ -4,7 +4,7 @@ import { delay } from 'msw';
 import { describe, expect, it } from 'vitest';
 
 import { queryClient } from '@/lib/queryClient';
-import { failReply, okReply } from '@/test/envelope';
+import { failReply, pageReply } from '@/test/envelope';
 import { makeBooking } from '@/test/factories/booking';
 import { makeEvent } from '@/test/factories/event';
 import { makeUser } from '@/test/factories/user';
@@ -436,7 +436,7 @@ describe('My bookings: the four states', () => {
     await openBookings('/bookings', everything, {
       list: async () => {
         await delay(100);
-        return okReply(everything);
+        return pageReply(everything);
       },
     });
 
@@ -483,7 +483,7 @@ describe('My bookings: the four states', () => {
     const { user } = await openBookings('/bookings', everything, {
       list: () => {
         calls += 1;
-        return calls === 1 ? failReply(500, { message: 'boom' }) : okReply(everything);
+        return calls === 1 ? failReply(500, { message: 'boom' }) : pageReply(everything);
       },
     });
 
@@ -499,7 +499,7 @@ describe('My bookings: the four states', () => {
 
   it('loads each tab on its own: a failing tab does not hide the others', async () => {
     const { user } = await openBookings('/bookings?tab=past', everything, {
-      list: (tab) => (tab === 'past' ? failReply(500, { message: 'boom' }) : okReply([rock])),
+      list: (tab) => (tab === 'past' ? failReply(500, { message: 'boom' }) : pageReply([rock])),
     });
     await screen.findByRole('alert');
 

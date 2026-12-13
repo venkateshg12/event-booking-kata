@@ -1,7 +1,7 @@
 import type { PublicBooking } from '@event-booking/shared';
 import { http } from 'msw';
 
-import { failReply, okReply } from './envelope';
+import { failReply, okReply, pageReply } from './envelope';
 import { server } from './server';
 
 type Options = {
@@ -10,7 +10,7 @@ type Options = {
   // Runs after a default cancel worked, e.g. to give the seats back to a fake event.
   onCancel?: (booking: PublicBooking) => void;
   // Answers GET /api/bookings/me. By default the real API's rules for each tab.
-  list?: (tab: string) => Response | Promise<Response>;
+  list?: (tab: string, page: number) => Response | Promise<Response>;
 };
 
 export const CANCELLED_AT = '2026-12-12T08:00:00.000Z'; // 12 Dec in Asia/Kolkata
@@ -23,6 +23,7 @@ export function fakeBookingApi(initial: PublicBooking[], options: Options = {}) 
   const state = {
     bookings: initial,
     tabs: [] as string[], // the ?tab= of every list request
+    pages: [] as number[], // and its ?page= (1 when left out)
     cancels: [] as string[], // the id of every cancel request
     gate: null as Promise<void> | null,
     // Makes the list wait until the returned function is called.
@@ -46,15 +47,23 @@ export function fakeBookingApi(initial: PublicBooking[], options: Options = {}) 
 
   server.use(
     http.get('/api/bookings/me', async ({ request }) => {
-      const tab = new URL(request.url).searchParams.get('tab') ?? 'all';
+      const params = new URL(request.url).searchParams;
+      const tab = params.get('tab') ?? 'all';
+      const page = Number(params.get('page') ?? 1);
       state.tabs.push(tab);
+      state.pages.push(page);
       await state.gate;
-      if (options.list) return options.list(tab);
+      if (options.list) return options.list(tab, page);
 
       const items = state.bookings
         .filter((booking) => inTab(booking, tab))
         .sort((a, b) => b.bookedAt.localeCompare(a.bookedAt) || b.id.localeCompare(a.id));
-      return okReply(items);
+      return pageReply(items.slice((page - 1) * 10, page * 10), {
+        page,
+        pageSize: 10,
+        total: items.length,
+        totalPages: Math.ceil(items.length / 10),
+      });
     }),
     http.post('/api/bookings/:id/cancel', async ({ params }) => {
       const id = String(params.id);

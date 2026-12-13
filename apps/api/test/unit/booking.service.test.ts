@@ -167,8 +167,9 @@ describe('list', () => {
     await bookings.book(ASHA, event.id, 1);
     await bookings.book(RAVI, event.id, 2);
 
-    const mine = await bookings.list(ASHA, 'all');
+    const mine = await bookings.list(ASHA, 'all', 1);
 
-    expect(mine.map((booking) => booking.tickets)).toEqual([1]);
+    expect(mine.bookings.map((booking) => booking.tickets)).toEqual([1]);
+    expect(mine.meta).toEqual({ page: 1, pageSize: 10, total: 1, totalPages: 1 });
   });
 });

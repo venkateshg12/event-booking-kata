@@ -67,7 +67,10 @@ export function createFakeBookingDeps() {
       return copy(booking);
     },
     // The tabs and the order are tested against the real database.
-    listByUser: async (userId) => records.filter((booking) => booking.userId === userId).map(copy),
+    async listByUser(userId, _tab, _now, skip, take) {
+      const mine = records.filter((booking) => booking.userId === userId);
+      return { bookings: mine.slice(skip, skip + take).map(copy), total: mine.length };
+    },
   };
 
   const deps: BookingDeps = {

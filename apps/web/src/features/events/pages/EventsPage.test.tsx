@@ -692,7 +692,7 @@ describe('EventsPage: going somewhere else while still typing', () => {
     replyWith(() => paged({ page: 1 }));
     server.use(
       http.get('/api/admin/events', () => paged({ page: 1 })), // Manage events
-      http.get('/api/bookings/me', () => okReply([])),
+      http.get('/api/bookings/me', () => pageReply([])),
       http.post('/api/auth/logout', () => okReply(null)),
     );
     const app = renderApp({ route: from, signedIn: as, routeTree: onSlowNetwork(routes) });

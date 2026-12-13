@@ -489,6 +489,13 @@ describe('GET /api/bookings/me (B9)', () => {
     const res = await asha.get('/api/bookings/me').query(query).expect(200);
 
     expect(tickets(res)).toEqual(expected);
+    // B10: paged like the events.
+    expect(res.body.meta).toEqual({
+      page: 1,
+      pageSize: 10,
+      total: expected.length,
+      totalPages: 1,
+    });
   });
 
   it('includes the event details', async () => {

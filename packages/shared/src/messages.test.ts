@@ -60,6 +60,7 @@ const cases: Array<[string, z.ZodType, unknown]> = [
   ['google: nothing sent', googleAuthSchema, {}],
   ['book: nothing sent', bookTicketsSchema, {}],
   ['my bookings: unknown tab', myBookingsSchema, { tab: 'old' }],
+  ['my bookings: bad page', myBookingsSchema, { page: 'two' }],
   ['create event: nothing sent', createEventSchema, {}],
   [
     'create event: wrong types',
