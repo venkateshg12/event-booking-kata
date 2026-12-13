@@ -37,6 +37,7 @@ export function fakeAdminApi(initial: PublicEvent[], options: Options = {}) {
     sales: { ...(options.sales ?? SALES) }, // live, like `events`
     lists: [] as Sent[], // every GET /api/admin/events
     statsGets: 0,
+    statsAsked: [] as Record<string, string>[], // the query of every GET /api/admin/stats
     creates: [] as Record<string, unknown>[],
     updates: [] as { id: string; body: Record<string, unknown> }[],
     seatAdds: [] as { id: string; body: { seats: number } }[],
@@ -53,8 +54,9 @@ export function fakeAdminApi(initial: PublicEvent[], options: Options = {}) {
   const adminEvents = () =>
     state.events.map((event) => makeAdminEvent(event, state.sales[event.id] ?? NO_SALES));
 
-  const stats = (): Response | Promise<Response> => {
+  const stats = ({ request }: { request: Request }): Response | Promise<Response> => {
     state.statsGets += 1;
+    state.statsAsked.push(Object.fromEntries(new URL(request.url).searchParams));
     if (options.stats) return options.stats();
     const events = adminEvents();
     const sum = (field: 'ticketsSold' | 'revenue') =>
