@@ -6,7 +6,7 @@ services:
     name: seatwise-api
     runtime: node
     plan: free
-    region: singapore # closest to India; put Neon and Redis Cloud in the same region
+    region: ohio # same AWS region as the Neon database (us-east-2); keep Redis Cloud in us-east too
     # Node comes from .nvmrc. The postinstall builds the shared package and the Prisma client.
     # NODE_ENV=development only for the install, so the build tools (TypeScript, Prisma) are installed.
     buildCommand: corepack enable && NODE_ENV=development pnpm install --frozen-lockfile && pnpm --filter @event-booking/api build
