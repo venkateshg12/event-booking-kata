@@ -61,7 +61,7 @@
   --warning: var(--color-amber-600);
   --border: var(--color-zinc-200);
   --input: var(--color-zinc-200);
-  --ring: var(--color-indigo-500); /* focus ring */
+  --ring: var(--color-zinc-900); /* focus: a thin dark line */
   --radius: 0.5rem; /* rounded-lg for inputs and buttons */
 }
 
@@ -86,12 +86,12 @@
   --warning: var(--color-amber-400);
   --border: var(--color-zinc-800);
   --input: var(--color-zinc-700);
-  --ring: var(--color-indigo-400);
+  --ring: var(--color-zinc-100);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   html {
     @apply font-sans;
@@ -111,8 +111,18 @@
     [role='menuitem'],
     [role='menuitemradio'],
     [role='menuitemcheckbox'],
-    [role='option']
+    [role='option'],
+    option,
+    input[type='checkbox'],
+    input[type='radio'],
+    input[type='file'],
+    input[type='color'],
+    input[type='range']
   ):not(:disabled, [aria-disabled='true'], [data-disabled]) {
+    @apply cursor-pointer;
+  }
+  /* The calendar button inside date fields. */
+  input:not(:disabled)::-webkit-calendar-picker-indicator {
     @apply cursor-pointer;
   }
   :is(button, select):disabled,

@@ -162,13 +162,14 @@ E12 reviewed (goes in with B2). E14–E18, U1 and B10 approved; each goes into d
 
 ### Finish
 
-| Step | What                                                                                        | Status  |
-| ---- | ------------------------------------------------------------------------------------------- | ------- |
-| F1   | The app is called **Seatwise**: logo, favicon, tab titles, calendar file, emails; 320px bar | ✅ Done |
-| F2   | 500s from a NUL character or a badly encoded address are now 400                            | ✅ Done |
-| F3   | Coverage (`pnpm coverage`) and [test report](test-report.md)                                | ✅ Done |
-| F4   | Screenshots, [README](../README.md), architecture, ADRs                                     | ✅ Done |
-| F5   | Hand cursor on everything clickable, hover on every link                                    | ✅ Done |
+| Step | What                                                                                             | Status  |
+| ---- | ------------------------------------------------------------------------------------------------ | ------- |
+| F1   | The app is called **Seatwise**: logo, favicon, tab titles, calendar file, emails; 320px bar      | ✅ Done |
+| F2   | 500s from a NUL character or a badly encoded address are now 400                                 | ✅ Done |
+| F3   | Coverage (`pnpm coverage`) and [test report](test-report.md)                                     | ✅ Done |
+| F4   | Screenshots, [README](../README.md), architecture, ADRs                                          | ✅ Done |
+| F5   | Hand cursor on everything clickable, hover on every link                                         | ✅ Done |
+| F6   | Focus is a thin dark line (light in dark mode); hand cursor on options, date pickers, checkboxes | ✅ Done |
 
 ### Audit fixes (in this order, before the extras)
 

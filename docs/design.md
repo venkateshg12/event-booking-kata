@@ -414,7 +414,7 @@ Field errors stay **under the field**, never in a popup or a toast.
 ## 7. Accessibility and responsiveness
 
 - Every input has a visible label; errors are linked to their field and read out by screen readers.
-- Visible focus ring on everything (`ring-2 ring-indigo-500 ring-offset-2`).
+- Visible focus on everything: a thin line in the text colour (`--ring`: zinc-900, zinc-100 in dark mode), the border plus a 1px ring, shown only for keyboard focus.
 - Text contrast of at least 4.5:1 in both themes: secondary text is `zinc-500` on white and `zinc-400` on the dark cards, never paler. The browser tests run axe on every page in light and dark. While a dropdown menu is open they skip one rule, `aria-hidden-focus`: the menu is modal and Tab cannot leave it.
 - Colour is never the only signal: status badges have words, category tiles have the category name.
 - Everything works with the keyboard; dialogs trap focus and close with Escape.

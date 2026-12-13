@@ -38,7 +38,7 @@ export function EventCard({ event, now }: { event: PublicEvent; now: Date }) {
           id={nameId}
           to={paths.event(event.id)}
           state={{ fromList: true }} // so the event page can go Back to this list
-          className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-indigo-600/50"
+          className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-1 focus-visible:after:ring-ring"
         >
           {event.name}
         </Link>
