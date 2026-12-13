@@ -65,12 +65,14 @@ describe('Share', () => {
       throw new DOMException('closed', 'AbortError');
     });
     const { user } = await openEvent();
+    // Watched, not read: user-event keeps one clipboard for the whole file.
+    const copy = vi.spyOn(navigator.clipboard, 'writeText');
 
     await user.click(shareButton());
     await act(() => delay(50));
 
     expect(share).toHaveBeenCalled();
-    expect(await navigator.clipboard.readText()).toBe('');
+    expect(copy).not.toHaveBeenCalled();
     expect(screen.queryByText('Link copied')).not.toBeInTheDocument();
   });
 
