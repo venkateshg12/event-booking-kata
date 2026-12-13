@@ -61,7 +61,7 @@ export function ForgotPasswordPage() {
       title="Reset your password"
       subtitle="We will email you a link to choose a new one."
       footer={
-        <Link to={paths.login()} className="font-medium text-indigo-600">
+        <Link to={paths.login()} className="font-medium text-indigo-600 dark:text-indigo-400">
           Back to login
         </Link>
       }

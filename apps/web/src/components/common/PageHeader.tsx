@@ -16,7 +16,7 @@ export function PageHeader({
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="grid gap-1">
         <PageTitle>{title}</PageTitle>
-        {description && <p className="text-zinc-500">{description}</p>}
+        {description && <p className="text-muted-foreground">{description}</p>}
       </div>
       {action}
     </div>

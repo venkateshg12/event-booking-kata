@@ -12,6 +12,7 @@ import { formatFullDate } from '@/utils/format/date';
 import { BackLink } from '../components/BackLink';
 import { BookingPanel } from '../components/BookingPanel';
 import { DateTile } from '../components/DateTile';
+import { EventActions } from '../components/EventActions';
 import { useEvent } from '../hooks/useEvent';
 import { categoryLabel } from '@/utils/events/categories';
 
@@ -46,7 +47,9 @@ export function EventDetailPage() {
       <div className="grid gap-4">
         <title>{`Event not found · ${TITLE_SUFFIX}`}</title>
         <PageTitle>Event not found</PageTitle>
-        <p className="text-zinc-500">This event may have been removed, or the link is wrong.</p>
+        <p className="text-muted-foreground">
+          This event may have been removed, or the link is wrong.
+        </p>
         <Button asChild className="w-fit">
           <Link to={paths.events}>Browse events</Link>
         </Button>
@@ -74,19 +77,20 @@ export function EventDetailPage() {
         <div className="flex items-center gap-4">
           <DateTile startsAt={event.startsAt} category={event.category} large />
           <div className="grid gap-1">
-            <span className="text-xs font-semibold tracking-wide text-zinc-500 uppercase">
+            <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
               {categoryLabel(event.category)}
             </span>
             <PageTitle>{event.name}</PageTitle>
           </div>
         </div>
-        <ul className="grid gap-2 text-zinc-700">
+        <ul className="grid gap-2 text-zinc-700 dark:text-zinc-300">
           <li>{formatFullDate(event.startsAt)}</li>
           <li className="flex items-center gap-1.5">
-            <MapPin className="size-4 shrink-0 text-zinc-500" aria-hidden />
+            <MapPin className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             <span>{event.venue}</span>
           </li>
         </ul>
+        <EventActions event={event} />
       </div>
       <aside aria-label="Booking">
         <BookingPanel event={event} />

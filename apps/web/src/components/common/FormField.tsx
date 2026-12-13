@@ -36,12 +36,12 @@ export function FormField({ label, error, hint, labelAside, renderInput, id, ...
       </div>
       {renderInput ? renderInput(inputProps) : <Input {...inputProps} />}
       {hint && (
-        <p id={hintId} className="text-xs text-zinc-500">
+        <p id={hintId} className="text-xs text-muted-foreground">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="text-sm text-red-600">
+        <p id={errorId} className="text-sm text-red-600 dark:text-red-400">
           {error}
         </p>
       )}

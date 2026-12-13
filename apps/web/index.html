@@ -5,6 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Find upcoming events and book tickets in a few clicks." />
     <title>Event Booking</title>
+    <script>
+      // Before the app loads, so a dark page never flashes white. The same rule
+      // as ThemeProvider: light unless Dark, or System on a dark device.
+      try {
+        var theme = localStorage.getItem('theme');
+        var dark = matchMedia('(prefers-color-scheme: dark)').matches;
+        if (theme === 'dark' || (theme === 'system' && dark)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch {
+        // Storage is blocked: light.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -63,7 +63,10 @@ export function LoginPage() {
       footer={
         <>
           New here?{' '}
-          <Link to={paths.register({ redirect })} className="font-medium text-indigo-600">
+          <Link
+            to={paths.register({ redirect })}
+            className="font-medium text-indigo-600 dark:text-indigo-400"
+          >
             Create an account
           </Link>
         </>
@@ -83,7 +86,10 @@ export function LoginPage() {
             autoComplete="current-password"
             error={errors.password?.message}
             labelAside={
-              <Link to={paths.forgotPassword} className="text-sm text-indigo-600">
+              <Link
+                to={paths.forgotPassword}
+                className="text-sm text-indigo-600 dark:text-indigo-400"
+              >
                 Forgot password?
               </Link>
             }

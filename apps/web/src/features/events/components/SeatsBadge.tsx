@@ -12,8 +12,8 @@ export function SeatsBadge({ state, seats }: { state: SeatState; seats: number }
     <span
       className={cn(
         'text-sm tabular-nums',
-        state === 'available' && 'text-zinc-500',
-        state === 'few' && 'font-medium text-amber-700',
+        state === 'available' && 'text-muted-foreground',
+        state === 'few' && 'font-medium text-amber-700 dark:text-amber-400',
       )}
     >
       {formatSeats(seats)}

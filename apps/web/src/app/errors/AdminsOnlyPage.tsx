@@ -10,7 +10,7 @@ export function AdminsOnlyPage() {
   return (
     <div className="flex flex-col items-center gap-4 py-24 text-center">
       <PageTitle>Admins only</PageTitle>
-      <p className="text-zinc-500">Manage events is only for admins.</p>
+      <p className="text-muted-foreground">Manage events is only for admins.</p>
       <Button asChild>
         <Link to={paths.events}>Go to events</Link>
       </Button>

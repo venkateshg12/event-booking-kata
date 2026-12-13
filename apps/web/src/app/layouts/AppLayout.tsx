@@ -2,6 +2,7 @@ import { Menu } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 
+import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -33,8 +34,8 @@ function useNavItems(): NavItem[] {
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'text-sm transition-colors hover:text-zinc-900',
-    isActive ? 'font-medium text-zinc-900' : 'text-zinc-500',
+    'text-sm transition-colors hover:text-foreground',
+    isActive ? 'font-medium text-foreground' : 'text-muted-foreground',
   );
 
 // Log in / Sign up for guests, the account menu for users, a grey circle
@@ -109,14 +110,14 @@ export function AppLayout() {
     <>
       <a
         href="#main"
-        className="sr-only rounded-lg bg-white px-3 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
+        className="sr-only rounded-lg bg-card px-3 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-40 border-b bg-white">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:px-6">
+      <header className="sticky top-0 z-40 border-b bg-card">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3 sm:gap-6 sm:px-6">
           <PhoneMenu items={items} />
-          <Link to={paths.events} className="flex items-center gap-2 font-semibold text-zinc-900">
+          <Link to={paths.events} className="flex items-center gap-2 font-semibold text-foreground">
             <span className="size-2 rounded-full bg-indigo-600" aria-hidden />
             Event Booking
           </Link>
@@ -127,7 +128,8 @@ export function AppLayout() {
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+            <ThemeToggle />
             <AccountArea />
           </div>
         </div>

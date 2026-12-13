@@ -18,7 +18,7 @@ import { SeatsCount } from './SeatsCount';
 // The table from the md width up; phones get EventRowCard instead.
 export function EventTable({ events, actions }: { events: PublicEvent[]; actions: EventActions }) {
   return (
-    <div className="hidden rounded-2xl border bg-white md:block">
+    <div className="hidden rounded-2xl border bg-card md:block">
       <Table aria-label="Events">
         <TableHeader>
           <TableRow>

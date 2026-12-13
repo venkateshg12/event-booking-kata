@@ -113,7 +113,10 @@ export function BookingDialog({ event, closedReason, open, onOpenChange }: Props
           </DialogHeader>
 
           {closedReason ? (
-            <p role="status" className="rounded-lg bg-zinc-100 p-3 text-sm text-zinc-700">
+            <p
+              role="status"
+              className="rounded-lg bg-muted p-3 text-sm text-zinc-700 dark:text-zinc-300"
+            >
               {closedReason === 'soldOut' ? 'This event is sold out' : 'This event has started'}
             </p>
           ) : (

@@ -14,12 +14,14 @@ export function RouteErrorBoundary() {
       id="main"
       className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center"
     >
-      <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">Something went wrong</h1>
-      <p className="text-sm text-zinc-500">
+      <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+        Something went wrong
+      </h1>
+      <p className="text-sm text-muted-foreground">
         Please reload the page. If it keeps happening, try again later.
       </p>
       {import.meta.env.DEV && error instanceof Error && (
-        <pre className="max-w-lg overflow-auto rounded-lg bg-zinc-100 p-3 text-left text-xs">
+        <pre className="max-w-lg overflow-auto rounded-lg bg-muted p-3 text-left text-xs">
           {error.message}
         </pre>
       )}

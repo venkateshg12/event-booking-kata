@@ -37,7 +37,7 @@ export function UserMenu({ user }: { user: PublicUser }) {
           aria-label={`Account menu for ${user.name}, ${initials(user.name)}`}
         >
           <Avatar>
-            <AvatarFallback className="bg-indigo-100 text-xs font-semibold text-indigo-700">
+            <AvatarFallback className="bg-indigo-100 dark:bg-indigo-950 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
               {initials(user.name)}
             </AvatarFallback>
           </Avatar>
@@ -45,8 +45,8 @@ export function UserMenu({ user }: { user: PublicUser }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="flex flex-col">
-          <span className="font-medium text-zinc-900">{user.name}</span>
-          <span className="text-xs font-normal text-zinc-500">{user.email}</span>
+          <span className="font-medium text-foreground">{user.name}</span>
+          <span className="text-xs font-normal text-muted-foreground">{user.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled={isPending} onSelect={() => logOut()}>

@@ -106,6 +106,8 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 
 **Web: first load and live state (audit group 4):** the libraries are built into four files of their own, so no file is over 500 kB and a change to the app leaves them cached (a first visit is about as heavy as before, 229 kB gzip). The app asks `GET /api/auth/session` when it opens, so a guest's visit makes no failing request. An event that starts while a page is open turns Book into "Started" (in the booking dialog and on My bookings too) without a reload. A user who opens the admin page sees "Admins only".
 
+**Web: share, calendar and dark mode (W9, W10):** the event page has Share (the phone's share sheet, otherwise the link is copied) and Add to calendar (Google Calendar or an `.ics` file, 2 hours long), also on confirmed upcoming bookings. A theme button in the top bar offers Light (default), Dark and System; the browser tests run axe on the pages in both themes. The not-found page's "404" is darker, as the old grey failed contrast.
+
 **Admin:** `pnpm --filter @event-booking/api db:seed` creates a **verified** admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Safe to run again.
 
 **Demo events:** `pnpm --filter @event-booking/api db:seed:demo` adds 16 upcoming events (`DEMO-` codes, all four categories, two free, one with 6 seats left, one sold out; enough for two pages) so the events page has something to show. A separate command: the admin seed never runs it, it skips events that are already there (safe to run again, keeps their seats), and it refuses to run when `NODE_ENV=production`.
@@ -114,7 +116,7 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 
 **Install:** `pnpm install` builds the shared package and generates the Prisma client (root `postinstall`), so a fresh clone can run `db:seed` straight away.
 
-**Tests:** 643 API (unit + Supertest, 40 of them for the end-to-end seed, 54 against the test Redis; one contract suite runs on both rate-limit stores, another on both caches), 104 shared and 515 web (Vitest + Testing Library + MSW, 4 of them a check of the production build), all passing; plus 50 Playwright tests (`pnpm --filter @event-booking/web e2e`, run in CI by the `e2e` job, with the cache and the job queues on; they also pass with no Redis). Without Redis, every API test passes but the 54 Redis ones.
+**Tests:** 643 API (unit + Supertest, 40 of them for the end-to-end seed, 54 against the test Redis; one contract suite runs on both rate-limit stores, another on both caches), 104 shared and 547 web (Vitest + Testing Library + MSW, 4 of them a check of the production build), all passing; plus 68 Playwright tests (`pnpm --filter @event-booking/web e2e`, run in CI by the `e2e` job, with the cache and the job queues on; they also pass with no Redis). Without Redis, every API test passes but the 54 Redis ones.
 
 ## Next: frontend (step 5)
 
@@ -140,19 +142,19 @@ Each group is one red commit, then one green commit. **B** groups change the bac
 
 ### Extras (in this order)
 
-| Group    | Feature                                       | Status                   |
-| -------- | --------------------------------------------- | ------------------------ |
-| W8       | X2 quick filters: Free, Today, This weekend   | ✅ Done                  |
-| W9       | X3 share link, add to calendar                | ⬜ After the audit fixes |
-| W10      | X4 dark mode                                  | ⬜                       |
-| B3 + W11 | X1 sorting (E14)                              | ⬜                       |
-| B4 + W12 | X6 admin stats (E15)                          | ⬜                       |
-| B5 + W13 | X5 profile: change name, change password (U1) | ⬜                       |
-| B6 + W14 | X7 "Selling fast" badge (E16)                 | ⬜                       |
-| B7 + W15 | X8 event description (E17)                    | ⬜                       |
-| B8 + W16 | X9 admins see past events (E18)               | ⬜                       |
-| B9 + W17 | X10 My bookings in pages (B10)                | ⬜                       |
-| P2       | Playwright: extra user flows                  | ⬜                       |
+| Group    | Feature                                       | Status  |
+| -------- | --------------------------------------------- | ------- |
+| W8       | X2 quick filters: Free, Today, This weekend   | ✅ Done |
+| W9       | X3 share link, add to calendar                | ✅ Done |
+| W10      | X4 dark mode                                  | ✅ Done |
+| B3 + W11 | X1 sorting (E14)                              | ⬜      |
+| B4 + W12 | X6 admin stats (E15)                          | ⬜      |
+| B5 + W13 | X5 profile: change name, change password (U1) | ⬜      |
+| B6 + W14 | X7 "Selling fast" badge (E16)                 | ⬜      |
+| B7 + W15 | X8 event description (E17)                    | ⬜      |
+| B8 + W16 | X9 admins see past events (E18)               | ⬜      |
+| B9 + W17 | X10 My bookings in pages (B10)                | ⬜      |
+| P2       | Playwright: extra user flows                  | ⬜      |
 
 E12 reviewed (goes in with B2). Waiting on review: E14–E18, U1, B10 (E13 no longer used).
 

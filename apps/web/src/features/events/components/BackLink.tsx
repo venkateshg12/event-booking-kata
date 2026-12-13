@@ -12,7 +12,7 @@ export function BackLink() {
   return (
     <Link
       to={paths.events}
-      className="flex w-fit items-center gap-1 text-sm text-zinc-500 hover:text-zinc-900"
+      className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       onClick={(event) => {
         if (!cameFromList) return;
         event.preventDefault();

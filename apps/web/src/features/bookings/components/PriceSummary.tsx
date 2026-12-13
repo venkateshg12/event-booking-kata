@@ -8,12 +8,12 @@ export function PriceSummary({ tickets, price }: { tickets: number; price: numbe
   return (
     <div role="group" aria-label="Price summary" className="grid gap-2 text-sm">
       {price > 0 && (
-        <div className="flex justify-between text-zinc-500 tabular-nums">
+        <div className="flex justify-between text-muted-foreground tabular-nums">
           <span>{`${tickets} × ${formatPrice(price)}`}</span>
           <span>{total}</span>
         </div>
       )}
-      <div className="flex justify-between border-t pt-2 font-semibold text-zinc-900 tabular-nums">
+      <div className="flex justify-between border-t pt-2 font-semibold text-foreground tabular-nums">
         <span>Total</span>
         <span>{total}</span>
       </div>

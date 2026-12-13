@@ -16,7 +16,7 @@ const Field = ({ label, children }: { label: string; children: (id: string) => R
   const id = useId();
   return (
     <div className="grid gap-1">
-      <Label htmlFor={id} className="text-xs text-zinc-500">
+      <Label htmlFor={id} className="text-xs text-muted-foreground">
         {label}
       </Label>
       {children(id)}
@@ -118,9 +118,9 @@ export function EventFilters({ api }: { api: EventFiltersApi }) {
           )}
         </Field>
         <div role="group" aria-label="Price in rupees" className="flex items-end gap-2">
-          <span className="pb-1.5 text-sm text-zinc-500">₹</span>
+          <span className="pb-1.5 text-sm text-muted-foreground">₹</span>
           {price('minPrice', 'Min price')}
-          <span className="pb-1.5 text-sm text-zinc-500">–</span>
+          <span className="pb-1.5 text-sm text-muted-foreground">–</span>
           {price('maxPrice', 'Max price')}
         </div>
       </div>

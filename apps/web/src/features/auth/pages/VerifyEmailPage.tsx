@@ -55,7 +55,7 @@ export function VerifyEmailPage() {
 
   return (
     <AuthCard title="Activate your account">
-      <p role="status" className="flex items-center gap-2 text-sm text-zinc-600">
+      <p role="status" className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-300">
         <Loader2 className="size-4 animate-spin" aria-hidden />
         Activating your account…
       </p>

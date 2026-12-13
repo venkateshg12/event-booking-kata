@@ -17,7 +17,7 @@ export function TicketStepper({ count, seats, onChange }: Props) {
   return (
     <div className="grid gap-2">
       <div role="group" aria-label="Tickets" className="flex items-center gap-4">
-        <span className="mr-auto text-sm font-medium text-zinc-900">Tickets</span>
+        <span className="mr-auto text-sm font-medium text-foreground">Tickets</span>
         <Button
           variant="outline"
           size="icon"
@@ -40,7 +40,7 @@ export function TicketStepper({ count, seats, onChange }: Props) {
           <Plus aria-hidden />
         </Button>
       </div>
-      <p className="text-xs text-zinc-500">{hint}</p>
+      <p className="text-xs text-muted-foreground">{hint}</p>
     </div>
   );
 }

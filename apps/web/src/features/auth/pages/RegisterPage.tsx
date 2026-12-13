@@ -76,7 +76,10 @@ export function RegisterPage() {
       footer={
         <>
           Have an account?{' '}
-          <Link to={paths.login({ redirect })} className="font-medium text-indigo-600">
+          <Link
+            to={paths.login({ redirect })}
+            className="font-medium text-indigo-600 dark:text-indigo-400"
+          >
             Log in
           </Link>
         </>

@@ -6,7 +6,7 @@ export function AdminTableSkeleton({ rows = 6 }: { rows?: number }) {
     <div
       role="status"
       aria-label="Loading events"
-      className="grid gap-2 rounded-2xl border bg-white p-4"
+      className="grid gap-2 rounded-2xl border bg-card p-4"
     >
       {Array.from({ length: rows }, (_, index) => (
         <div key={index} className="flex items-center gap-4">

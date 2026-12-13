@@ -61,7 +61,7 @@ export function EventsPage() {
             ref={results}
             tabIndex={-1}
             aria-live="polite"
-            className="text-sm text-zinc-500 outline-none"
+            className="text-sm text-muted-foreground outline-none"
           >
             {data.meta.total} {data.meta.total === 1 ? 'event' : 'events'}
           </h2>

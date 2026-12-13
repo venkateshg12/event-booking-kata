@@ -52,6 +52,24 @@ Set as shadcn CSS variables, so every component picks them up.
 | Sports     | `emerald-100`   | `emerald-700` |
 | Theatre    | `amber-100`     | `amber-800`   |
 
+### Dark theme (X4)
+
+The same variable names get other values under `.dark`, so components need nothing extra. Text pairs stay at 4.5:1 or better.
+
+| Use             | Light          | Dark                       |
+| --------------- | -------------- | -------------------------- |
+| Page background | `zinc-50`      | `zinc-950`                 |
+| Cards, dialogs  | `white`        | `zinc-900`                 |
+| Main text       | `zinc-900`     | `zinc-50`                  |
+| Secondary text  | `zinc-500`     | `zinc-400`                 |
+| Muted fills     | `zinc-100`     | `zinc-800`                 |
+| Borders, inputs | `zinc-200`     | `zinc-800`, `zinc-700`     |
+| Primary buttons | `indigo-600`   | the same (white text)      |
+| Accent text     | the 600/700    | the 300/400 of each colour |
+| Category tiles  | 100 behind 700 | 950 behind 300             |
+
+The primary button keeps indigo in both themes. Native controls (date pickers, lists, scrollbars) follow through `color-scheme`.
+
 ### Type
 
 - Font: **Inter** (system sans-serif as fallback).
@@ -97,7 +115,7 @@ The API sends ISO dates and paise; formatting lives in `src/utils/` and nowhere 
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│  ● Event Booking        Events   My bookings   Manage events      (AR) ▾ │
+│  ● Event Booking        Events   My bookings   Manage events    ☀  (AR) ▾ │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -107,6 +125,7 @@ The API sends ISO dates and paise; formatting lives in `src/utils/` and nowhere 
 - The avatar shows the user's initials; its menu has the name, email and **Log out**.
 - The current page's link is `text-zinc-900 font-medium`, the others `text-zinc-500`.
 - On phones the links move into a menu button.
+- The **theme button** (☀ / ☾ / screen, for what is chosen) sits before the account area, for guests, users and admins, on every screen size. Its menu is **Light** (default), **Dark**, **System**. The auth pages follow the choice and have no button.
 
 ### Auth pages
 
@@ -281,7 +300,8 @@ Card: "Choose a new password", New password, Confirm password, **Save password**
 - One card per booking, full width, in a single column.
 - Status badge: **Confirmed** (emerald), **Cancelled** (grey, with "Cancelled on 12 Dec"), **Ended** for confirmed bookings of events that have started (grey).
 - The total is the price **paid**, which never changes with the event's price (E11).
-- **Cancel** appears only on confirmed bookings of events that haven't started (B7). It opens a **warning** popup "Cancel this booking?" with "Yes, cancel it"; closing it does nothing.
+- **Add to calendar** and **Cancel** appear only on confirmed bookings of events that haven't started (B7). Add to calendar is a menu: **Google Calendar**, **Download .ics**. An entry lasts 2 hours (UI1).
+- **Cancel** opens a **warning** popup "Cancel this booking?" with "Yes, cancel it"; closing it does nothing.
 - After cancelling: a toast 'Booking cancelled', the card's badge turns to Cancelled without a full reload, and the events list and that event's page are refreshed.
 - Bookings of deleted events show as Cancelled like any other (E8).
 - Empty states per tab: "No bookings yet" with a "Browse events" button; "No upcoming bookings"; "No past bookings"; "No cancelled bookings".
@@ -334,7 +354,7 @@ Card: "Choose a new password", New password, Confirm password, **Save password**
 
 ### 5.10 Not found
 
-Centred: large "404", "This page doesn't exist", and a "Go to events" button.
+Centred: large "404" in the secondary text colour (a paler grey failed contrast), "This page doesn't exist", and a "Go to events" button.
 
 ---
 
@@ -364,13 +384,14 @@ The API has already emailed a fresh link when it returns `EMAIL_NOT_VERIFIED`, s
 
 More popups:
 
-| When                                  | Type    | Title                 | Button        |
-| ------------------------------------- | ------- | --------------------- | ------------- |
-| Login before activating               | `info`  | Activate your account | OK            |
-| Activation link failed                | `error` | Link expired          | Back to login |
-| Booking rejected (seats, started)     | `error` | Could not book        | OK            |
-| Admin change rejected (started, gone) | `error` | Could not save        | OK            |
-| Admin delete rejected (started, gone) | `error` | Could not delete      | OK            |
+| When                                  | Type    | Title                  | Button        |
+| ------------------------------------- | ------- | ---------------------- | ------------- |
+| Login before activating               | `info`  | Activate your account  | OK            |
+| Activation link failed                | `error` | Link expired           | Back to login |
+| Booking rejected (seats, started)     | `error` | Could not book         | OK            |
+| Admin change rejected (started, gone) | `error` | Could not save         | OK            |
+| Admin delete rejected (started, gone) | `error` | Could not delete       | OK            |
+| The browser refused to copy a link    | `error` | Couldn't copy the link | OK            |
 
 Toasts:
 
@@ -381,6 +402,7 @@ Toasts:
 | Event deleted          | Event deleted                            |
 | Booking cancelled      | Booking cancelled                        |
 | Account activated      | Account activated                        |
+| Event link copied      | Link copied                              |
 | Session ended          | Your session ended. Please log in again. |
 
 Field errors stay **under the field**, never in a popup or a toast.
@@ -391,7 +413,7 @@ Field errors stay **under the field**, never in a popup or a toast.
 
 - Every input has a visible label; errors are linked to their field and read out by screen readers.
 - Visible focus ring on everything (`ring-2 ring-indigo-500 ring-offset-2`).
-- Text contrast of at least 4.5:1: secondary text is `zinc-500` on white, never lighter.
+- Text contrast of at least 4.5:1 in both themes: secondary text is `zinc-500` on white and `zinc-400` on the dark cards, never paler. The browser tests run axe on every page in light and dark. While a dropdown menu is open they skip one rule, `aria-hidden-focus`: the menu is modal and Tab cannot leave it.
 - Colour is never the only signal: status badges have words, category tiles have the category name.
 - Everything works with the keyboard; dialogs trap focus and close with Escape.
 - Breakpoints: phone first, `sm` 640 px, `md` 768 px, `lg` 1024 px. Touch targets at least 40 px tall.

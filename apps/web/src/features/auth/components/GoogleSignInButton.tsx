@@ -45,14 +45,14 @@ export function GoogleSignInButton() {
 
   return (
     <div className="grid gap-2">
-      <div className="flex items-center gap-3 text-xs text-zinc-400">
-        <span className="h-px flex-1 bg-zinc-200" />
+      <div className="flex items-center gap-3 text-muted-foreground text-xs">
+        <span className="h-px flex-1 bg-border" />
         or
-        <span className="h-px flex-1 bg-zinc-200" />
+        <span className="h-px flex-1 bg-border" />
       </div>
       <div ref={container} data-testid="google-button" className="flex min-h-10 justify-center" />
       {isError && (
-        <p role="alert" className="text-center text-sm text-red-600">
+        <p role="alert" className="text-center text-sm text-red-600 dark:text-red-400">
           Google sign-in failed. Please try again.
         </p>
       )}

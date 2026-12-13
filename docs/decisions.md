@@ -207,6 +207,7 @@ A double click, or a retry after the reply was lost, must not book twice. The cl
 | UI2 | **Book is turned off, not removed,** when an event is sold out or has started. The button shows the reason ("Sold out", "Started") and its name is "Book Hamlet, Sold out"; the seats badge is not shown then, so the reason appears once. A click is ignored while a booking is on its way, even before the button redraws. |
 | UI3 | **"Started" follows the clock.** A page left open changes when the event starts: Book shows "Started", the open booking dialog says so, and My bookings shows "Ended" without Cancel (it moves to Past on the next load). No request is made for this; the server still decides what can be booked or cancelled.             |
 | UI4 | **A user who is not an admin sees "Admins only" at `/admin/events`**, with a link to the events, instead of being moved there without a word. A guest is sent to login first. The API's 403 is the real lock.                                                                                                                |
+| UI5 | **Light by default, Dark and System on request.** The button is in the top bar for everyone, so a guest can choose too. The choice stays in this browser.                                                                                                                                                                    |
 
 ### Time
 

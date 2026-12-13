@@ -5,7 +5,7 @@ export function SkeletonGrid({ count = 6, label }: { count?: number; label: stri
   return (
     <div role="status" aria-label={label} className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: count }, (_, index) => (
-        <div key={index} className="grid gap-4 rounded-2xl border bg-white p-5 shadow-sm">
+        <div key={index} className="grid gap-4 rounded-2xl border bg-card p-5 shadow-sm">
           <div className="flex items-center gap-3">
             <Skeleton className="size-14 rounded-xl" />
             <Skeleton className="h-3 w-20" />

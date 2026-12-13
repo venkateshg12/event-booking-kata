@@ -15,10 +15,10 @@ export function BookingPanel({ event }: { event: PublicEvent }) {
   const state = seatState(event, now);
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-white p-4 lg:sticky lg:top-20 lg:rounded-2xl lg:border lg:p-5 lg:shadow-sm">
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-card p-4 lg:sticky lg:top-20 lg:rounded-2xl lg:border lg:p-5 lg:shadow-sm">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 lg:grid lg:gap-4">
         <div className="grid gap-1">
-          <span className="text-xl font-semibold text-zinc-900 tabular-nums">
+          <span className="text-xl font-semibold text-foreground tabular-nums">
             {formatPrice(event.price)}
           </span>
           <SeatsBadge state={state} seats={event.seatsAvailable} />

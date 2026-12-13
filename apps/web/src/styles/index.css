@@ -3,8 +3,8 @@
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/inter';
 
-/* `dark:` styles apply only under a .dark class, never from the OS setting.
-   Nothing sets .dark yet: the dark theme comes with X4. */
+/* `dark:` styles apply only under a .dark class, never from the OS setting:
+   the theme button puts it on <html> (ThemeProvider; index.html before it loads). */
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -40,6 +40,7 @@
 
 /* Colours from docs/design.md §2, as Tailwind's own palette variables. */
 :root {
+  color-scheme: light;
   --background: var(--color-zinc-50); /* page */
   --foreground: var(--color-zinc-900); /* main text */
   --card: var(--color-white);
@@ -62,6 +63,30 @@
   --input: var(--color-zinc-200);
   --ring: var(--color-indigo-500); /* focus ring */
   --radius: 0.5rem; /* rounded-lg for inputs and buttons */
+}
+
+/* The dark theme (X4): the same names, so components need nothing extra.
+   Text pairs stay at 4.5:1 or better (checked by axe in e2e/dark-mode). */
+.dark {
+  color-scheme: dark; /* date pickers, select lists and scrollbars */
+  --background: var(--color-zinc-950);
+  --foreground: var(--color-zinc-50);
+  --card: var(--color-zinc-900);
+  --card-foreground: var(--color-zinc-50);
+  --popover: var(--color-zinc-900);
+  --popover-foreground: var(--color-zinc-50);
+  --secondary: var(--color-zinc-800);
+  --secondary-foreground: var(--color-zinc-50);
+  --muted: var(--color-zinc-800);
+  --muted-foreground: var(--color-zinc-400);
+  --accent: var(--color-zinc-800);
+  --accent-foreground: var(--color-zinc-50);
+  --destructive: var(--color-red-400);
+  --success: var(--color-emerald-400);
+  --warning: var(--color-amber-400);
+  --border: var(--color-zinc-800);
+  --input: var(--color-zinc-700);
+  --ring: var(--color-indigo-400);
 }
 
 @layer base {

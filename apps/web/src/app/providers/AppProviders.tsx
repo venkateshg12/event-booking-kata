@@ -3,7 +3,13 @@ import type { ReactNode } from 'react';
 
 import { queryClient } from '@/lib/queryClient';
 
-// Everything the app needs around the router. Toasts and the theme join later.
+import { ThemeProvider } from './ThemeProvider';
+
+// Everything the app needs around the router.
 export function AppProviders({ children }: { children: ReactNode }) {
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  return (
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    </ThemeProvider>
+  );
 }

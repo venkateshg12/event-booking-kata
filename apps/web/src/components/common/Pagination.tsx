@@ -33,7 +33,7 @@ export function Pagination({ page, totalPages, searchFor, onNavigate }: Props) {
           </Button>
         )}
       </div>
-      <span className="text-sm text-zinc-500 tabular-nums">
+      <span className="text-sm text-muted-foreground tabular-nums">
         Page {page} of {totalPages}
       </span>
       <div className="flex w-24 justify-end">

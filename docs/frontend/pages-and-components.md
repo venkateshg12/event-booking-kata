@@ -87,14 +87,15 @@ A small `QueryState` helper picks the right one from a query, so every page hand
 
 ### `AppLayout` — top bar + page
 
-| Part            | Guest                               | User                         | Admin                                          |
-| --------------- | ----------------------------------- | ---------------------------- | ---------------------------------------------- |
-| Left            | ● Event Booking (link to `/events`) | same                         | same                                           |
-| Links           | Events                              | Events, My bookings          | Events, My bookings, Manage events, Stats (X6) |
-| Right           | Log in, **Sign up**                 | `UserMenu` (avatar initials) | same                                           |
-| Session loading | grey circle skeleton                | —                            | —                                              |
+| Part            | Guest                               | User                     | Admin                                          |
+| --------------- | ----------------------------------- | ------------------------ | ---------------------------------------------- |
+| Left            | ● Event Booking (link to `/events`) | same                     | same                                           |
+| Links           | Events                              | Events, My bookings      | Events, My bookings, Manage events, Stats (X6) |
+| Right           | Theme button, Log in, **Sign up**   | Theme button, `UserMenu` | same                                           |
+| Session loading | grey circle skeleton                | —                        | —                                              |
 
-- `UserMenu` (shadcn `dropdown-menu`): name, email, Profile (X5), Theme (X4), **Log out**.
+- `UserMenu` (shadcn `dropdown-menu`): name, email, Profile (X5), **Log out**.
+- `ThemeToggle` (X4): in the top bar for everyone, not in the account menu, so a guest can choose too.
 - Phones (< `md`): links and the account area move into a `Sheet` opened by a menu button.
 - The active link uses `NavLink`'s active state: `text-zinc-900 font-medium` (DESIGN §4), plus `aria-current="page"` (NavLink adds it).
 - **Skip to content** link, first in the tab order, visible on focus.
@@ -245,12 +246,15 @@ EventDetailPage
 
 ### X3: Share and Add to calendar
 
-| Button          | Does                                                                                                                                                         |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Share           | `navigator.share({ title, url })` where the browser has it (phones); otherwise copies the link and shows a toast "Link copied".                              |
-| Add to calendar | Menu: **Google Calendar** (a link with the event's details) and **Download .ics** (Apple, Outlook). The `.ics` file is made in the browser (`utils/ics.ts`). |
+| Button          | Does                                                                                                                                                                                                                                                 |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Share           | `navigator.share({ title, url })` where the browser has it (phones); closing the sheet does nothing. Otherwise, or if the sheet cannot open, copies the link and shows a toast "Link copied". If copying is refused, a popup shows the link to copy. |
+| Add to calendar | Menu: **Google Calendar** (a link with the event's details) and **Download .ics** (Apple, Outlook). The `.ics` file is made in the browser (`utils/calendar/ics.ts`) and offered as a data link.                                                     |
 
-Events have no end time. **Decided (DECISIONS UI1):** calendar entries last **2 hours**, from one constant `CALENDAR_DURATION_MINUTES = 120` in `constants/calendar.ts`, so a real end time can replace it later in one place. Also offered on confirmed upcoming booking cards.
+- The link is always the event's own page, whatever else is in the address bar.
+- Events have no end time. **Decided ([decisions](../decisions.md) UI1):** calendar entries last **2 hours**, from one constant `CALENDAR_DURATION_MINUTES = 120` in `constants/calendar.ts`, so a real end time can replace it later in one place.
+- On the event page, Add to calendar goes when the event starts (also while the page is open) and stays for a sold-out event, which may be one the visitor booked. Share is always there.
+- Also on confirmed upcoming booking cards, named "Add to calendar: <event>". Both pages use it, so `AddToCalendar` is in `components/common`.
 
 ---
 
@@ -367,11 +371,13 @@ ProfilePage
 
 ## 11. X4: Dark mode
 
-- shadcn's Vite `ThemeProvider` (React context + `localStorage`): **Light**, **Dark**, **System**; default **Light**, as DESIGN §1 chose.
-- Tailwind 4: `@custom-variant dark (&:where(.dark, .dark *));` in `index.css`; dark colours as shadcn variables under `.dark`.
-- A tiny script in `index.html` sets the class before React loads, so the page never flashes white.
-- Category tiles get dark pairs (`rose-950` background / `rose-300` text, and so on), still 4.5:1.
-- Kept out of Zustand: DECISIONS §1 says Zustand holds only the user.
+- **Light**, **Dark**, **System**; default **Light**, as [design](../design.md) §1 chose. Chosen from the theme button in the top bar.
+- `ThemeProvider` (React context) keeps the `dark` class on `<html>`, follows the device under System, and remembers the choice in `localStorage` under `theme`. If the browser blocks storage, the choice lasts as long as the page.
+- A small script in `index.html` sets the class before React loads, so a dark page never flashes white.
+- The colours are the shadcn variables, with dark values under `.dark` in `index.css` ([design](../design.md) §2); components use those names (`bg-card`, `text-foreground`, `text-muted-foreground`). Accent colours and category tiles have `dark:` pairs.
+- `color-scheme: dark` makes the browser's own controls dark.
+- Kept out of Zustand: [decisions](../decisions.md) §1 says Zustand holds only the user.
+- Not themed: Google's own sign-in button.
 
 ---
 
@@ -395,17 +401,18 @@ Pick the **Radix** base when `shadcn init` asks (design.md §6's code uses Radix
 
 ### Our own common components
 
-| Component      | Job                                            |
-| -------------- | ---------------------------------------------- |
-| `AlertPopup`   | design.md §6, unchanged                        |
-| `EmptyState`   | Icon, title, text, one action                  |
-| `ErrorState`   | Message + Try again                            |
-| `QueryState`   | Picks loading / empty / error / data           |
-| `Pagination`   | Prev · Page n of m · Next, links with `?page=` |
-| `PageHeader`   | `<h1>` + text + one action                     |
-| `Splash`       | App name + spinner for guarded routes          |
-| `SkeletonGrid` | Card-shaped skeletons                          |
-| `ThemeToggle`  | X4                                             |
+| Component       | Job                                            |
+| --------------- | ---------------------------------------------- |
+| `AlertPopup`    | design.md §6, unchanged                        |
+| `EmptyState`    | Icon, title, text, one action                  |
+| `ErrorState`    | Message + Try again                            |
+| `QueryState`    | Picks loading / empty / error / data           |
+| `Pagination`    | Prev · Page n of m · Next, links with `?page=` |
+| `PageHeader`    | `<h1>` + text + one action                     |
+| `Splash`        | App name + spinner for guarded routes          |
+| `SkeletonGrid`  | Card-shaped skeletons                          |
+| `ThemeToggle`   | X4: Light, Dark, System                        |
+| `AddToCalendar` | X3: Google Calendar or an .ics file            |
 
 ### Popups or toasts
 
