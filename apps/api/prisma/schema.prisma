@@ -68,7 +68,9 @@ enum Category {
 model Event {
   id             String    @id @default(uuid())
   code           String    @unique // stays taken even after a delete
-  name           String
+  // citext, so it sorts and compares ignoring case (E14). Its ICU sort order
+  // is set in the migration; Prisma's schema has no collations.
+  name           String    @db.Citext
   venue          String
   category       Category
   startsAt       DateTime  @db.Timestamptz

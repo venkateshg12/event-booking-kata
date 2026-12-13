@@ -1,5 +1,6 @@
 import type {
   CreateEventSchema,
+  EventSort,
   PageMeta,
   PublicEvent,
   SearchEventsSchema,
@@ -65,6 +66,9 @@ const toPublicEvent = (event: EventRecord): PublicEvent => ({
   ...toCachedEvent(event),
   seatsAvailable: event.seatsAvailable,
 });
+
+// The sort may be left out: soonest first.
+type SearchQuery = Omit<SearchEventsSchema, 'sort'> & { sort?: EventSort };
 
 export function createEventService({ events, clock, cache }: EventDeps) {
   const hasStarted = (startsAt: Date) => startsAt <= clock();
@@ -152,12 +156,17 @@ export function createEventService({ events, clock, cache }: EventDeps) {
 
     // The plain list is a search with no filters, and shares its entries
     // with a search whose filters are all empty.
-    async search({ page, ...filters }: SearchEventsSchema) {
+    async search({ page, sort = 'date', ...filters }: SearchQuery) {
       const skip = (page - 1) * PAGE_SIZE;
       const hash = filtersKey(filters);
-      const parts = hash ? ['search', hash, String(page)] : ['list', String(page)];
+      // The order is part of the key. Soonest first, the usual one, is not named.
+      const parts = [
+        ...(hash ? ['search', hash] : ['list']),
+        ...(sort === 'date' ? [] : [sort]),
+        String(page),
+      ];
       const { events: found, total } = await cached(parts, LIST_TTL_SECONDS, async () => {
-        const result = await events.search(filters, clock(), skip, PAGE_SIZE);
+        const result = await events.search(filters, clock(), skip, PAGE_SIZE, sort);
         return { events: result.events.map(toCachedEvent), total: result.total };
       });
 

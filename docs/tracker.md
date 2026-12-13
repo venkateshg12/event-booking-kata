@@ -116,7 +116,7 @@ Steps 6 and 7 were moved ahead of events, together with email activation, so the
 
 **Install:** `pnpm install` builds the shared package and generates the Prisma client (root `postinstall`), so a fresh clone can run `db:seed` straight away.
 
-**Tests:** 643 API (unit + Supertest, 40 of them for the end-to-end seed, 54 against the test Redis; one contract suite runs on both rate-limit stores, another on both caches), 104 shared and 547 web (Vitest + Testing Library + MSW, 4 of them a check of the production build), all passing; plus 68 Playwright tests (`pnpm --filter @event-booking/web e2e`, run in CI by the `e2e` job, with the cache and the job queues on; they also pass with no Redis). Without Redis, every API test passes but the 54 Redis ones.
+**Tests:** 669 API (unit + Supertest, 40 of them for the end-to-end seed, 54 against the test Redis; one contract suite runs on both rate-limit stores, another on both caches), 113 shared and 561 web (Vitest + Testing Library + MSW, 4 of them a check of the production build), all passing; plus 70 Playwright tests (`pnpm --filter @event-booking/web e2e`, run in CI by the `e2e` job, with the cache and the job queues on; they also pass with no Redis). Without Redis, every API test passes but the 54 Redis ones.
 
 ## Next: frontend (step 5)
 
@@ -147,7 +147,7 @@ Each group is one red commit, then one green commit. **B** groups change the bac
 | W8       | X2 quick filters: Free, Today, This weekend   | ✅ Done |
 | W9       | X3 share link, add to calendar                | ✅ Done |
 | W10      | X4 dark mode                                  | ✅ Done |
-| B3 + W11 | X1 sorting (E14)                              | ⬜      |
+| B3 + W11 | X1 sorting (E14)                              | ✅ Done |
 | B4 + W12 | X6 admin stats (E15)                          | ⬜      |
 | B5 + W13 | X5 profile: change name, change password (U1) | ⬜      |
 | B6 + W14 | X7 "Selling fast" badge (E16)                 | ⬜      |
@@ -156,7 +156,7 @@ Each group is one red commit, then one green commit. **B** groups change the bac
 | B9 + W17 | X10 My bookings in pages (B10)                | ⬜      |
 | P2       | Playwright: extra user flows                  | ⬜      |
 
-E12 reviewed (goes in with B2). Waiting on review: E14–E18, U1, B10 (E13 no longer used).
+E12 reviewed (goes in with B2). E14–E18, U1 and B10 approved; each goes into decisions.md with its group (E13 no longer used).
 
 ### Audit fixes (in this order, before the extras)
 
@@ -193,6 +193,7 @@ pnpm --filter @event-booking/web dev    # the web app on http://localhost:5173 (
 - Prisma's npm `latest` is an 8.x release candidate; this project uses the **7.10.1** API.
 - `prisma migrate dev` needs an interactive terminal. Elsewhere, write the migration with `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script` and apply it with `db:deploy`.
 - Express 5 sends errors from async handlers to `errorHandler` by itself, so there is no `catchError` wrapper.
+- `Event.name` is `citext` with the `und-x-icu` collation (E14). The extension and collation are only in the migration SQL; a new migration that changes that column must keep them.
 - Deleted events' codes stay reserved; seats change only by booking, cancelling and add-seats.
 - Accounts made before activation existed are "not activated"; logging in emails them a link.
 - The limiter's Redis client keeps its offline queue only until the first connect or error: with it off from the start, the first command after start-up fails before the connection is up.

@@ -12,7 +12,7 @@ import { REPLACED_BY } from '@/utils/events/quickFilters';
 import { isSameList, SAME_LIST } from '@/utils/navigation/sameList';
 import { useRerenderOnNewDay } from './useRerenderOnNewDay';
 
-type FilterKey = Exclude<keyof EventFilters, 'page'>;
+type FilterKey = Exclude<keyof EventFilters, 'page'>; // the sort is set the same way
 type Changes = Partial<Record<FilterKey, string | number | undefined>>;
 type Options = { replace?: boolean };
 
@@ -124,7 +124,11 @@ export function useEventFilters() {
   );
 
   // Not SAME_LIST: clearing removes filters, so typed text goes with them.
-  const clear = useCallback(() => write(new URLSearchParams()), [write]);
+  // The sort is not a filter, so it stays.
+  const clear = useCallback(() => {
+    const { sort } = parseFilters(latest.current);
+    write(new URLSearchParams(sort && { sort }));
+  }, [write]);
 
   // The query string of another page, with the same filters: for Prev / Next links.
   const pageSearch = useCallback(

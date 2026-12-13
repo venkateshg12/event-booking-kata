@@ -45,7 +45,9 @@ Every key contains the current **version** of the `events` namespace:
 
 ```
 cache:v1:events:{version}:list:{page}
+cache:v1:events:{version}:list:{sort}:{page}
 cache:v1:events:{version}:search:{filters hash}:{page}
+cache:v1:events:{version}:search:{filters hash}:{sort}:{page}
 cache:v1:events:{version}:one:{id}
 ```
 
@@ -94,6 +96,7 @@ Implementations: `RedisCache` (real), `MemoryCache` (tests) and `NoCache` (when 
 - **The write is not awaited:** the response does not wait for Redis.
 - **`null` (event not found) is not cached**, so a new event is never hidden by an old "not found".
 - **Values are plain JSON** of the public shape without seats. Dates are ISO strings already, so there is nothing to convert back.
+- **The sort (E14) is part of the key.** Soonest first, the default, is not named, so `?sort=date` shares the entry of no sort.
 - **Filters are normalised before hashing:** keys sorted, empty values removed, dates as ISO, so `?venue=Hall&name=` and `?venue=Hall` share one entry, and a search with only empty filters shares the plain list's. Text keeps its case: Postgres matches ignoring case, but JavaScript and Postgres don't lowercase every letter alike, and two entries are safer than one that answers for the wrong text. Hash: SHA-256, first 16 hex characters.
 
 ### Redis client

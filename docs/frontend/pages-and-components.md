@@ -167,6 +167,8 @@ EventsPage
 └── Pagination              only when totalPages > 1
 ```
 
+`SortSelect` is the browser's own `<select>`, labelled "Sort by": it works with the keyboard and on phones and adds nothing to the first load.
+
 **Phones:** search and chips stay visible; dates and prices fold into a **"More filters"** button (with a count, "More filters · 2") that shows and hides them in place. Sort (X1) joins them there.
 
 ### `EventCard`

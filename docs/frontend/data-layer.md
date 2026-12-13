@@ -37,7 +37,7 @@ One file per feature, one function per endpoint. Each returns only what the page
 ```ts
 // features/events/api/events.api.ts
 export const listEvents = async (query: EventQuery): Promise<Page<PublicEvent>> => {
-  const path = hasFilters(query) ? '/events/search' : '/events'; // DESIGN §5.6
+  const path = hasFilters(query) ? '/events/search' : '/events'; // DESIGN §5.6; a sort alone is no filter
   const { data } = await http.get<ApiEnvelope<PublicEvent[], PageMeta>>(path, { params: query });
   return { items: data.data, meta: data.meta! };
 };
@@ -260,7 +260,7 @@ Rupees and plain dates in the URL keep links readable (`?minPrice=500`, not `?mi
 | Typing doesn't flood the history  | Text changes use `setSearchParams(…, { replace: true })`. Chips, dates, prices, sort and page **push**, so Back undoes them.                               |
 | Any filter change resets the page | `setFilter` always drops `page`.                                                                                                                           |
 | Defaults stay out of the URL      | `page=1`, `sort=date` and empty values are removed, so `/events` stays clean.                                                                              |
-| Clear filters                     | Removes every filter, keeps nothing but the path. Shown only when a filter is set.                                                                         |
+| Clear filters                     | Removes every filter and the page. The sort is not a filter: it stays, and choosing one shows no button.                                                   |
 | Scroll                            | Filter and page changes use `preventScrollReset` and scroll to the results themselves.                                                                     |
 
 The admin table uses the same hook with its own key prefix, so it gets the same URL rules (DESIGN §5.9).

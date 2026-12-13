@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import type { EventFiltersApi } from '@/hooks/useEventFilters';
 import { CategoryChips } from './CategoryChips';
 import { QuickFilters } from './QuickFilters';
+import { SortSelect } from './SortSelect';
 import { DebouncedInput } from '@/components/common/DebouncedInput';
 import { MAX_TEXT } from '@/utils/events/parseFilters';
 
@@ -24,9 +25,9 @@ const Field = ({ label, children }: { label: string; children: (id: string) => R
   );
 };
 
-// Name, venue, category, quick filters, dates and prices (DESIGN §5.6). Everything is read
-// from and written to the URL through `api`. Typed text waits 300 ms; chips
-// apply at once, and dates as soon as they are whole. On phones the dates and prices fold away.
+// Name, venue, category, quick filters, dates, prices (DESIGN §5.6) and the sort. Everything is
+// read from and written to the URL through `api`. Typed text waits 300 ms; chips
+// apply at once, and dates as soon as they are whole. On phones dates, prices and sort fold away.
 export function EventFilters({ api }: { api: EventFiltersApi }) {
   const { filters, hasFilters, moreCount, textKey, priceKey, setFilters, clear } = api;
   const [moreOpen, setMoreOpen] = useState(false);
@@ -123,6 +124,11 @@ export function EventFilters({ api }: { api: EventFiltersApi }) {
           <span className="pb-1.5 text-sm text-muted-foreground">–</span>
           {price('maxPrice', 'Max price')}
         </div>
+        <Field label="Sort by">
+          {(id) => (
+            <SortSelect id={id} value={filters.sort} onChange={(sort) => setFilters({ sort })} />
+          )}
+        </Field>
       </div>
 
       {hasFilters && (

@@ -1,4 +1,4 @@
-import { EVENT_CATEGORIES } from '@event-booking/shared';
+import { EVENT_CATEGORIES, EVENT_SORTS } from '@event-booking/shared';
 import { z } from 'zod';
 
 import type { EventFilters } from './filtersToQuery';
@@ -39,6 +39,7 @@ const schema = z.object({
     .optional()
     .catch(undefined),
   when: z.enum(WHEN_OPTIONS).optional().catch(undefined),
+  sort: z.enum(EVENT_SORTS).exclude(['date']).optional().catch(undefined),
   page: z.coerce.number().int().min(1).max(100_000).catch(1),
 });
 
@@ -57,6 +58,7 @@ export function parseFilters(params: URLSearchParams): EventFilters {
     maxPrice: value('maxPrice'),
     free: value('free'),
     when: value('when'),
+    sort: value('sort'),
     page: value('page'),
   });
 

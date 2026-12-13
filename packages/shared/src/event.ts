@@ -69,6 +69,10 @@ const queryNumber = (message: string, min: number) =>
   z.coerce.number(message).int().min(min).max(MAX_INT);
 const queryText = z.string('Send text to search for').trim();
 
+// E14: the orders the list and search offer. `date` is soonest first.
+export const EVENT_SORTS = ['date', 'price-asc', 'price-desc', 'name'] as const;
+export type EventSort = (typeof EVENT_SORTS)[number];
+
 export const searchEventsSchema = z.object({
   name: queryText.optional(),
   venue: queryText.optional(),
@@ -78,6 +82,7 @@ export const searchEventsSchema = z.object({
   minPrice: queryNumber('Min price must be a whole number of paise, 0 or more', 0).optional(),
   maxPrice: queryNumber('Max price must be a whole number of paise, 0 or more', 0).optional(),
   page: queryNumber('Page must be a whole number, 1 or more', 1).default(1),
+  sort: z.enum(EVENT_SORTS, 'Sort by date, price-asc, price-desc or name').default('date'),
 });
 export type SearchEventsSchema = z.infer<typeof searchEventsSchema>;
 

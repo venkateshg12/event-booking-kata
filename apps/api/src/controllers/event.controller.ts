@@ -15,9 +15,9 @@ type Handler = 'list' | 'search' | 'get' | 'create' | 'update' | 'remove' | 'add
 type EventController = Record<Handler, RequestHandler>;
 
 export const createEventController = (events: EventService): EventController => ({
-  // The list takes only a page number; filters are for /search.
+  // The list takes only a page number and a sort; filters are for /search.
   list: async (req, res) => {
-    const query = searchEventsSchema.parse({ page: req.query.page });
+    const query = searchEventsSchema.parse({ page: req.query.page, sort: req.query.sort });
     const { events: found, meta } = await events.search(query);
     res.status(OK).json(ok(found, meta));
   },

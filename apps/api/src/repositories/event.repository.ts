@@ -1,4 +1,9 @@
-import { MAX_SEATS, type EventCategory, type SearchEventsSchema } from '@event-booking/shared';
+import {
+  MAX_SEATS,
+  type EventCategory,
+  type EventSort,
+  type SearchEventsSchema,
+} from '@event-booking/shared';
 
 import { CONFLICT } from '../constants/http.js';
 import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
@@ -21,7 +26,7 @@ export type EventRecord = NewEvent & { id: string; deletedAt: Date | null };
 
 export type EventDetails = Omit<NewEvent, 'seatsAvailable'>;
 
-export type EventFilters = Omit<SearchEventsSchema, 'page'>;
+export type EventFilters = Omit<SearchEventsSchema, 'page' | 'sort'>;
 
 // Why a change was not made. The change itself checks again, so an event that
 // started or was deleted after the service looked is never changed.
@@ -42,12 +47,13 @@ export interface EventRepository {
   softDelete(id: string, deletedAt: Date): Promise<ChangeRefusal | undefined>;
   /** Only an event that is there and starts after `now`, up to MAX_SEATS in all. */
   addSeats(id: string, seats: number, now: Date): Promise<EventRecord | ChangeRefusal>;
-  /** Upcoming, not deleted events that match every filter, earliest first. */
+  /** Upcoming, not deleted events that match every filter, in the order asked (E14). */
   search(
     filters: EventFilters,
     now: Date,
     skip: number,
     take: number,
+    sort: EventSort,
   ): Promise<{ events: EventRecord[]; total: number }>;
   /**
    * The seats available now, by id, for the events that are there and not
@@ -63,6 +69,20 @@ const rejectTakenCode = (error: unknown): never => {
   }
   throw error;
 };
+
+// E14. Ties go by start time, then id, so an event never appears on two
+// pages. `name` is citext, so it sorts ignoring case.
+const FIRST_BY: Record<EventSort, Prisma.EventOrderByWithRelationInput[]> = {
+  date: [],
+  'price-asc': [{ price: 'asc' }],
+  'price-desc': [{ price: 'desc' }],
+  name: [{ name: 'asc' }],
+};
+const orderBy = (sort: EventSort): Prisma.EventOrderByWithRelationInput[] => [
+  ...FIRST_BY[sort],
+  { startsAt: 'asc' },
+  { id: 'asc' },
+];
 
 const contains = (text?: string) =>
   text ? { contains: text, mode: 'insensitive' as const } : undefined;
@@ -126,7 +146,7 @@ export const prismaEventRepository = (
       : prisma.event.findUniqueOrThrow({ where: { id } });
   },
 
-  async search({ name, venue, category, from, to, minPrice, maxPrice }, now, skip, take) {
+  async search({ name, venue, category, from, to, minPrice, maxPrice }, now, skip, take, sort) {
     // Prisma ignores any filter that is undefined.
     const where: Prisma.EventWhereInput = {
       deletedAt: null,
@@ -138,8 +158,7 @@ export const prismaEventRepository = (
     };
 
     const [events, total] = await prisma.$transaction([
-      // `id` breaks ties, so an event never appears on two pages.
-      prisma.event.findMany({ where, orderBy: [{ startsAt: 'asc' }, { id: 'asc' }], skip, take }),
+      prisma.event.findMany({ where, orderBy: orderBy(sort), skip, take }),
       prisma.event.count({ where }),
     ]);
     return { events, total };

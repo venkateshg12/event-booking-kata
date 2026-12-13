@@ -1,6 +1,9 @@
-import type { EventCategory } from '@event-booking/shared';
+import type { EventCategory, EventSort } from '@event-booking/shared';
 
 import { whenRange, type When } from './quickFilters';
+
+// E14. Soonest first (`date`) is the usual order, so it is never written down.
+export type ChosenSort = Exclude<EventSort, 'date'>;
 
 // What the URL holds: readable values people can share (data-layer §8).
 export type EventFilters = {
@@ -13,6 +16,7 @@ export type EventFilters = {
   maxPrice?: number; // rupees
   free?: true;
   when?: When; // worked out into dates when the request is made
+  sort?: ChosenSort;
   page: number;
 };
 
@@ -25,6 +29,7 @@ export type EventQuery = {
   to?: string;
   minPrice?: number;
   maxPrice?: number;
+  sort?: ChosenSort;
   page: number;
 };
 
@@ -59,10 +64,12 @@ export function filtersToQuery(filters: EventFilters): EventQuery {
     ...(filters.minPrice !== undefined && { minPrice: toPaise(filters.minPrice) }),
     ...(filters.maxPrice !== undefined && { maxPrice: toPaise(filters.maxPrice) }),
     ...(filters.free && { maxPrice: 0 }),
+    ...(filters.sort && { sort: filters.sort }),
     page: filters.page,
   };
 }
 
-// Any filter at all? (The page is not a filter.) Decides /events or /events/search.
+// Any filter at all? (The page and the sort are not filters.) Decides
+// /events or /events/search.
 export const hasFilters = (filters: EventFilters | EventQuery) =>
-  Object.keys(filters).some((key) => key !== 'page');
+  Object.keys(filters).some((key) => key !== 'page' && key !== 'sort');
