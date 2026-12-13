@@ -58,3 +58,28 @@ export function createCacheRedis(url: string): Redis {
   });
   return redis;
 }
+
+// For the job queues (platform/03 §6). BullMQ needs two kinds:
+//   producer  adds jobs (the relay). Fails at once while Redis is down, so
+//             the relay backs off and the rows wait in the outbox.
+//   worker    takes jobs. Waits for Redis however long it is down, as
+//             BullMQ requires (maxRetriesPerRequest: null).
+export function createQueueRedis(url: string, role: 'producer' | 'worker'): Redis {
+  const redis = new Redis(
+    url,
+    role === 'producer'
+      ? { enableOfflineQueue: false, maxRetriesPerRequest: 1 }
+      : { maxRetriesPerRequest: null },
+  );
+
+  let down = false;
+  redis.on('error', (error: Error) => {
+    if (down) return;
+    down = true;
+    console.warn(`job queue (${role}): Redis connection error (${error.message})`);
+  });
+  redis.on('ready', () => {
+    down = false;
+  });
+  return redis;
+}

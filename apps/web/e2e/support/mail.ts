@@ -29,3 +29,17 @@ export async function linkFromEmail(address: string) {
   if (!link) throw new Error(`No link in the email to ${address}`);
   return link;
 }
+
+// The newest email to `address` whose subject is `subject`. Waits for it:
+// booking emails go out from the background jobs, a moment after the reply.
+export async function emailWithSubject(address: string, subject: string) {
+  await expect
+    .poll(() => emailsTo(address).some((mail) => mail.subject === subject), {
+      message: `an email "${subject}" to ${address}`,
+      timeout: 15_000,
+    })
+    .toBe(true);
+  return emailsTo(address)
+    .filter((mail) => mail.subject === subject)
+    .at(-1)!;
+}

@@ -31,6 +31,10 @@ export const GMAIL_SENDER_EMAIL = getEnv('GMAIL_SENDER_EMAIL', '');
 export const REDIS_URL = getEnv('REDIS_URL', '');
 export const REDIS_CACHE_URL = getEnv('REDIS_CACHE_URL', '');
 
+// The outbox relay and the job workers run inside the API process unless
+// this is "false"; then `pnpm worker` runs them on their own (platform/03 §6).
+export const START_WORKER_IN_API = getEnv('START_WORKER_IN_API', 'true') !== 'false';
+
 // How many proxies stand in front of the API (Vercel's rewrite, Render's
 // proxy). Express then reads the user's address from X-Forwarded-For. Never
 // "true": a client could then pick its own address.

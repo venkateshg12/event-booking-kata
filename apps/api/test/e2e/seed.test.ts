@@ -183,3 +183,18 @@ describe('runE2eSeed: the cache', () => {
     expect(await prisma.user.count()).toBe(1);
   });
 });
+
+// The e2e API's relay would otherwise send emails for bookings just wiped.
+describe('runE2eSeed: the outbox', () => {
+  it('leaves no outbox rows and no record of sent emails', async () => {
+    await prisma.outboxMessage.create({
+      data: { type: 'booking.confirmed', payload: { bookingId: 'b1' } },
+    });
+    await prisma.sentEmail.create({ data: { key: 'booking-confirmed_b1' } });
+
+    await runE2eSeed();
+
+    expect(await prisma.outboxMessage.count()).toBe(0);
+    expect(await prisma.sentEmail.count()).toBe(0);
+  });
+});

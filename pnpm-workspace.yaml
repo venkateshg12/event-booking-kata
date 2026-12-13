@@ -13,6 +13,9 @@ allowBuilds:
   bcrypt: true
   prisma: true
   '@prisma/engines': true
+  # An optional native speed-up for BullMQ's msgpackr; the plain JavaScript
+  # one is enough, so its install script never runs.
+  msgpackr-extract: false
 
 # Security fixes in dependencies of dependencies. Prisma 7.10.1 pins effect
 # 3.20.0, which has a ReDoS advisory (GHSA-7589-6fvf-x4pw, fixed in 3.22.1).
