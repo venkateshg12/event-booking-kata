@@ -206,6 +206,13 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(page.getByRole('dialog', { name: 'Delete Rock Night?' })).toBeVisible();
         await check(page);
       });
+
+      test('admin stats', async ({ page }) => {
+        await logIn(page, ADMIN);
+        await page.goto('/admin/stats');
+        await expect(page.getByRole('table', { name: 'Stats by event' })).toBeVisible();
+        await check(page);
+      });
     });
   }
 }

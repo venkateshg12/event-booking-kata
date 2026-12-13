@@ -135,6 +135,29 @@ describe('with the cache on', () => {
     expect((await listed())[0]).toMatchObject({ seatsAvailable: 105 });
   });
 
+  // E15: the admin's numbers are never cached.
+  it('shows the admin the new numbers at once after a booking, a cancel and add-seats', async () => {
+    const { id } = await createEvent();
+    const row = async () =>
+      (await admin.get('/api/admin/events').expect(200)).body.data[0] as object;
+    const totals = async () =>
+      (await admin.get('/api/admin/stats').expect(200)).body.data as object;
+    await listed();
+    expect(await row()).toMatchObject({ totalSeats: 100, ticketsSold: 0 });
+    expect(await totals()).toMatchObject({ ticketsSold: 0 });
+
+    const booked = await asha.post(`/api/events/${id}/book`).send({ tickets: 3 }).expect(201);
+    expect(await row()).toMatchObject({ seatsAvailable: 97, ticketsSold: 3 });
+    expect(await totals()).toMatchObject({ ticketsSold: 3 });
+
+    await asha.post(`/api/bookings/${booked.body.data.id}/cancel`).expect(200);
+    expect(await row()).toMatchObject({ seatsAvailable: 100, ticketsSold: 0 });
+    expect(await totals()).toMatchObject({ ticketsSold: 0 });
+
+    await admin.post(`/api/events/${id}/add-seats`).send({ seats: 5 }).expect(200);
+    expect(await row()).toMatchObject({ seatsAvailable: 105, totalSeats: 105 });
+  });
+
   it('lists a new event at once', async () => {
     await listed();
 

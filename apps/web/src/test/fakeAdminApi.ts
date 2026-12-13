@@ -1,18 +1,29 @@
-import type { PageMeta, PublicEvent } from '@event-booking/shared';
+import type { AdminStats, PageMeta, PublicEvent } from '@event-booking/shared';
 import { http } from 'msw';
 
 import { failReply, okReply, pageReply } from './envelope';
+import { makeAdminEvent, NO_SALES, type Sales } from './factories/adminEvent';
 import { server } from './server';
 
 type Sent = { path: string; params: Record<string, string> };
 
 type Options = {
   meta?: Partial<PageMeta>; // e.g. { page: 2, totalPages: 3 } for the pager
+  sales?: Record<string, Sales>; // by event id, instead of SALES
+  stats?: () => Response | Promise<Response>;
   list?: (sent: Sent) => Response | Promise<Response>;
   create?: (body: Record<string, unknown>) => Response | Promise<Response>;
   update?: (id: string, body: Record<string, unknown>) => Response | Promise<Response>;
   addSeats?: (id: string, body: { seats: number }) => Response | Promise<Response>;
   remove?: (id: string) => Response | Promise<Response>;
+};
+
+// What has been sold for the three events of test/admin.ts. No number here is
+// also one of their free seats, so a test can tell the two columns apart.
+export const SALES: Record<string, Sales> = {
+  'evt-1': { ticketsSold: 52, revenue: 2_600_000, confirmedBookings: 20 }, // 52 of 100
+  'evt-2': { ticketsSold: 44, revenue: 0, confirmedBookings: 30 }, // 44 of 50
+  'evt-3': { ticketsSold: 100, revenue: 7_500_000, confirmedBookings: 40 }, // 100 of 100
 };
 
 // A tiny fake of the event endpoints an admin uses. By default every call works
@@ -23,7 +34,9 @@ type Options = {
 export function fakeAdminApi(initial: PublicEvent[], options: Options = {}) {
   const state = {
     events: initial,
-    lists: [] as Sent[], // every GET /api/events and /api/events/search
+    sales: { ...(options.sales ?? SALES) }, // live, like `events`
+    lists: [] as Sent[], // every GET /api/admin/events
+    statsGets: 0,
     creates: [] as Record<string, unknown>[],
     updates: [] as { id: string; body: Record<string, unknown> }[],
     seatAdds: [] as { id: string; body: { seats: number } }[],
@@ -34,7 +47,26 @@ export function fakeAdminApi(initial: PublicEvent[], options: Options = {}) {
     const url = new URL(request.url);
     const sent = { path: url.pathname, params: Object.fromEntries(url.searchParams) };
     state.lists.push(sent);
-    return options.list ? options.list(sent) : pageReply(state.events, options.meta);
+    return options.list ? options.list(sent) : pageReply(adminEvents(), options.meta);
+  };
+
+  const adminEvents = () =>
+    state.events.map((event) => makeAdminEvent(event, state.sales[event.id] ?? NO_SALES));
+
+  const stats = (): Response | Promise<Response> => {
+    state.statsGets += 1;
+    if (options.stats) return options.stats();
+    const events = adminEvents();
+    const sum = (field: 'ticketsSold' | 'revenue') =>
+      events.reduce((total, event) => total + event[field], 0);
+    return okReply<AdminStats>({
+      upcomingEvents: events.length,
+      ticketsSold: sum('ticketsSold'),
+      revenue: sum('revenue'),
+      averageFill: events.length
+        ? events.reduce((total, e) => total + e.ticketsSold / e.totalSeats, 0) / events.length
+        : 0,
+    });
   };
 
   const find = (id: string) => state.events.find((event) => event.id === id);
@@ -44,8 +76,8 @@ export function fakeAdminApi(initial: PublicEvent[], options: Options = {}) {
     ));
 
   server.use(
-    http.get('/api/events', list),
-    http.get('/api/events/search', list),
+    http.get('/api/admin/events', list),
+    http.get('/api/admin/stats', stats),
     http.post('/api/events', async ({ request }) => {
       const body = (await request.json()) as Record<string, unknown>;
       state.creates.push(body);

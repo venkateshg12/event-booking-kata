@@ -77,5 +77,12 @@ for (const { name, viewport } of SIZES) {
       await expect(page.getByRole('dialog', { name: 'New event' })).toBeVisible();
       await expectNoA11yViolations(page);
     });
+
+    test('admin stats', async ({ page }) => {
+      await logIn(page, ADMIN);
+      await page.goto('/admin/stats');
+      await expect(page.getByRole('table', { name: 'Stats by event' })).toBeVisible();
+      await expectNoA11yViolations(page);
+    });
   });
 }

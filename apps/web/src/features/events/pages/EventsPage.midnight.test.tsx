@@ -55,7 +55,11 @@ function fakeLists() {
     asked.push(Object.fromEntries(params));
     return pageReply([makeEvent({ name: listFor(params.get('from')) })]);
   };
-  server.use(http.get('/api/events', handle), http.get('/api/events/search', handle));
+  server.use(
+    http.get('/api/events', handle),
+    http.get('/api/events/search', handle),
+    http.get('/api/admin/events', handle), // Manage events
+  );
   return asked;
 }
 

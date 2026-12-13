@@ -17,13 +17,22 @@ const names = () =>
     .map((row) => within(row).getAllByRole('cell')[1]?.textContent);
 
 describe('ManageEventsPage: the table', () => {
-  it('has the columns Code, Name, Category, Starts, Price, Seats and one for the menu', async () => {
+  it('has the columns Code, Name, Category, Starts, Price, Seats, Sold and one for the menu', async () => {
     await openAdmin();
 
     const headers = table()
       .getAllByRole('columnheader')
       .map((header) => header.textContent);
-    expect(headers).toEqual(['Code', 'Name', 'Category', 'Starts', 'Price', 'Seats', 'Actions']);
+    expect(headers).toEqual([
+      'Code',
+      'Name',
+      'Category',
+      'Starts',
+      'Price',
+      'Seats',
+      'Sold',
+      'Actions',
+    ]);
   });
 
   it('shows one row per event, in the order the API sends them', async () => {
@@ -42,6 +51,20 @@ describe('ManageEventsPage: the table', () => {
     expect(row.getByText('₹500')).toBeVisible();
     expect(row.getByText('48')).toBeVisible();
     expect(rowFor('City Marathon').getByText('8 Mar, 4 PM')).toBeVisible();
+  });
+
+  // X6.
+  it('shows the tickets sold for each event, in the table and on the cards', async () => {
+    await openAdmin();
+
+    expect(rowFor('Rock Night').getByText('52')).toBeVisible();
+    expect(rowFor('City Marathon').getByText('44')).toBeVisible();
+    expect(rowFor('Hamlet').getByText('100')).toBeVisible();
+    const [rockCard] = within(screen.getByRole('list', { name: 'Events as cards' })).getAllByRole(
+      'listitem',
+    );
+    expect(within(rockCard!).getByText('Sold')).toBeVisible();
+    expect(within(rockCard!).getByText('52')).toBeVisible();
   });
 
   it('writes a free event\'s price as "Free"', async () => {
@@ -144,7 +167,7 @@ describe('ManageEventsPage: filters and page live in the URL, like the events pa
   it('asks GET /api/events for page 1 when no filter is set', async () => {
     const { api } = await openAdmin();
 
-    expect(api.lists[0]).toEqual({ path: '/api/events', params: { page: '1' } });
+    expect(api.lists[0]).toEqual({ path: '/api/admin/events', params: { page: '1' } });
   });
 
   it('a shared link shows the same results: every filter and the page come from the URL', async () => {
@@ -155,7 +178,7 @@ describe('ManageEventsPage: filters and page live in the URL, like the events pa
     );
 
     expect(api.lists[0]).toEqual({
-      path: '/api/events/search',
+      path: '/api/admin/events',
       params: {
         name: 'rock',
         venue: 'palace',
@@ -184,14 +207,14 @@ describe('ManageEventsPage: filters and page live in the URL, like the events pa
       '/admin/events?page=abc&category=opera&minPrice=-5&from=not-a-day',
     );
 
-    expect(api.lists[0]).toEqual({ path: '/api/events', params: { page: '1' } });
+    expect(api.lists[0]).toEqual({ path: '/api/admin/events', params: { page: '1' } });
     expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('ignores a shared link price that is below zero or over what the API takes', async () => {
     const { api } = await openAdmin([rock], {}, '/admin/events?minPrice=-5&maxPrice=99999999');
 
-    expect(api.lists[0]).toEqual({ path: '/api/events', params: { page: '1' } });
+    expect(api.lists[0]).toEqual({ path: '/api/admin/events', params: { page: '1' } });
     expect(screen.getByLabelText('Min price')).toHaveValue(null);
     expect(screen.getByLabelText('Max price')).toHaveValue(null);
   });
@@ -212,6 +235,15 @@ describe('ManageEventsPage: filters and page live in the URL, like the events pa
     expect(screen.getByRole('button', { name: 'Free' })).toHaveAttribute('aria-pressed', free);
   });
 
+  it('sends the sort to the admin list', async () => {
+    const { api } = await openAdmin([rock], {}, '/admin/events?sort=name');
+
+    expect(api.lists[0]).toEqual({
+      path: '/api/admin/events',
+      params: { sort: 'name', page: '1' },
+    });
+  });
+
   it('waits 300 ms after typing stops, then searches once with the whole text', async () => {
     const { api, user, url } = await openAdmin();
     const before = api.lists.length;
@@ -220,10 +252,10 @@ describe('ManageEventsPage: filters and page live in the URL, like the events pa
     expect(api.lists).toHaveLength(before); // nothing yet
 
     await waitFor(() => expect(url()).toBe('/admin/events?name=rock'));
-    const searches = () => api.lists.filter((sent) => sent.path === '/api/events/search');
+    const searches = () => api.lists.slice(before);
     await waitFor(() => expect(searches()).toHaveLength(1));
     expect(searches()).toEqual([
-      { path: '/api/events/search', params: { name: 'rock', page: '1' } },
+      { path: '/api/admin/events', params: { name: 'rock', page: '1' } },
     ]);
   });
 
@@ -236,7 +268,7 @@ describe('ManageEventsPage: filters and page live in the URL, like the events pa
     expect(router.state.historyAction).toBe('PUSH');
     await waitFor(() =>
       expect(api.lists).toContainEqual({
-        path: '/api/events/search',
+        path: '/api/admin/events',
         params: { category: 'concert', page: '1' },
       }),
     );
@@ -251,7 +283,7 @@ describe('ManageEventsPage: filters and page live in the URL, like the events pa
     expect(url()).toBe('/admin/events?free=1');
     await waitFor(() =>
       expect(api.lists).toContainEqual({
-        path: '/api/events/search',
+        path: '/api/admin/events',
         params: { maxPrice: '0', page: '1' },
       }),
     );
@@ -269,7 +301,7 @@ describe('ManageEventsPage: filters and page live in the URL, like the events pa
     await waitFor(() => expect(url()).toBe('/admin/events?category=concert&page=2'));
     await waitFor(() =>
       expect(api.lists).toContainEqual({
-        path: '/api/events/search',
+        path: '/api/admin/events',
         params: { category: 'concert', page: '2' },
       }),
     );
@@ -326,7 +358,7 @@ describe('ManageEventsPage: the four states', () => {
 
   it('says so when no event matches the filters, and Clear filters shows them again', async () => {
     const api = fakeAdminApi([rock], {
-      list: ({ path }) => (path === '/api/events/search' ? pageReply([]) : pageReply([rock])),
+      list: ({ params }) => (params.category ? pageReply([]) : pageReply([rock])),
     });
     const { user, url } = renderApp({
       route: '/admin/events?category=sports',
