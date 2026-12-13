@@ -20,8 +20,9 @@ const headersSchema = z.object({ [IDEMPOTENCY_KEY_HEADER]: idempotencyKeySchema.
 // authenticate has already set req.userId on every booking route.
 export const createBookingController = (bookings: BookingService): BookingController => ({
   list: async (req, res) => {
-    const { tab } = myBookingsSchema.parse(req.query);
-    res.status(OK).json(ok(await bookings.list(req.userId!, tab)));
+    const { tab, page = 1 } = myBookingsSchema.parse(req.query);
+    const { bookings: found, meta } = await bookings.list(req.userId!, tab, page);
+    res.status(OK).json(ok(found, meta));
   },
 
   // The event is in the URL; an eventId in the body is ignored.

@@ -46,13 +46,13 @@ export const getEvent = async (id: string) =>
   (await http.get<ApiEnvelope<PublicEvent>>(`/events/${id}`)).data.data;
 ```
 
-| Feature  | Functions                                                                                                                                                          |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| auth     | `register`, `login`, `googleLogin`, `verifyEmail`, `resendActivation`, `getMe`, `logout`, `forgotPassword`, `resetPassword` (auth §7)                              |
-| events   | `listEvents(query)`, `getEvent(id)` (B2)                                                                                                                           |
-| bookings | `bookTickets({ eventId, tickets, idempotencyKey })` (`POST /events/:id/book`), `cancelBooking(id)`, `listMyBookings(tab)` (`GET /bookings/me`; X10: `(tab, page)`) |
-| admin    | `createEvent`, `updateEvent(id, body)`, `deleteEvent(id)`, `addSeats(id, seats)`; X6: `listAdminEvents(query)`, `getAdminStats()`                                  |
-| profile  | X5: `updateName(name)`, `changePassword(body)`                                                                                                                     |
+| Feature  | Functions                                                                                                                                                            |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| auth     | `register`, `login`, `googleLogin`, `verifyEmail`, `resendActivation`, `getMe`, `logout`, `forgotPassword`, `resetPassword` (auth §7)                                |
+| events   | `listEvents(query)`, `getEvent(id)` (B2)                                                                                                                             |
+| bookings | `bookTickets({ eventId, tickets, idempotencyKey })` (`POST /events/:id/book`), `cancelBooking(id)`, `listMyBookings(tab, page)` (`GET /bookings/me`, 10 a page, X10) |
+| admin    | `createEvent`, `updateEvent(id, body)`, `deleteEvent(id)`, `addSeats(id, seats)`; X6: `listAdminEvents(query)`, `getAdminStats()`                                    |
+| profile  | X5: `updateName(name)`, `changePassword(body)`                                                                                                                       |
 
 Prices go to and from the API in **paise**, dates as **ISO text**. Converting to rupees and local time happens only in `utils/format/` (display) and the form schemas (input).
 
@@ -112,7 +112,7 @@ One hook per API call. Components call hooks; hooks call API functions.
 | `useEvent(id)`                                                                                                      | query    | `eventKeys.detail(id)`    | Starts with the card's data if the list already has it (`initialData` from the list cache, marked stale), so the page draws at once. |
 | `useEventFilters()`                                                                                                 | URL      | —                         | Section 6.                                                                                                                           |
 | `useBookTickets()`                                                                                                  | mutation | section 4                 | No optimistic update: the server decides the seats.                                                                                  |
-| `useMyBookings(tab)`                                                                                                | query    | `bookingKeys.list(tab)`   |                                                                                                                                      |
+| `useMyBookings(tab)`                                                                                                | infinite | `bookingKeys.list(tab)`   | `GET /api/bookings/me`; "Load more" asks for the next page.                                                                          |
 | `useCancelBooking()`                                                                                                | mutation | section 4                 |                                                                                                                                      |
 | `useLogin`, `useRegister`, `useLogout`, `useGoogleLogin`, `useVerifyEmail`, `useForgotPassword`, `useResetPassword` | mutation | section 4                 | Login-type hooks call `setUser`.                                                                                                     |
 | `useCreateEvent`, `useUpdateEvent`, `useDeleteEvent`, `useAddSeats`                                                 | mutation | section 4                 |                                                                                                                                      |
@@ -142,6 +142,8 @@ Invalidation marks a query old and reloads it if it is on screen; queries not on
 | Update name (X5)                              | `setUser` with the reply                                                                          | The top bar shows the new name.                                                                          |
 
 **Cancel without a full reload (DESIGN §5.8):** on success, the mutation first writes the returned booking into every cached `bookingKeys` list with `setQueriesData`, so the badge turns to Cancelled at once, and then invalidates as above. This is not optimistic: it uses the server's reply.
+
+**My bookings in pages (X10):** `useMyBookings` is an infinite query; a reload after a booking or cancel reads every loaded page again. A change made elsewhere would shift the pages between two "Load more"s, so when the next page disagrees with the earlier ones (another total, or a booking twice) all of them are read again. A booking is shown once, by id.
 
 Each mutation hook owns its reload list in `onSuccess`, next to the call, so adding X6's `adminKeys.all` is one line per hook.
 

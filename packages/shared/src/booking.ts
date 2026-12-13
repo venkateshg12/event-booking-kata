@@ -28,6 +28,14 @@ export type BookingTab = (typeof BOOKING_TABS)[number];
 
 export const myBookingsSchema = z.object({
   tab: z.enum(BOOKING_TABS, 'Tab must be all, upcoming, past or cancelled').default('all'),
+  // B10: 10 a page; left out means page 1. The limit is the database's largest
+  // whole number.
+  page: z.coerce
+    .number('Page must be a whole number, 1 or more')
+    .int()
+    .min(1)
+    .max(2_147_483_647)
+    .optional(),
 });
 
 export type BookingStatus = 'CONFIRMED' | 'CANCELLED';

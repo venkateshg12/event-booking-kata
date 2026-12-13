@@ -38,8 +38,14 @@ export interface BookingRepository {
   findByIdempotencyKey(userId: string, idempotencyKey: string): Promise<BookingRecord | null>;
   /** Cancels and gives the seats back. Returns null if it was already cancelled. */
   cancel(id: string, cancelledAt: Date): Promise<BookingRecord | null>;
-  /** The user's bookings in one tab, newest first. */
-  listByUser(userId: string, tab: BookingTab, now: Date): Promise<BookingRecord[]>;
+  /** One page of the user's bookings in one tab, newest first, and how many there are. */
+  listByUser(
+    userId: string,
+    tab: BookingTab,
+    now: Date,
+    skip: number,
+    take: number,
+  ): Promise<{ bookings: BookingRecord[]; total: number }>;
 }
 
 // Every booking comes back with the details of its event.
@@ -159,12 +165,21 @@ export const prismaBookingRepository = (
       return cancelled;
     },
 
-    listByUser: (userId, tab, now) =>
-      prisma.booking.findMany({
-        where: { userId, ...tabFilter(tab, now) },
-        // `id` breaks ties between bookings made at the same moment.
-        orderBy: [{ bookedAt: 'desc' }, { id: 'desc' }],
-        include,
-      }),
+    async listByUser(userId, tab, now, skip, take) {
+      const where = { userId, ...tabFilter(tab, now) };
+      const [bookings, total] = await prisma.$transaction([
+        prisma.booking.findMany({
+          where,
+          // `id` breaks ties between bookings made at the same moment, so a
+          // booking is never on two pages.
+          orderBy: [{ bookedAt: 'desc' }, { id: 'desc' }],
+          skip,
+          take,
+          include,
+        }),
+        prisma.booking.count({ where }),
+      ]);
+      return { bookings, total };
+    },
   };
 };

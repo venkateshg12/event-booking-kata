@@ -1,5 +1,5 @@
-import type { PublicBooking } from '@event-booking/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { Page, PublicBooking } from '@event-booking/shared';
+import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 
 import { toApiError } from '@/lib/apiError';
 import { adminKeys, bookingKeys, eventKeys } from '@/lib/queryKeys';
@@ -15,8 +15,16 @@ export function useCancelBooking() {
   return useMutation({
     mutationFn: cancelBooking,
     onSuccess: (booking) => {
-      queryClient.setQueriesData<PublicBooking[]>({ queryKey: bookingKeys.lists() }, (cached) =>
-        cached?.map((item) => (item.id === booking.id ? booking : item)),
+      queryClient.setQueriesData<InfiniteData<Page<PublicBooking>>>(
+        { queryKey: bookingKeys.lists() },
+        (cached) =>
+          cached?.pages && {
+            ...cached,
+            pages: cached.pages.map((page) => ({
+              ...page,
+              items: page.items.map((item) => (item.id === booking.id ? booking : item)),
+            })),
+          },
       );
       void queryClient.invalidateQueries({ queryKey: bookingKeys.all });
       // The seats are back on sale: cards and that event's page.

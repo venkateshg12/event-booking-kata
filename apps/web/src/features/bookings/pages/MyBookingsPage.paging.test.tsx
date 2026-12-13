@@ -129,7 +129,7 @@ describe('My bookings: in pages', () => {
       ),
     );
 
-    await waitFor(() => expect(within(card()).getByText('Cancelled')).toBeVisible());
+    await waitFor(() => expect(within(card()).getByText(/^Cancelled on /)).toBeVisible());
     expect(onPage()).toEqual(names(1, 15));
   });
 

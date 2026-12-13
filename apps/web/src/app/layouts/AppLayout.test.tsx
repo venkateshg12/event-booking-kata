@@ -147,7 +147,10 @@ describe('account menu', () => {
         return okReply(null);
       }),
     );
-    queryClient.setQueryData(['bookings', 'list', 'all'], [makeBooking()]);
+    queryClient.setQueryData(['bookings', 'list', 'all'], {
+      pages: [{ items: [makeBooking()], meta: { page: 1, pageSize: 10, total: 1, totalPages: 1 } }],
+      pageParams: [1],
+    });
     const { user: person, url } = await openMenu();
 
     await person.click(await screen.findByRole('menuitem', { name: 'Log out' }));

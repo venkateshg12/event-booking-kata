@@ -2,6 +2,8 @@ import {
   IDEMPOTENCY_KEY_HEADER,
   type ApiEnvelope,
   type BookingTab,
+  type Page,
+  type PageMeta,
   type PublicBooking,
 } from '@event-booking/shared';
 
@@ -24,9 +26,16 @@ export const bookTickets = async ({ eventId, tickets, idempotencyKey }: BookTick
     )
   ).data.data;
 
-// The logged-in user's bookings in one tab, newest first.
-export const listMyBookings = async (tab: BookingTab) =>
-  (await http.get<ApiEnvelope<PublicBooking[]>>('/bookings/me', { params: { tab } })).data.data;
+// One page (10) of the logged-in user's bookings in one tab, newest first.
+export const listMyBookings = async (
+  tab: BookingTab,
+  page: number,
+): Promise<Page<PublicBooking>> => {
+  const { data } = await http.get<ApiEnvelope<PublicBooking[], PageMeta>>('/bookings/me', {
+    params: { tab, page },
+  });
+  return { items: data.data, meta: data.meta! };
+};
 
 // Cancels one booking and returns it. 409 when it is already cancelled or the
 // event started; 404 when it is not found; 403 when it is not theirs.

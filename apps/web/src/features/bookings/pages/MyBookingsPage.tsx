@@ -17,6 +17,7 @@ import { formatPrice } from '@/utils/format/price';
 import { BookingCard } from '../components/BookingCard';
 import { BookingListSkeleton } from '../components/BookingListSkeleton';
 import { BookingTabs } from '../components/BookingTabs';
+import { LoadMore } from '../components/LoadMore';
 import { useBookingTab } from '../hooks/useBookingTab';
 import { useCancelBooking } from '../hooks/useCancelBooking';
 import { useMyBookings } from '../hooks/useMyBookings';
@@ -38,7 +39,7 @@ export function MyBookingsPage() {
   const { show, popup } = usePopup();
 
   // For Confirmed / Ended and the Cancel button; moves on when an event starts.
-  const now = useClockAtStarts(bookings.data?.map((booking) => booking.event.startsAt) ?? []);
+  const now = useClockAtStarts(bookings.items?.map((booking) => booking.event.startsAt) ?? []);
 
   const cancel = (booking: PublicBooking) =>
     mutate(booking.id, {
@@ -64,8 +65,8 @@ export function MyBookingsPage() {
 
       <section aria-label="Bookings for this tab">
         <QueryState
-          query={bookings}
-          isEmpty={(items) => items.length === 0}
+          query={bookings.state}
+          isEmpty={(items) => items.length === 0 && !bookings.hasMore}
           loading={<BookingListSkeleton />}
           errorTitle="Couldn't load your bookings"
           empty={
@@ -83,17 +84,30 @@ export function MyBookingsPage() {
           }
         >
           {(items) => (
-            <ul aria-label="Bookings" className="grid gap-4">
-              {items.map((booking) => (
-                <BookingCard
-                  key={booking.id}
-                  booking={booking}
-                  now={now}
-                  cancelling={isPending && variables === booking.id}
-                  onCancel={askToCancel}
+            <div className="grid gap-4">
+              <ul aria-label="Bookings" className="grid gap-4">
+                {items.map((booking) => (
+                  <BookingCard
+                    key={booking.id}
+                    booking={booking}
+                    now={now}
+                    cancelling={isPending && variables === booking.id}
+                    onCancel={askToCancel}
+                  />
+                ))}
+              </ul>
+              {bookings.paged && (
+                <LoadMore
+                  shown={items.length}
+                  total={bookings.total}
+                  hasMore={bookings.hasMore}
+                  loading={bookings.loadingMore}
+                  busy={bookings.busy}
+                  error={bookings.loadMoreError}
+                  onLoadMore={() => void bookings.loadMore()}
                 />
-              ))}
-            </ul>
+              )}
+            </div>
           )}
         </QueryState>
       </section>

@@ -151,7 +151,7 @@ The design is in [backend/background-jobs](backend/background-jobs.md).
 
 ### Paths
 
-The two paths the brief names are the real ones: **`POST /api/events/:id/book`** with `{ "tickets": n }` (the event comes from the URL; an `eventId` in the body is ignored) and **`GET /api/bookings/me`** (with `?tab=`). Cancelling is `POST /api/bookings/:id/cancel`. The first paths, `POST /api/bookings` and `GET /api/bookings`, were removed rather than kept as aliases: two paths for one action would need two sets of tests and two rate-limit rules.
+The two paths the brief names are the real ones: **`POST /api/events/:id/book`** with `{ "tickets": n }` (the event comes from the URL; an `eventId` in the body is ignored) and **`GET /api/bookings/me`** (with `?tab=` and `?page=`). Cancelling is `POST /api/bookings/:id/cancel`. The first paths, `POST /api/bookings` and `GET /api/bookings`, were removed rather than kept as aliases: two paths for one action would need two sets of tests and two rate-limit rules.
 
 ## 6. Business rules
 
@@ -198,6 +198,7 @@ A changed password also removes the unused reset links, so an old email can't un
 | B7  | **Cancelling:** only before the event starts. Someone else's booking returns **403**. A booking cannot be cancelled twice.                                 |
 | B8  | **Cancelling twice at once:** one transaction; mark cancelled only where the status is still confirmed, and return the tickets only if that changed a row. |
 | B9  | **My Bookings** has tabs: **All, Upcoming, Past, Cancelled**, newest first.                                                                                |
+| B10 | **My Bookings is paged:** 10 bookings a page, newest first, with the same `meta` as events.                                                                |
 | B11 | **Idempotency-Key (optional header on booking).** See below.                                                                                               |
 | B12 | **The database keeps the rules too:** CHECK constraints for seats (0 to 1,000,000), price (0 or more), tickets (1 or more) and total (0 or more).          |
 

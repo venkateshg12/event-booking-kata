@@ -139,7 +139,7 @@ apps/web/
     │   ├── bookings/
     │   │   ├── api/            bookings.api.ts, bookings.queries.ts (from W6)
     │   │   ├── hooks/          useBookTickets, useMyBookings, useCancelBooking
-    │   │   ├── components/     BookingDialog, TicketStepper, PriceSummary, BookingCard, BookingTabs,
+    │   │   ├── components/     BookingDialog, TicketStepper, PriceSummary, BookingCard, BookingTabs, LoadMore (X10),
     │   │   │                   BookingStatusBadge
     │   │   ├── pages/          MyBookingsPage
     │   │   └── index.ts

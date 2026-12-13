@@ -9,6 +9,7 @@ import type {
   BookingRepository,
 } from '../repositories/booking.repository.js';
 import type { EventRepository } from '../repositories/event.repository.js';
+import { pageMeta } from '../utils/api/pageMeta.js';
 import type { Clock } from '../utils/date/date.js';
 import { appAssert } from '../utils/errors/appAssert.js';
 import { AppError } from '../utils/errors/appError.js';
@@ -19,6 +20,7 @@ export type BookingDeps = {
   clock: Clock;
 };
 
+export const BOOKINGS_PAGE_SIZE = 10; // B10
 const NOT_ENOUGH_SEATS = 'Not enough seats left';
 const STARTED = 'This event has already started';
 const EVENT_NOT_FOUND = 'Event not found';
@@ -124,9 +126,13 @@ export function createBookingService({ events, bookings, clock }: BookingDeps) {
       return toPublicBooking(cancelled);
     },
 
-    async list(userId: string, tab: BookingTab) {
-      const found = await bookings.listByUser(userId, tab, clock());
-      return found.map(toPublicBooking);
+    async list(userId: string, tab: BookingTab, page: number) {
+      const skip = (page - 1) * BOOKINGS_PAGE_SIZE;
+      const found = await bookings.listByUser(userId, tab, clock(), skip, BOOKINGS_PAGE_SIZE);
+      return {
+        bookings: found.bookings.map(toPublicBooking),
+        meta: pageMeta(page, BOOKINGS_PAGE_SIZE, found.total),
+      };
     },
   };
 }
