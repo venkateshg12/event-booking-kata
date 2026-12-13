@@ -20,6 +20,7 @@ describe('defaultPolicies', () => {
       refresh: { name: 'refresh', limit: 60, windowMs: MIN },
       booking: { name: 'booking', limit: 20, windowMs: MIN },
       'admin-write': { name: 'admin-write', limit: 60, windowMs: MIN },
+      'password-change': { name: 'password-change', limit: 5, windowMs: 15 * MIN },
     });
   });
 });

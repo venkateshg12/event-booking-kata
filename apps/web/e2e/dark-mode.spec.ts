@@ -207,6 +207,13 @@ for (const theme of ['light', 'dark'] as const) {
         await check(page);
       });
 
+      test('profile', async ({ page }) => {
+        await logIn(page, USER);
+        await page.goto('/profile');
+        await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
+        await check(page);
+      });
+
       test('admin stats', async ({ page }) => {
         await logIn(page, ADMIN);
         await page.goto('/admin/stats');

@@ -78,6 +78,13 @@ for (const { name, viewport } of SIZES) {
       await expectNoA11yViolations(page);
     });
 
+    test('profile', async ({ page }) => {
+      await logIn(page, USER);
+      await page.goto('/profile');
+      await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
+      await expectNoA11yViolations(page);
+    });
+
     test('admin stats', async ({ page }) => {
       await logIn(page, ADMIN);
       await page.goto('/admin/stats');
