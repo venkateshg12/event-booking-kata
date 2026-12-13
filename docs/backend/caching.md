@@ -2,7 +2,7 @@
 
 Serves the public event list, search and event page from Redis, so the busiest reads skip the database, **without ever showing a stale seat count.**
 
-See the [overview](00-overview.md) for how this fits with rate limiting and background jobs. Built after [rate limiting](01-rate-limiting.md), whose circuit breaker it reuses.
+See the [overview](overview.md) for how this fits with rate limiting and background jobs. Built after [rate limiting](rate-limiting.md), whose circuit breaker it reuses.
 
 _Last updated: 2026-12-13_
 
@@ -141,7 +141,7 @@ Its own client to `redis-cache`, with `enableOfflineQueue: false` and a 100 ms c
 
 ### C5: Docs
 
-- DECISIONS.md: what is cached and why seats never are. ARCHITECTURE.md: `utils/cache/`.
+- decisions.md: what is cached and why seats never are. architecture.md: `utils/cache/`.
 
 **Browser tests:** the e2e API uses the test Redis, database 2, as its cache (set in `playwright.config.ts`, never taken from the shell). The e2e seed empties that database after it reseeds, and refuses any other Redis.
 

@@ -1,8 +1,8 @@
-# Frontend 1: Architecture
+# Frontend architecture
 
 The stack, the folder layout of `apps/web`, and the rules that keep it tidy as it grows.
-The other frontend files: [routing and auth](02-routing-and-auth.md), [data layer](03-data-layer.md), [pages and components](04-pages-and-components.md), [build order and testing](05-build-order-and-testing.md).
-The look of every screen is in [DESIGN.md](../DESIGN.md); popups in [POPUPS.md](../POPUPS.md).
+The other frontend files: [routing and auth](routing-and-auth.md), [data layer](data-layer.md), [pages and components](pages-and-components.md), [build order and testing](build-plan.md).
+The look of every screen is in [design.md](../design.md).
 
 _Written: 2026-12-12. Versions checked on npm the same day._
 
@@ -40,8 +40,8 @@ pnpm blocks a release younger than one day: if one of these is blocked on instal
 | `tailwindcss`, `@tailwindcss/vite` | 4.3.5   | Required by the brief. The Vite plugin is what Tailwind recommends for Vite.                                                                                                                                  |
 | shadcn/ui (CLI `shadcn` 4.24.1)    | —       | Accessible components copied into our code (Radix underneath), so we own and can change them.                                                                                                                 |
 | `sonner`                           | 2.0.8   | Toasts for small successes, the toast shadcn uses.                                                                                                                                                            |
-| `lucide-react`                     | 1.90.0  | Icons; already used in POPUPS.md.                                                                                                                                                                             |
-| `@fontsource-variable/inter`       | 5.3.1   | The Inter font from DESIGN.md, served by us, not by a font website.                                                                                                                                           |
+| `lucide-react`                     | 1.90.0  | Icons; already used in design.md §6.                                                                                                                                                                          |
+| `@fontsource-variable/inter`       | 5.3.1   | The Inter font from design.md, served by us, not by a font website.                                                                                                                                           |
 
 ### Build and tests
 
@@ -234,7 +234,7 @@ Both are checked by ESLint's built-in `no-restricted-imports`, so a mistake fail
 ]}],
 ```
 
-**How `lib/http.ts` logs the user out without importing `features/auth`:** auth §7 has `http.ts` import the auth store directly, which would break rule 1. Instead `http.ts` exports `onSessionExpired(callback)`; `features/auth/session/loadSession.ts` registers `clearSession` with it at start. The dependency points the right way and `http.ts` stays testable alone. (Listed as fix F6 in [02-routing-and-auth.md](02-routing-and-auth.md).)
+**How `lib/http.ts` logs the user out without importing `features/auth`:** auth §7 has `http.ts` import the auth store directly, which would break rule 1. Instead `http.ts` exports `onSessionExpired(callback)`; `features/auth/session/loadSession.ts` registers `clearSession` with it at start. The dependency points the right way and `http.ts` stays testable alone. (Listed as fix F6 in [routing-and-auth.md](routing-and-auth.md).)
 
 ---
 
@@ -269,7 +269,7 @@ Each lazy page module exports `Component` (and `ErrorBoundary` if it has its own
 Other performance rules:
 
 - Skeletons shaped like the content, never a full-page spinner (DESIGN §5).
-- The next page of events is fetched ahead of time ([03-data-layer.md](03-data-layer.md)).
+- The next page of events is fetched ahead of time ([data-layer.md](data-layer.md)).
 - Hovering or focusing an event card starts loading that event's details (`prefetchQuery`), so the detail page usually opens with data already there.
 - No images to optimise: events have none (DESIGN §1).
 

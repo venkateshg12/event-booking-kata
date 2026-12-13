@@ -11,7 +11,7 @@ import { BookAction } from './BookAction';
 import { DateTile } from './DateTile';
 import { SeatsBadge } from './SeatsBadge';
 
-// One event in the grid (04 §5). The whole card opens the event page, and
+// One event in the grid (pages-and-components §5). The whole card opens the event page, and
 // the name link is the only thing screen readers announce for that.
 export function EventCard({ event, now }: { event: PublicEvent; now: Date }) {
   const state = seatState(event, now);

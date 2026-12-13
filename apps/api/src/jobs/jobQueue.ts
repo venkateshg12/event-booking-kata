@@ -21,7 +21,7 @@ export interface JobQueue {
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-// Without REDIS_URL (platform/03 §6): the job runs here and now. A temporary
+// Without REDIS_URL (backend/background-jobs §6): the job runs here and now. A temporary
 // failure goes back to the caller (the relay tries the outbox row again);
 // a permanent one is logged and dropped, as BullMQ would move it to failed.
 export function createInlineJobQueue(

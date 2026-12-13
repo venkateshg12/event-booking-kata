@@ -26,7 +26,7 @@ export type EventDeps = {
 };
 
 const PAGE_SIZE = 12;
-// platform/02 §4. The list shows upcoming events only, so an event that
+// backend/caching §4. The list shows upcoming events only, so an event that
 // starts drops off within a minute; one event shows a started one too.
 const LIST_TTL_SECONDS = 60;
 const EVENT_TTL_SECONDS = 5 * 60;
@@ -48,7 +48,7 @@ const changed = <T extends object | undefined>(result: T | ChangeRefusal): T => 
 };
 
 // What is cached: everything but the seats, which change on every booking
-// and are always read live (platform/02 §2).
+// and are always read live (backend/caching §2).
 type CachedEvent = Omit<PublicEvent, 'seatsAvailable'>;
 
 const toCachedEvent = (event: EventRecord): CachedEvent => ({

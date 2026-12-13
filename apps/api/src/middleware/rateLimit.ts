@@ -53,7 +53,7 @@ type Options = {
   clearable?: boolean;
 };
 
-// rateLimit(policy, keyFrom): limits a route (platform/01 §4). Runs before
+// rateLimit(policy, keyFrom): limits a route (backend/rate-limiting §4). Runs before
 // validation, so invalid requests count too. Without a key from keyFrom (no
 // email, say), the client's IP is the key.
 export const createRateLimit =
@@ -88,7 +88,7 @@ export const createRateLimit =
   };
 
 // Emails are trimmed and lowercased like the schemas do, then hashed, so the
-// store never holds an address (platform/01 §2).
+// store never holds an address (backend/rate-limiting §2).
 export const emailKey = (req: Request) => {
   const email: unknown = req.body?.email;
   if (typeof email !== 'string' || !email.trim()) return undefined;

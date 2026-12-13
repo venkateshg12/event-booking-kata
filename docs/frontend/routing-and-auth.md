@@ -1,7 +1,7 @@
-# Frontend 2: Routing and auth
+# Frontend routing and auth
 
 Every route, who may open it, how the session is loaded, the refresh-and-retry queue, the Google button, the password pages, and the **Public events change**.
-Backend auth design: [auth/JWT_AUTHENTICATION.md](../auth/JWT_AUTHENTICATION.md). Rules: [DECISIONS.md](../DECISIONS.md).
+Backend auth design: [backend/authentication.md](../backend/authentication.md). Rules: [decisions.md](../decisions.md).
 
 _Written: 2026-12-12._
 
@@ -311,9 +311,9 @@ Lists and search stay **upcoming only** (E9). Only the single-event route also r
 | Started events never appear in lists  | `startsAt: { gt: now }` in the same `where` (E9).                                                                                                        |
 | One event: started yes, deleted never | B2's `eventService.get` checks only `deletedAt`, not `startsAt`; a deleted or unknown id is 404 for everyone, admins included.                           |
 
-The tests in 8.4 (and B2's tests in [05](05-build-order-and-testing.md)) pin all four, so a later change can't break them quietly.
+The tests in 8.4 (and B2's tests in [build plan](build-plan.md)) pin all four, so a later change can't break them quietly.
 
-**Abuse:** open endpoints can be scraped or hammered. The rate limiter (platform/01) puts a per-IP limit of 300 a minute on these two GETs, like every API route, and stricter ones on login.
+**Abuse:** open endpoints can be scraped or hammered. The rate limiter (backend/rate-limiting) puts a per-IP limit of 300 a minute on these two GETs, like every API route, and stricter ones on login.
 
 ### 8.4 Tests
 
@@ -347,12 +347,12 @@ Service unit tests don't change: the service never knew about login.
 - The top bar for guests: app name, **Events**, then **Log in** (text button) and **Sign up** (primary button) on the right. For users: Events, My bookings, (admins) Manage events, avatar menu.
 - **Book** for a guest: the button still says "Book" (hiding it would hide what the site is for). Clicking it goes to `/login?redirect=/events/:id?book=1` (section 5). After login the event page opens with the booking dialog.
 - The events API functions work with or without a session: no special case.
-- A **started** event opened from a link or from My bookings shows Book turned off, reading "Started" (`seatState` → `started`, [04](04-pages-and-components.md) §5). `?book=1` does nothing for it.
+- A **started** event opened from a link or from My bookings shows Book turned off, reading "Started" (`seatState` → `started`, [pages and components](pages-and-components.md) §5). `?book=1` does nothing for it.
 - A **deleted** event's link shows the "Event not found" state with "Browse events".
 
-### 8.6 DECISIONS.md entry (for your review)
+### 8.6 decisions.md entry (for your review)
 
-To add to DECISIONS.md §6, Events, in **B2's green commit** (when the whole rule is true; B1 builds the list and search part, B2 the single event):
+To add to decisions.md §6, Events, in **B2's green commit** (when the whole rule is true; B1 builds the list and search part, B2 the single event):
 
 > | E12 | **Anyone can browse.** Listing and searching events (upcoming only, E9) and opening one event (`GET /api/events/:id`) need no login. One event is returned whether it is upcoming or has started, so old shared links and the event links in My Bookings keep working; a started event is shown as started, with booking turned off. A deleted or unknown event is 404. Booking, My Bookings and cancelling need a login; creating, editing, deleting and adding seats need an admin. Every public reply has only the `PublicEvent` fields and never includes a deleted event. |
 
@@ -362,21 +362,21 @@ And in §4 Authentication, after "Every protected request checks the session sti
 
 ### 8.7 Where it goes in the build order
 
-Groups **B1** then **B2**, after the auth pages (W3) and **before** the events page (W4). See [05-build-order-and-testing.md](05-build-order-and-testing.md).
+Groups **B1** then **B2**, after the auth pages (W3) and **before** the events page (W4). See [build-plan.md](build-plan.md).
 
 ---
 
 ## 9. Fixes to existing docs (for you to apply)
 
-You asked for the exact text. Nothing below has been applied; DESIGN.md §6 (toasts) is the only edit already made, as you asked.
+You asked for the exact text. Nothing below has been applied; design.md §6 (toasts) is the only edit already made, as you asked.
 
-### F1. ARCHITECTURE.md — frontend section (clash 1)
+### F1. architecture.md — frontend section (clash 1)
 
 Replace everything from `## Frontend (\`apps/web\`)`down to (not including)`## Not planned` with:
 
 > ## Frontend (`apps/web`)
 >
-> Full plan: [frontend/01-architecture.md](frontend/01-architecture.md). In short:
+> Full plan: [frontend/architecture.md](architecture.md). In short:
 >
 > ```
 > page → feature component → feature hook (TanStack Query) → feature api function → lib/http.ts (Axios) → backend
@@ -403,7 +403,7 @@ Replace everything from `## Frontend (\`apps/web\`)`down to (not including)`## N
 > - **Filters, page, sort and tabs live in the URL.**
 > - **Route guards are layout routes in `app/router/routes.tsx`**, not checks inside pages.
 
-### F2. DESIGN.md §4 — top bar and route guards (clash 2)
+### F2. design.md §4 — top bar and route guards (clash 2)
 
 Replace the heading `### Top bar (every logged-in page)` with `### Top bar (every page except the auth pages)`, and add this line under its first bullet:
 
@@ -421,13 +421,13 @@ Replace the route guards table with:
 > | `/`                                                                 | Redirect           | → `/events`                         |
 > | Anything else                                                       | Not-found page     |                                     |
 
-### F3. DESIGN.md §1, §5.6, §9 — detail page and dark mode (clash 3)
+### F3. design.md §1, §5.6, §9 — detail page and dark mode (clash 3)
 
 - §1: replace "**Light theme only** for now. shadcn's colour variables make a dark theme easy to add later." with "**Light theme by default**, with a dark theme and a 'system' choice (X4). shadcn's colour variables carry both."
 - §5.6, last bullet: replace "The whole card is not a link: only the button acts." with "The whole card opens the event page (`/events/:id`); the **Book** button opens the booking dialog directly. The card is a link with the event name as its text, so screen readers announce it once."
-- §9: replace "Dark theme, an event details page, event images, payment screens, and the job-queue dashboard (later, admin only)." with "Event images, payment screens, and the job-queue dashboard (later, admin only). The event page and dark theme are designed in [frontend/04-pages-and-components.md](frontend/04-pages-and-components.md)."
+- §9: replace "Dark theme, an event details page, event images, payment screens, and the job-queue dashboard (later, admin only)." with "Event images, payment screens, and the job-queue dashboard (later, admin only). The event page and dark theme are designed in [frontend/pages-and-components.md](pages-and-components.md)."
 
-### F4. DECISIONS.md §4 — register no longer logs in (clash 4)
+### F4. decisions.md §4 — register no longer logs in (clash 4)
 
 Replace:
 
@@ -441,33 +441,33 @@ And in §7 Build order, the last line "Only after those work: forgot / reset pas
 
 > Forgot / reset password and Google sign-in were built before events. The background job and the rate limiter come after the frontend.
 
-### F5. POPUPS.md and auth §7 — login before activating (clash 5)
+### F5. design.md §6 and auth §7 — login before activating (clash 5)
 
-- POPUPS.md, "Where to use it" table: replace `| Login before activating the account | \`info\` | Send a new link |`with`| Login before activating the account | \`info\` | OK |`and add a sentence under the table: "The API has already emailed a fresh link when it returns`EMAIL_NOT_VERIFIED`, so the popup only says so."
+- design.md §6, "Where to use it" table: replace `| Login before activating the account | \`info\` | Send a new link |`with`| Login before activating the account | \`info\` | OK |`and add a sentence under the table: "The API has already emailed a fresh link when it returns`EMAIL_NOT_VERIFIED`, so the popup only says so."
 - Auth §7, "Pages to build" table, `/login` row: replace "On code `EMAIL_NOT_VERIFIED`, offer `resendActivation`" with "On code `EMAIL_NOT_VERIFIED`, show the 'Activate your account' popup; the API has already sent a new link". `resendActivation` stays in `auth.api.ts` for the expired-link card on `/auth/verify/:token`.
 
 ### F6. Auth §7 code (clash 6)
 
 Add this note at the top of auth §7, under "Paste these once `apps/web` exists.":
 
-> The final file locations and three changes are in [frontend/02-routing-and-auth.md](../frontend/02-routing-and-auth.md) §6 and [frontend/03-data-layer.md](../frontend/03-data-layer.md):
+> The final file locations and three changes are in [frontend/routing-and-auth.md](routing-and-auth.md) §6 and [frontend/data-layer.md](data-layer.md):
 >
 > 1. Files live under `src/features/auth/` (store, api, hooks, google, components) and `src/lib/http.ts`; imports use `@/…`, not `../`.
 > 2. `http.ts` does not import the store. It exports `onSessionExpired(callback)`; the auth feature registers `clearSession`, which clears the store **and** the TanStack cache.
 > 3. Replies are typed with `ApiEnvelope<T, M>` from `@event-booking/shared` (it has `meta` for pagination), not a local `Envelope<T>`.
 > 4. The store also has `status: 'loading' | 'ready'`.
 
-### F7. DESIGN.md §5.5 — reset form confirm field (clash 7)
+### F7. design.md §5.5 — reset form confirm field (clash 7)
 
 Add under the §5.5 bullets:
 
 > - "Confirm password" is checked in the browser only (`features/auth/schemas.ts` extends `resetPasswordSchema`); the API receives just `password`.
 
-### F8. DESIGN.md §5.7 — booking dialog opens from two places
+### F8. design.md §5.7 — booking dialog opens from two places
 
 Replace the heading `### 5.7 Booking tickets (dialog from the event card)` with `### 5.7 Booking tickets (dialog from the event card or the event page)`.
 
-### F9. DESIGN.md §5.8, §5.9 — toasts (follows the §6 update already made)
+### F9. design.md §5.8, §5.9 — toasts (follows the §6 update already made)
 
 - §5.8: replace "After cancelling: the card's badge turns to Cancelled without a full reload; the events list is refreshed too." with "After cancelling: a toast 'Booking cancelled', the card's badge turns to Cancelled without a full reload, and the events list and that event's page are refreshed."
 - §5.9, New / edit event: replace "Success → the dialog closes, a short success popup, the table refreshes." with "Success → the dialog closes, a toast 'Event saved', the table refreshes."

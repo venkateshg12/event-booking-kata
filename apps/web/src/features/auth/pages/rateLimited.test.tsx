@@ -7,7 +7,7 @@ import { renderApp } from '@/test/renderApp';
 import { recordPosts } from '@/test/requests';
 import { server } from '@/test/server';
 
-// The API's reply when a limit is reached (platform/01 §4): 429, Retry-After,
+// The API's reply when a limit is reached (backend/rate-limiting §4): 429, Retry-After,
 // and the usual envelope with code RATE_LIMITED.
 const MESSAGE = 'Too many attempts. Try again in 12 minutes.';
 const limited = () => {

@@ -38,7 +38,7 @@ describe('gmailMailer', () => {
   });
 });
 
-// platform/03 §5: the email worker tells a failure to retry (429, 5xx) from
+// backend/background-jobs §5: the email worker tells a failure to retry (429, 5xx) from
 // one that never will work (400) by the status Gmail answered with.
 describe('gmailMailer: failures carry the status', () => {
   const sending = (status: number) =>

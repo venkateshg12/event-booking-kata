@@ -64,7 +64,7 @@ function useTypingResets() {
 }
 
 // The only code that reads or writes the events filters. They live in the
-// URL, so a reload or a shared link shows the same results (03 §8).
+// URL, so a reload or a shared link shows the same results (data-layer §8).
 export function useEventFilters() {
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = useMemo(() => parseFilters(searchParams), [searchParams]);

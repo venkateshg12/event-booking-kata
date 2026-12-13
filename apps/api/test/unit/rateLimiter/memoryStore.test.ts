@@ -7,10 +7,10 @@ import { describeRateLimitStore } from '../../contracts/rateLimitStore.contract.
 describeRateLimitStore('memory store', async () => createMemoryStore());
 
 const MIN = 60_000;
-// 5 per 15 minutes, like login (platform/01 §2).
+// 5 per 15 minutes, like login (backend/rate-limiting §2).
 const login: Policy = { name: 'login', limit: 5, windowMs: 15 * MIN };
 
-// The sliding window counter (platform/01 §3), with a clock the tests move:
+// The sliding window counter (backend/rate-limiting §3), with a clock the tests move:
 // count = current + previous × (time left in the current window ÷ window).
 describe('memory store: the sliding window', () => {
   let now: number;

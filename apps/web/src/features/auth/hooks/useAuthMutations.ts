@@ -15,7 +15,7 @@ import { afterStartUpCheck } from '../session/session';
 import { useAuthStore } from '../store/auth.store';
 
 // After any login: save the user and drop another account's private data.
-// Public events stay cached (02 §3).
+// Public events stay cached (routing-and-auth §3).
 function startSession(user: PublicUser) {
   for (const key of ['bookings', 'admin', 'profile'])
     queryClient.removeQueries({ queryKey: [key] });

@@ -5,7 +5,7 @@ import { createApp } from '../../src/app.js';
 import { createDeps } from '../../src/config/deps.js';
 import { READY_TIMEOUT_MS } from '../../src/utils/health/readiness.js';
 
-// platform/03 J7: /api/health says the process is up; /api/health/ready says
+// backend/background-jobs J7: /api/health says the process is up; /api/health/ready says
 // what each dependency is doing. Only the database is required: the rate
 // limiter, the cache and the queue all have a fallback.
 const deps = createDeps();

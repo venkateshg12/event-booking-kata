@@ -1,7 +1,7 @@
 # Design Decisions
 
 The decisions made for this project, and the reason for each.
-Where the brief is silent, this file is the rule. The authentication design is in [auth/JWT_AUTHENTICATION.md](auth/JWT_AUTHENTICATION.md).
+Where the brief is silent, this file is the rule. The authentication design is in [backend/authentication.md](backend/authentication.md).
 
 _Last updated: 2026-12-11_
 
@@ -29,7 +29,7 @@ _Last updated: 2026-12-11_
 
 ## 2. Repository layout
 
-One pnpm + Turborepo monorepo: `apps/api`, `apps/web`, `packages/shared`. See [ARCHITECTURE.md](ARCHITECTURE.md).
+One pnpm + Turborepo monorepo: `apps/api`, `apps/web`, `packages/shared`. See [architecture.md](architecture.md).
 
 - `packages/shared` is compiled to `dist/` with `tsc`, because the API runs on plain Node.
 - It holds Zod **input** schemas and the **response** types. Response types never include a password or its hash, and dates are ISO strings.
@@ -49,7 +49,7 @@ TDD in groups: **one red commit with a group's tests, then one green commit with
 
 ## 4. Authentication
 
-Full design, flows and code: [auth/JWT_AUTHENTICATION.md](auth/JWT_AUTHENTICATION.md).
+Full design, flows and code: [backend/authentication.md](backend/authentication.md).
 
 - **Two tokens, both in httpOnly cookies:** an access token (15 minutes) sent with every request, and a refresh token (30 days) sent **only** to `/api/auth/refresh`.
 - **Every login creates a session row** in the database. Every protected request checks the session still exists. **Logout deletes it.**
@@ -91,7 +91,7 @@ Every response uses one envelope, built with `ok()` and `fail()`:
 
 ### Rate limits
 
-Every limit is in one table, `apps/api/src/utils/rateLimiter/policies.ts`; the reasons are in [platform/01](platform/01-rate-limiting.md).
+Every limit is in one table, `apps/api/src/utils/rateLimiter/policies.ts`; the reasons are in [backend/rate-limiting](backend/rate-limiting.md).
 
 | Policy          | Routes                             | Key        | Limit       |
 | --------------- | ---------------------------------- | ---------- | ----------- |
@@ -115,7 +115,7 @@ Every limit is in one table, `apps/api/src/utils/rateLimiter/policies.ts`; the r
 
 ### Caching
 
-The reasons are in [platform/02](platform/02-caching.md).
+The reasons are in [backend/caching](backend/caching.md).
 
 | Read                            | Cached | TTL          |
 | ------------------------------- | ------ | ------------ |
@@ -133,7 +133,7 @@ The reasons are in [platform/02](platform/02-caching.md).
 
 ### Emails (background jobs)
 
-The design is in [platform/03](platform/03-background-jobs.md).
+The design is in [backend/background-jobs](backend/background-jobs.md).
 
 - **Transactional outbox.** Booking, cancelling and deleting an event that had bookings write an outbox row (`{ bookingId }` or `{ eventId }`, ids only) in the same transaction as the change. If the change commits, the email request exists; if it rolls back, so does the request.
 - **The relay** leases ready rows with one `UPDATE … SKIP LOCKED` (so two relays never take one row, and no transaction stays open), adds each to BullMQ with the row id as job id (a repeat is ignored), then marks it dispatched. If Redis is down, rows wait: 1 s, 2 s, 4 s … up to 5 minutes between attempts, `FAILED` and logged after 20.

@@ -18,7 +18,7 @@ export default defineConfig(
     files: ['**/*.{js,mjs,cjs,ts,tsx}'],
     extends: [js.configs.recommended, tseslint.configs.recommended],
   },
-  // The web app: React's rules, plus the import rules from docs/frontend/01-architecture.md §6.
+  // The web app: React's rules, plus the import rules from docs/frontend/architecture.md §6.
   {
     files: ['apps/web/**/*.{ts,tsx}'],
     extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite()],

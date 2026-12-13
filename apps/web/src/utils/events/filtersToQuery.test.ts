@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { filtersToQuery } from './filtersToQuery';
 
 // The URL holds readable values (rupees, plain days); the API wants paise and
-// ISO times (03 §8). The tests run in Asia/Kolkata (UTC+5:30).
+// ISO times (data-layer §8). The tests run in Asia/Kolkata (UTC+5:30).
 describe('filtersToQuery', () => {
   it('sends only the page when no filter is set', () => {
     expect(filtersToQuery({ page: 1 })).toEqual({ page: 1 });

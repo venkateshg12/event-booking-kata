@@ -34,7 +34,7 @@ function EventSkeleton() {
   );
 }
 
-// DESIGN §5.6/04 §6: one event, open to everyone (E12).
+// DESIGN §5.6/pages-and-components §6: one event, open to everyone (E12).
 export function EventDetailPage() {
   const { id = '' } = useParams();
   const query = useEvent(id);

@@ -6,7 +6,7 @@ import { seatState } from './seatState';
 
 const now = new Date('2027-03-01T00:00:00.000Z');
 
-// One answer for what a card, the event page and the dialog show (04 §5).
+// One answer for what a card, the event page and the dialog show (pages-and-components §5).
 describe('seatState', () => {
   it.each([
     ['available', 48, 'available'],

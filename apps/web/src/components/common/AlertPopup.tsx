@@ -32,7 +32,7 @@ const icons = {
   warning: <AlertTriangle className="size-12 text-amber-600" aria-hidden />,
 };
 
-// The one popup for every message that needs an answer (POPUPS.md).
+// The one popup for every message that needs an answer (docs/design.md §6).
 export function AlertPopup({ content, onClose }: Props) {
   if (!content) return null;
   const { type, title, message, note, actionLabel = 'OK', onAction } = content;

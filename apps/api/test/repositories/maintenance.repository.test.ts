@@ -6,7 +6,7 @@ import {
   prismaMaintenanceRepository,
 } from '../../src/repositories/maintenance.repository.js';
 
-// platform/03 J6: the nightly cleanup deletes what can never be used again,
+// backend/background-jobs J6: the nightly cleanup deletes what can never be used again,
 // and nothing else. Used links are already gone: using one deletes it.
 const maintenance = prismaMaintenanceRepository(prisma);
 const DAY_MS = 24 * 60 * 60 * 1000;

@@ -393,7 +393,7 @@ describe('ManageEventsPage: Delete', () => {
     expect(api.deletes).toEqual([]);
   });
 
-  it('warns that everyone with a booking will be emailed (platform/03 §9)', async () => {
+  it('warns that everyone with a booking will be emailed (backend/background-jobs §9)', async () => {
     const { popup } = await askToDelete();
 
     expect(popup.getByText('Everyone with a booking will be emailed.')).toBeVisible();

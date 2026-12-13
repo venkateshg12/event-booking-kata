@@ -8,7 +8,7 @@ type Options = {
   log?: (line: string) => void;
 };
 
-// Graceful shutdown (platform/03 §6), for server.ts and worker.ts: each step
+// Graceful shutdown (backend/background-jobs §6), for server.ts and worker.ts: each step
 // after the one before, the rest still run when one fails, and a hard exit
 // if it all takes too long. A second signal changes nothing.
 export function createShutdown({ steps, exit, timeoutMs = 10_000, log = console.log }: Options) {

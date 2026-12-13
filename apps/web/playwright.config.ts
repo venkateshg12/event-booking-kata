@@ -9,7 +9,7 @@ import {
   WEB_URL,
 } from './e2e/support/env';
 
-// End-to-end tests (docs/frontend/05 §1): a real browser, the real API, the
+// End-to-end tests (docs/frontend/build-plan.md §1): a real browser, the real API, the
 // built web app, and the TEST database. Nothing here can reach the dev database.
 export default defineConfig({
   testDir: './e2e',

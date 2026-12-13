@@ -14,7 +14,7 @@ type Options = {
 };
 
 // One BullMQ worker per queue, with that queue's concurrency and rate limit
-// (platform/03 §4). The connection waits for Redis however long it is down.
+// (backend/background-jobs §4). The connection waits for Redis however long it is down.
 export function startWorkers({
   redisUrl,
   prefix = 'bull',
@@ -61,7 +61,7 @@ export function startWorkers({
     // Lets the running jobs finish first. While Redis is down, a running job
     // can't be marked finished anyway, and BullMQ would wait for Redis to
     // come back before closing: so close without waiting. Such a job is
-    // found stalled and runs again (at-least-once, platform/03 §5).
+    // found stalled and runs again (at-least-once, backend/background-jobs §5).
     async close() {
       if (connection.status !== 'ready') {
         connection.disconnect();

@@ -18,7 +18,7 @@ const isPermanent = (error: unknown) =>
   error.status < 500 &&
   error.status !== 429;
 
-// Sends one job's email and records the job id in SentEmail (platform/03
+// Sends one job's email and records the job id in SentEmail (backend/background-jobs
 // §5). The caller checks SentEmail first, so a retried job doesn't send
 // again; only a crash between Gmail's answer and the write can send twice.
 export async function deliver(

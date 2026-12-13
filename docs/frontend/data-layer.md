@@ -1,7 +1,7 @@
-# Frontend 3: Data layer
+# Frontend data layer
 
 How the web app talks to the API: the client, one hook per call, query keys, what reloads after each change, errors, pagination, and filters in the URL.
-Endpoints: [TRACKER.md](../TRACKER.md). Envelope: [DECISIONS.md](../DECISIONS.md) §5.
+Endpoints: [tracker.md](../tracker.md). Envelope: [decisions.md](../decisions.md) §5.
 
 _Written: 2026-12-12. TanStack Query 5.108.7, Axios 1.22.0._
 
@@ -11,7 +11,7 @@ _Written: 2026-12-12. TanStack Query 5.108.7, Axios 1.22.0._
 
 ### `lib/http.ts`
 
-One Axios instance, `baseURL: '/api'`, with the refresh-and-retry interceptor from [02-routing-and-auth.md](02-routing-and-auth.md) §6. Nothing else in the app creates an Axios instance.
+One Axios instance, `baseURL: '/api'`, with the refresh-and-retry interceptor from [routing-and-auth.md](routing-and-auth.md) §6. Nothing else in the app creates an Axios instance.
 
 ### The envelope type (moved to `packages/shared` in group W1)
 
@@ -163,7 +163,7 @@ export type ApiError = {
 export const toApiError = (error: unknown): ApiError => {
   /* reads AxiosError → envelope */
 };
-export const errorMessage = (error: unknown) => toApiError(error).message; // POPUPS.md helper, same name
+export const errorMessage = (error: unknown) => toApiError(error).message; // design.md §6 helper, same name
 ```
 
 | Reply                    | `message`                                                                | Shown as                                                                     |
@@ -188,7 +188,7 @@ export const errorMessage = (error: unknown) => toApiError(error).message; // PO
 | Kind                          | Who handles it                                                                                      |
 | ----------------------------- | --------------------------------------------------------------------------------------------------- |
 | A query fails (list, detail)  | The page's **error state**: message and "Try again" (`refetch`). Never a popup.                     |
-| A mutation fails              | The page, in the mutation's `onError`: field errors or `AlertPopup` (POPUPS.md).                    |
+| A mutation fails              | The page, in the mutation's `onError`: field errors or `AlertPopup` (design.md §6).                 |
 | A render crashes              | `RouteErrorBoundary` (route level): "Something went wrong" and "Reload". Other routes keep working. |
 | A lazy page fails to download | Same boundary, with "Reload" (usually a new deploy replaced the file).                              |
 

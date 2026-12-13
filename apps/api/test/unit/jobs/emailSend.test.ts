@@ -10,7 +10,7 @@ import type {
 import type { SentEmailRepository } from '../../../src/repositories/sentEmail.repository.js';
 import { MailerError, type Mail } from '../../../src/utils/email/mailer.js';
 
-// platform/03 §5 (J3): one email.send job delivers one email, read fresh from
+// backend/background-jobs §5 (J3): one email.send job delivers one email, read fresh from
 // the database, at most once per job id as far as the app can tell.
 const now = new Date('2027-03-01T10:00:00.000Z');
 const event = {

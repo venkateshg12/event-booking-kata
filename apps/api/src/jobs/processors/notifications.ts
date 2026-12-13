@@ -5,7 +5,7 @@ import { parsePayload } from '../payloads.js';
 import type { Processor } from './index.js';
 
 // A notification job decides who to email and adds one email.send job per
-// person (platform/03 §4). BullMQ job ids can't hold ':', so parts are
+// person (backend/background-jobs §4). BullMQ job ids can't hold ':', so parts are
 // joined with '_' (ids are UUIDs, which already hold '-'). The same input
 // gives the same ids, so running again adds nothing twice.
 

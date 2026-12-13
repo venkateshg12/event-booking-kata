@@ -12,7 +12,7 @@ describe('versionKey and entryKey', () => {
   });
 });
 
-// platform/02 §5: equivalent filters share one entry.
+// backend/caching §5: equivalent filters share one entry.
 describe('filtersKey', () => {
   it('gives null for no filters, so a search without any shares the plain list', () => {
     expect(filtersKey({})).toBeNull();

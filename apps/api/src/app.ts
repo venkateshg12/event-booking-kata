@@ -29,7 +29,7 @@ export function createApp(deps: AppDeps = createDeps()): Express {
   // but only on replies that pass through it).
   app.disable('x-powered-by');
   // The number of proxies in front (Vercel, Render), so req.ip is the user's
-  // address and not the last proxy's. Never `true` (platform/01 §4).
+  // address and not the last proxy's. Never `true` (backend/rate-limiting §4).
   app.set('trust proxy', deps.trustProxy);
   app.use(securityHeaders);
   app.use(express.json());
@@ -39,7 +39,7 @@ export function createApp(deps: AppDeps = createDeps()): Express {
     res.json({ status: 'ok' });
   });
 
-  // What each dependency is doing (platform/03 J7). 503 only when the
+  // What each dependency is doing (backend/background-jobs J7). 503 only when the
   // database is down: everything else has a fallback.
   app.get('/api/health/ready', async (_req, res) => {
     const report = await readiness({ ...deps.health, queue: deps.jobs?.ping ?? deps.health.queue });

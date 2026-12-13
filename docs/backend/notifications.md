@@ -2,7 +2,7 @@
 
 A bell in the top bar shows what happened to a user's bookings: booked, cancelled, or the event cancelled by an admin. A number on the bell counts the unread ones, and clicking a notification marks it read and opens that booking in My bookings.
 
-Built on top of [background jobs](03-background-jobs.md): the same outbox and the same notification jobs that send the emails also write the bell's entries. See the [overview](00-overview.md) for how the platform pieces fit.
+Built on top of [background jobs](background-jobs.md): the same outbox and the same notification jobs that send the emails also write the bell's entries. See the [overview](overview.md) for how the platform pieces fit.
 
 _Status: design, waiting for review. Last updated: 2026-12-13._
 
@@ -88,7 +88,7 @@ CREATE INDEX "Notification_unread_idx" ON "Notification" ("userId") WHERE "readA
 
 **Why these choices**
 
-- **`dedupeKey` + `@@unique`:** jobs are at-least-once (03 §5). A retried job runs `INSERT … ON CONFLICT DO NOTHING`, so a person never gets the same entry twice. This is the same idea as the email's `SentEmail` table.
+- **`dedupeKey` + `@@unique`:** jobs are at-least-once (background-jobs §5). A retried job runs `INSERT … ON CONFLICT DO NOTHING`, so a person never gets the same entry twice. This is the same idea as the email's `SentEmail` table.
 - **`data` is a snapshot, not a lookup.** A notification is a record of what happened: "Rock Night was cancelled" must still read correctly after the event is deleted or renamed. It holds only display fields (`eventName`, `startsAt`, `tickets`), never an email address or price the user didn't already see.
 - **Text is built in the browser, not stored.** The row stores `type` + `data`; the web app turns them into a sentence. Wording can change without a data migration, and the API never stores HTML.
 - **No link is stored.** The web app maps `type` + `bookingId` to a route (section 7). A stored URL could go stale when routes change, and could never point off-site.
@@ -97,7 +97,7 @@ CREATE INDEX "Notification_unread_idx" ON "Notification" ("userId") WHERE "readA
 
 ## 5. API
 
-All routes need a login (`authenticate`), work for users and admins, and only ever touch the caller's own rows. None are cached (they are per user, and the cache is for public reads only: 02 §1).
+All routes need a login (`authenticate`), work for users and admins, and only ever touch the caller's own rows. None are cached (they are per user, and the cache is for public reads only: caching §1).
 
 | Route                                     | Reply                                                                                       |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -167,7 +167,7 @@ lib/queryKeys/notifications.ts    keys, so bookings and notifications never impo
 | Case                                                  | Result                                                                                                                       |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | A job runs twice                                      | `ON CONFLICT DO NOTHING`: one entry                                                                                          |
-| Redis is down when the booking is made                | The outbox row waits (03 §3); the bell entry and the email both appear once Redis is back                                    |
+| Redis is down when the booking is made                | The outbox row waits (background-jobs §3); the bell entry and the email both appear once Redis is back                       |
 | The event is deleted after the "confirmed" entry      | The old entry still reads correctly (snapshot); an "Event cancelled" entry follows                                           |
 | The user is deleted                                   | Their notifications go with them (`onDelete: Cascade`)                                                                       |
 | An admin deletes an event with 300 bookings           | The existing fan-out pages through 100 people at a time and writes one entry per **booking** (so each links to its own card) |
@@ -205,7 +205,7 @@ Each phase is one red commit, then one green commit.
 
 ### N0: Rules (docs only)
 
-- DECISIONS.md entries N1–N6 below, after review.
+- decisions.md entries N1–N6 below, after review.
 
 ### N1: Inbox table and repository
 
@@ -234,11 +234,11 @@ Each phase is one red commit, then one green commit.
 
 ### N6: Docs
 
-- ARCHITECTURE.md: `features/notifications/` and the inbox. TRACKER.md. This file marked done.
+- architecture.md: `features/notifications/` and the inbox. tracker.md. This file marked done.
 
 **Done when:** booking a ticket puts an unread entry on the bell within one poll, clicking it opens that booking, every test passes with Redis on and off, and axe passes on the open panel.
 
-## 13. Rules for DECISIONS.md (drafts, for review)
+## 13. Rules for decisions.md (drafts, for review)
 
 | #   | Rule                                                                                                                                                                                                                    |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

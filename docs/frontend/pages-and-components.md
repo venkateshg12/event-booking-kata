@@ -1,7 +1,7 @@
-# Frontend 4: Pages and components
+# Frontend pages and components
 
 Every page, its parts, its states and its popups, for the core and the extra features.
-The look (colours, type, spacing, wireframes) is in [DESIGN.md](../DESIGN.md) and is not repeated here; this file says **what each screen is made of and how it behaves**. Popups follow [POPUPS.md](../POPUPS.md).
+The look (colours, type, spacing, wireframes) is in [design.md](../design.md) and is not repeated here; this file says **what each screen is made of and how it behaves**. Popups follow [design.md](../design.md).
 
 _Written: 2026-12-12._
 
@@ -10,7 +10,7 @@ _Written: 2026-12-12._
 ## 1. Features
 
 From research on booking sites (Eventbrite, Luma, Meetup, BookMyShow; Baymard's event ticketing research) and what fits our API.
-"Backend" means it has its own red/green group and a DECISIONS.md entry ([05](05-build-order-and-testing.md)).
+"Backend" means it has its own red/green group and a decisions.md entry ([build plan](build-plan.md)).
 
 ### Core
 
@@ -62,8 +62,8 @@ It can't drift, because it is never stored. A stored `totalSeats` column would n
 | --------------------- | ------------------------------------------------------------------------- |
 | Guest checkout        | My bookings and cancelling need an account.                               |
 | Seat maps             | Events have no seat layout; tickets are general admission.                |
-| Payments              | Not in the brief; ARCHITECTURE.md lists it as not planned.                |
-| Event images          | ARCHITECTURE.md: image uploads not planned. The date tile replaces them.  |
+| Payments              | Not in the brief; architecture.md lists it as not planned.                |
+| Event images          | architecture.md: image uploads not planned. The date tile replaces them.  |
 | Waitlists, favourites | Not asked for; each needs new tables. Could follow later as new features. |
 
 ---
@@ -117,7 +117,7 @@ DESIGN §5.10. Also used for an event that doesn't exist (with "Event not found"
 
 ## 4. Auth pages
 
-All five follow DESIGN §5.1–5.5 and the behaviour in [02](02-routing-and-auth.md) §7.
+All five follow DESIGN §5.1–5.5 and the behaviour in [routing and auth](routing-and-auth.md) §7.
 
 | Page               | Components                                                                                     |
 | ------------------ | ---------------------------------------------------------------------------------------------- |
@@ -179,7 +179,7 @@ EventsPage
 | Venue      | pin icon + venue                                                                                                                                            |
 | Bottom row | Price (`₹500` / `Free`), `SeatsBadge`, **Book** button (above the card link, `relative z-10`)                                                               |
 
-Hover or focus on the card prefetches the event's details ([01](01-architecture.md) §7).
+Hover or focus on the card prefetches the event's details ([architecture](architecture.md) §7).
 
 ### `SeatsBadge` and the seat state
 
@@ -240,7 +240,7 @@ EventDetailPage
 | Phone   | One column; `BookingPanel` becomes a bar fixed to the bottom (price + Book), with page padding so it never covers content. |
 
 - The document title becomes "Rock Night · Event Booking" (React 19 renders `<title>` from components).
-- `?book=1` opens the dialog after login ([02](02-routing-and-auth.md) §5).
+- `?book=1` opens the dialog after login ([routing and auth](routing-and-auth.md) §5).
 - **States:** loading → skeleton of the header and panel; **404** → "Event not found" + "Browse events" (deleted or wrong link); started → page shown, Book turned off and reading "Started"; error → "Couldn't load this event" + Try again.
 
 ### X3: Share and Add to calendar
@@ -272,12 +272,12 @@ BookingDialog
 - **Idempotency-Key** (DECISIONS B11): each booking request carries a key kept in the dialog's state (the dialog stays mounted while closed). A retry after a failure sends the same key, so if the first request did book and only the reply was lost, the server returns that booking instead of a second one. A success or a different ticket count starts a new key.
 - **Booking summary before confirming** = the price lines; nothing is charged, so there's no separate checkout page.
 
-| Result                         | What happens                                                                                                                                                                             |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Success                        | Dialog closes; **success** popup "Booking confirmed": "2 tickets for Rock Night · ₹1,000", buttons **View my bookings**. Lists and that event's page reload ([03](03-data-layer.md) §4). |
-| 409 not enough seats / started | **error** popup "Could not book" with the server's message; that event reloads.                                                                                                          |
-| 401 (session ended)            | Handled by refresh-and-retry; if that fails, the user goes to login with `redirect` back to the event.                                                                                   |
-| Other error                    | **error** popup with `errorMessage`.                                                                                                                                                     |
+| Result                         | What happens                                                                                                                                                                                  |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Success                        | Dialog closes; **success** popup "Booking confirmed": "2 tickets for Rock Night · ₹1,000", buttons **View my bookings**. Lists and that event's page reload ([data layer](data-layer.md) §4). |
+| 409 not enough seats / started | **error** popup "Could not book" with the server's message; that event reloads.                                                                                                               |
+| 401 (session ended)            | Handled by refresh-and-retry; if that fails, the user goes to login with `redirect` back to the event.                                                                                        |
+| Other error                    | **error** popup with `errorMessage`.                                                                                                                                                          |
 
 ---
 
@@ -300,7 +300,7 @@ MyBookingsPage
 ```
 
 - Status rules (DESIGN §5.8): Confirmed (emerald), Cancelled (grey), **Ended** for confirmed bookings whose event started. The total is what was paid (E11).
-- **Cancel** → **warning** popup "Cancel this booking?" → "Yes, cancel it". Closing does nothing. Success → toast "Booking cancelled" and the badge turns at once ([03](03-data-layer.md) §4). 409 or 404 → error popup "Could not cancel", list reloads. The popups live on the page, not on a card, because a reload can remove the card (a booking cancelled elsewhere leaves Upcoming) while its popup is open.
+- **Cancel** → **warning** popup "Cancel this booking?" → "Yes, cancel it". Closing does nothing. Success → toast "Booking cancelled" and the badge turns at once ([data layer](data-layer.md) §4). 409 or 404 → error popup "Could not cancel", list reloads. The popups live on the page, not on a card, because a reload can remove the card (a booking cancelled elsewhere leaves Upcoming) while its popup is open.
 - The event link goes to the event page; for a deleted event it shows the 404 state, which is honest.
 - Empty states per tab (DESIGN §5.8): "No bookings yet" + **Browse events**; "No upcoming bookings"; "No past bookings"; "No cancelled bookings".
 
@@ -391,13 +391,13 @@ Added by this plan:
 | `toggle-group` | Category chips, quick filters                                              |
 | `progress`     | Fill bars (X6)                                                             |
 
-Pick the **Radix** base when `shadcn init` asks (POPUPS.md's code uses Radix `Dialog`).
+Pick the **Radix** base when `shadcn init` asks (design.md §6's code uses Radix `Dialog`).
 
 ### Our own common components
 
 | Component      | Job                                            |
 | -------------- | ---------------------------------------------- |
-| `AlertPopup`   | POPUPS.md, unchanged                           |
+| `AlertPopup`   | design.md §6, unchanged                        |
 | `EmptyState`   | Icon, title, text, one action                  |
 | `ErrorState`   | Message + Try again                            |
 | `QueryState`   | Picks loading / empty / error / data           |

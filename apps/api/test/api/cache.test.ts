@@ -9,7 +9,7 @@ import { prisma } from '../../src/config/db.js';
 import { createCache, createDeps } from '../../src/config/deps.js';
 import { createCacheRedis } from '../../src/config/redis.js';
 
-// platform/02 §6: the public reads with the cache on (the test Redis,
+// backend/caching §6: the public reads with the cache on (the test Redis,
 // database 0), and with the cache Redis unreachable.
 const url = process.env.TEST_REDIS_URL!;
 const PASSWORD = 'secret123';

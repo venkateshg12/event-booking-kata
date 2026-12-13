@@ -1,6 +1,6 @@
 import type { LimitResult, Policy } from './types.js';
 
-// The sliding window counter (platform/01 §3), shared by the memory store and
+// The sliding window counter (backend/rate-limiting §3), shared by the memory store and
 // the Redis store so both give the same answers. Windows start at whole
 // multiples of windowMs, so every process (and Redis) agrees on them.
 //

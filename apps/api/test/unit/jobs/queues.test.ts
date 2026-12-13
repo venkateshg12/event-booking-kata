@@ -7,7 +7,7 @@ import {
   queueFor,
 } from '../../../src/jobs/queues.js';
 
-// platform/03 §4: who decides who to email, and who delivers one email.
+// backend/background-jobs §4: who decides who to email, and who delivers one email.
 describe('queues', () => {
   it('puts each job on its queue', () => {
     expect(queueFor('booking.confirmed')).toBe('notifications');

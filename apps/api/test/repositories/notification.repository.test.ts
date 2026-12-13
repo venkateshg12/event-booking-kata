@@ -4,7 +4,7 @@ import { prisma } from '../../src/config/db.js';
 import { prismaNotificationRepository } from '../../src/repositories/notification.repository.js';
 import { prismaSentEmailRepository } from '../../src/repositories/sentEmail.repository.js';
 
-// What the email jobs read, fresh, by id (platform/03 §3), against the test
+// What the email jobs read, fresh, by id (backend/background-jobs §3), against the test
 // database.
 const reads = prismaNotificationRepository(prisma);
 const sentEmails = prismaSentEmailRepository(prisma);

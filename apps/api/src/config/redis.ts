@@ -1,6 +1,6 @@
 import { Redis } from 'ioredis';
 
-// One function per use, each with the options that use needs (platform/00).
+// One function per use, each with the options that use needs (backend/overview).
 
 // For rate limit counters. Commands wait for the first connection, so the
 // first requests after start-up don't all miss Redis; after that (connected,
@@ -35,7 +35,7 @@ export function createLimiterRedis(url: string): Redis {
   return redis;
 }
 
-// For the cache (platform/02 §5). A cache answer that is late is worth
+// For the cache (backend/caching §5). A cache answer that is late is worth
 // nothing, so commands never wait for a connection: while the client is
 // connecting or Redis is down, a command fails at once and the read is a
 // miss. A command that gets no answer in 100 ms fails too.
@@ -59,7 +59,7 @@ export function createCacheRedis(url: string): Redis {
   return redis;
 }
 
-// For the job queues (platform/03 §6). BullMQ needs two kinds:
+// For the job queues (backend/background-jobs §6). BullMQ needs two kinds:
 //   producer  adds jobs (the relay). Fails at once while Redis is down, so
 //             the relay backs off and the rows wait in the outbox.
 //   worker    takes jobs. Waits for Redis however long it is down, as

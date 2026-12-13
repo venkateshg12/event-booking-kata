@@ -67,7 +67,7 @@ const isUniqueViolation = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 
 // Booking and cancelling each owe an email: the outbox row is written in the
-// same transaction (platform/03 §3), and the relay is woken after the commit.
+// same transaction (backend/background-jobs §3), and the relay is woken after the commit.
 export const prismaBookingRepository = (
   prisma: PrismaClient,
   signal?: OutboxSignal,

@@ -6,7 +6,7 @@ import { bookingKeys, eventKeys } from '@/lib/queryKeys';
 
 import { cancelBooking } from '../api/bookings.api';
 
-// Cancel a booking, then reload what it changed (03 §4). The server's answer
+// Cancel a booking, then reload what it changed (data-layer §4). The server's answer
 // is written into every cached tab first, so the card turns Cancelled at once;
 // the reload that follows then moves it to the right tab.
 export function useCancelBooking() {

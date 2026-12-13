@@ -5,7 +5,7 @@ import { defaultPolicies } from '../../../src/utils/rateLimiter/policies.js';
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 
-// The table in platform/01 §2. Every limit lives in policies.ts and nowhere else.
+// The table in backend/rate-limiting §2. Every limit lives in policies.ts and nowhere else.
 describe('defaultPolicies', () => {
   it('match the plan', () => {
     expect(defaultPolicies).toEqual({

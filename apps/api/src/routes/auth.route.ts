@@ -5,7 +5,7 @@ import type { RouteLimits } from '../middleware/routeLimits.js';
 import type { AuthService } from '../services/auth.service.js';
 
 // Mounted at /api/auth. Each limit runs before the controller, so invalid
-// requests count too (platform/01 §2).
+// requests count too (backend/rate-limiting §2).
 export function createAuthRouter(
   auth: AuthService,
   authenticate: RequestHandler,

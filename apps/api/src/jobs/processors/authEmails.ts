@@ -14,7 +14,7 @@ export type AuthEmailDeps = DeliveryDeps & {
   links: Pick<VerificationLinkRepository, 'replace'>;
 };
 
-// The worker makes the link (platform/03 §3): links are saved only as a
+// The worker makes the link (backend/background-jobs §3): links are saved only as a
 // hash, so a link made by the request would have to travel in the job, raw,
 // into Redis and onto the dashboard. Making it here replaces the user's
 // older link of the same type, as "resend" always did, and its 10 minutes

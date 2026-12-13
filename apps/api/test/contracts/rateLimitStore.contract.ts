@@ -13,7 +13,7 @@ const waitUntilInWindow = async (windowMs: number, fraction: number) => {
 };
 
 // What every rate limit store must do, whatever holds the counters
-// (platform/01 §6). The memory store and the Redis store both run it, so
+// (backend/rate-limiting §6). The memory store and the Redis store both run it, so
 // switching between them (when Redis goes down) changes no answer. Real time
 // only: Redis uses its own clock.
 export function describeRateLimitStore(name: string, makeStore: () => Promise<RateLimitStore>) {

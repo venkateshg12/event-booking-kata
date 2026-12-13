@@ -16,7 +16,7 @@ const NO_REFRESH = [
 ];
 
 // Called once when the session can't be refreshed. The auth feature sets it,
-// so this file never imports a feature (docs/frontend/01-architecture.md §6).
+// so this file never imports a feature (docs/frontend/architecture.md §6).
 // A new handler replaces the old one.
 let sessionExpired: () => void = () => {};
 

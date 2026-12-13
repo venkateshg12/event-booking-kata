@@ -26,13 +26,13 @@ export const GOOGLE_CLIENT_SECRET = getEnv('GOOGLE_CLIENT_SECRET', '');
 export const GMAIL_SENDER_REFRESH_TOKEN = getEnv('GMAIL_SENDER_REFRESH_TOKEN', '');
 export const GMAIL_SENDER_EMAIL = getEnv('GMAIL_SENDER_EMAIL', '');
 
-// Redis (platform/00). Optional: without REDIS_URL the rate limiter counts in
+// Redis (backend/overview). Optional: without REDIS_URL the rate limiter counts in
 // memory, per process; without REDIS_CACHE_URL nothing is cached.
 export const REDIS_URL = getEnv('REDIS_URL', '');
 export const REDIS_CACHE_URL = getEnv('REDIS_CACHE_URL', '');
 
 // The outbox relay and the job workers run inside the API process unless
-// this is "false"; then `pnpm worker` runs them on their own (platform/03 §6).
+// this is "false"; then `pnpm worker` runs them on their own (backend/background-jobs §6).
 export const START_WORKER_IN_API = getEnv('START_WORKER_IN_API', 'true') !== 'false';
 
 // How many proxies stand in front of the API (Vercel's rewrite, Render's

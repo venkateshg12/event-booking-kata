@@ -1,9 +1,9 @@
 # Architecture
 
-How the code is organised, and the rules each layer follows. The frontend's look is in [DESIGN.md](DESIGN.md).
+How the code is organised, and the rules each layer follows. The frontend's look is in [design.md](design.md).
 
 The folder trees below are the **plan**, not what exists today.
-Files are created **only when a test needs them**. Items marked **(later)** come after the core features (see [DECISIONS.md](DECISIONS.md), section 7).
+Files are created **only when a test needs them**. Items marked **(later)** come after the core features (see [decisions.md](decisions.md), section 7).
 
 _Last updated: 2026-12-11_
 
@@ -18,7 +18,7 @@ event-booking-kata/
 │   └── web/            React single-page app
 ├── packages/
 │   └── shared/         Zod schemas and response types used by both apps
-├── docs/               design notes (auth design in docs/auth/)
+├── docs/               design notes; start at docs/README.md
 ├── prompts/            AI chat history
 ├── docker-compose.yml  dev and test PostgreSQL
 └── README.md
@@ -80,7 +80,7 @@ apps/api/
 │   │   ├── rateLimiter/         policies, sliding window, memory / Redis / resilient stores, client IP
 │   │   └── resilience/          circuit breaker, used by the rate limiter and the cache
 │   │
-│   ├── jobs/                    background jobs (platform/03)
+│   ├── jobs/                    background jobs (backend/background-jobs)
 │   │   ├── payloads.ts          job names and their payloads (ids only, checked with Zod)
 │   │   ├── queues.ts            the queues: which jobs, concurrency, attempts, backoff
 │   │   ├── jobQueue.ts          JobQueue: BullMQ, or inline without Redis (in the background for requests)
@@ -116,10 +116,10 @@ apps/api/
 - **Same-time requests are settled by the database.** Booking takes seats with one conditional update ("only where seats ≥ n") inside a transaction; cancelling changes the status only where it is still confirmed, and returns seats only if that changed a row. Unique indexes back up the email and event-code checks (409, not 500).
 - **Deleting an event is a soft delete** that cancels its confirmed bookings in the same transaction.
 - **`constants/env.ts` stops the app at startup** if a required variable is missing.
-- **Emails go through an outbox:** the booking and event repositories write an outbox row in the transaction that owes the email; the relay moves rows to the queue; processors read fresh data by id. No service knows the outbox exists ([platform/03](platform/03-background-jobs.md)).
+- **Emails go through an outbox:** the booking and event repositories write an outbox row in the transaction that owes the email; the relay moves rows to the queue; processors read fresh data by id. No service knows the outbox exists ([backend/background-jobs](backend/background-jobs.md)).
 - **Auth emails go straight to the queue:** the auth service adds a job with the user's id; the worker makes the link and sends it, so no token ever reaches Redis. The app gets its job queue from `startJobs` (`AppDeps.jobs`); without one, the job runs in the request.
-- **Cache:** the event service reads the public list, search and event page through `Cache` (from `EventDeps`) and adds the seats live from `seatsFor`; create, update and delete bump the version. Redis failing is a miss. Without `REDIS_CACHE_URL` it is `noCache` ([platform/02](platform/02-caching.md)).
-- **Rate limiter:** Redis-backed (a Lua script per hit). If Redis fails, a circuit breaker switches to an in-memory store and retries Redis after 30 seconds. Without `REDIS_URL` it counts in memory. Every limit is in `utils/rateLimiter/policies.ts` ([platform/01](platform/01-rate-limiting.md)).
+- **Cache:** the event service reads the public list, search and event page through `Cache` (from `EventDeps`) and adds the seats live from `seatsFor`; create, update and delete bump the version. Redis failing is a miss. Without `REDIS_CACHE_URL` it is `noCache` ([backend/caching](backend/caching.md)).
+- **Rate limiter:** Redis-backed (a Lua script per hit). If Redis fails, a circuit breaker switches to an in-memory store and retries Redis after 30 seconds. Without `REDIS_URL` it counts in memory. Every limit is in `utils/rateLimiter/policies.ts` ([backend/rate-limiting](backend/rate-limiting.md)).
 
 ---
 
@@ -139,7 +139,7 @@ Response types never include a password or its hash. Dates are ISO strings.
 
 ## Frontend (`apps/web`)
 
-Full plan: [frontend/01-architecture.md](frontend/01-architecture.md). In short:
+Full plan: [frontend/architecture.md](frontend/architecture.md). In short:
 
 ```
 page → feature component → feature hook (TanStack Query) → feature api function → lib/http.ts (Axios) → backend

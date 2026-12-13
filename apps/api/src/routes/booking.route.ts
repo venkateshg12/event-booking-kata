@@ -14,7 +14,7 @@ export function createBookingRouter(
   const router = Router();
   const controller = createBookingController(bookings);
 
-  // Booking and cancelling share one limit, per user (platform/01 §2).
+  // Booking and cancelling share one limit, per user (backend/rate-limiting §2).
   router.post('/events/:id/book', authenticate, limits.booking, controller.book);
   router.get('/bookings/me', authenticate, controller.list);
   router.post('/bookings/:id/cancel', authenticate, limits.booking, controller.cancel);

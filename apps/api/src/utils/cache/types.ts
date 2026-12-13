@@ -1,4 +1,4 @@
-// The cache in front of the public event reads (platform/02). Every
+// The cache in front of the public event reads (backend/caching). Every
 // implementation answers the same; test/contracts/cache.contract.ts says how.
 
 export type CacheNamespace = 'events';

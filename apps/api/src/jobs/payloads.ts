@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { PermanentJobError } from './errors.js';
 
-// What each job carries (platform/03 §3): ids only, so the worker reads
+// What each job carries (backend/background-jobs §3): ids only, so the worker reads
 // fresh data and no email address or rendered email sits in Redis.
 const id = z.string().min(1);
 
@@ -15,7 +15,7 @@ const schemas = {
     z.object({ template: z.literal('booking.cancelled'), bookingId: id }),
     z.object({ template: z.literal('event.cancelled'), eventId: id, userId: id }),
   ]),
-  // The worker makes the link (platform/03 §3), so no token is in the job.
+  // The worker makes the link (backend/background-jobs §3), so no token is in the job.
   'auth.activation': z.object({ userId: id }),
   'auth.reset': z.object({ userId: id }),
   'maintenance.cleanup': z.object({}),

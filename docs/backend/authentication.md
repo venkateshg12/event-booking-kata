@@ -2028,7 +2028,7 @@ One OAuth client does both jobs. If you already have one, you only need these ch
 
 Paste these once `apps/web` exists.
 
-> The final file locations and four changes are in [frontend/02-routing-and-auth.md](../frontend/02-routing-and-auth.md) §6 and [frontend/03-data-layer.md](../frontend/03-data-layer.md):
+> The final file locations and four changes are in [frontend/routing-and-auth.md](../frontend/routing-and-auth.md) §6 and [frontend/data-layer.md](../frontend/data-layer.md):
 >
 > 1. Files live under `src/features/auth/` (store, api, hooks, google, components) and `src/lib/http.ts`; imports use `@/…`, not `../`.
 > 2. `http.ts` does not import the store. It exports `onSessionExpired(callback)`; the auth feature registers `clearSession`, which clears the store **and** the TanStack cache.

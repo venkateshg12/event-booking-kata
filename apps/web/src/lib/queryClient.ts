@@ -2,7 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 
 import { toApiError } from './apiError';
 
-// The app's one query client (docs/frontend/03-data-layer.md §6).
+// The app's one query client (docs/frontend/data-layer.md §6).
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

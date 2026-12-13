@@ -8,7 +8,7 @@ import {
   formatShortDateTime,
 } from './date';
 
-// DESIGN.md §3: dates show in the user's own time zone. Tests run in India
+// docs/design.md §3: dates show in the user's own time zone. Tests run in India
 // time (vitest.config.ts sets TZ), so 13:00 UTC is 6:30 PM.
 const saturdayEvening = '2027-03-06T13:00:00.000Z'; // Sat 6 Mar 2027, 6:30 PM IST
 const sundayOnTheHour = '2027-03-07T10:30:00.000Z'; // Sun 7 Mar 2027, 4:00 PM IST

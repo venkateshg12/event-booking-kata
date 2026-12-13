@@ -54,7 +54,7 @@ export type StartedJobs = {
 
 const SCHEDULE_RETRY_MS = 60_000;
 
-// The relay, the workers and the cleanup (platform/03 §6): inside the API
+// The relay, the workers and the cleanup (backend/background-jobs §6): inside the API
 // process (START_WORKER_IN_API) or in `pnpm worker`. Without Redis, jobs run
 // in this process: the relay's at once (it retries an outbox row whose email
 // failed), a request's in the background.

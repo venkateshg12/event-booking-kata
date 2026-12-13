@@ -5,7 +5,7 @@ import { bookingKeys, eventKeys } from '@/lib/queryKeys';
 
 import { bookTickets } from '../api/bookings.api';
 
-// Book tickets, then reload what the booking changed (03 §4). No optimistic
+// Book tickets, then reload what the booking changed (data-layer §4). No optimistic
 // update: the server decides who gets the seats.
 export function useBookTickets() {
   const queryClient = useQueryClient();

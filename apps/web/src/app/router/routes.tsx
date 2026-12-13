@@ -30,7 +30,7 @@ const authPage =
     return { Component: page[name] };
   };
 
-// Every route and its guard (docs/frontend/02-routing-and-auth.md §1).
+// Every route and its guard (docs/frontend/routing-and-auth.md §1).
 // Kept apart from router.tsx so tests can render it in a memory router.
 // Guards are layout routes without a path: pages never check roles.
 export const routes: RouteObject[] = [

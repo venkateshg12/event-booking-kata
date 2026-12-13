@@ -1,4 +1,4 @@
-// At or below this many seats, cards say "Only n left" in amber (DESIGN.md §3).
+// At or below this many seats, cards say "Only n left" in amber (docs/design.md §3).
 export const FEW_SEATS = 10;
 
 export const formatSeats = (seats: number) => {

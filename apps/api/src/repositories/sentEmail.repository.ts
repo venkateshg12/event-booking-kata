@@ -1,6 +1,6 @@
 import type { PrismaClient } from '../generated/prisma/client.js';
 
-// Which email jobs were sent, by job id (platform/03 §5).
+// Which email jobs were sent, by job id (backend/background-jobs §5).
 export interface SentEmailRepository {
   has(key: string): Promise<boolean>;
   /** A second record of the same key is harmless. */

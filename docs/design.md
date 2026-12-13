@@ -1,7 +1,7 @@
 # Frontend Design
 
 How the web app looks and behaves, screen by screen. Build it with the frontend (step 5).
-Rules come from [DECISIONS.md](DECISIONS.md), structure from [ARCHITECTURE.md](ARCHITECTURE.md), popups from [POPUPS.md](POPUPS.md).
+Rules come from [decisions.md](decisions.md), structure from [architecture.md](architecture.md).
 
 _Last updated: 2026-12-11_
 
@@ -342,10 +342,27 @@ Centred: large "404", "This page doesn't exist", and a "Go to events" button.
 
 Two kinds of message:
 
-- **Popups** (the one popup from [POPUPS.md](POPUPS.md)) when the user must read or decide: confirmations that start a next step, rejections, and warnings before something that can't be undone.
+- **Popups** (one `AlertPopup` for the whole app) when the user must read or decide: confirmations that start a next step, rejections, and warnings before something that can't be undone.
 - **Toasts** (shadcn `sonner`) for small successes that need no answer. They close by themselves after about 4 seconds and are read out by screen readers.
 
-Popups, added to the POPUPS.md table:
+Pages open a popup with `usePopup()`, which drives `AlertPopup` (shadcn `Dialog`); `errorMessage` turns an API error into its text.
+
+| When                                | Type      | Button           |
+| ----------------------------------- | --------- | ---------------- |
+| Registered                          | `success` | Go to login      |
+| Login before activating the account | `info`    | OK               |
+| Forgot password sent                | `success` | Back to login    |
+| Password changed                    | `success` | Log in           |
+| Booking confirmed                   | `success` | View my bookings |
+| Before cancelling a booking         | `warning` | Yes, cancel it   |
+| Admin, before deleting an event     | `warning` | Yes, delete it   |
+| Any failed request                  | `error`   | OK               |
+
+For the two warnings, closing the popup without pressing the button does nothing.
+
+The API has already emailed a fresh link when it returns `EMAIL_NOT_VERIFIED`, so the popup only says so.
+
+More popups:
 
 | When                                  | Type    | Title                 | Button        |
 | ------------------------------------- | ------- | --------------------- | ------------- |
@@ -387,4 +404,4 @@ Field errors stay **under the field**, never in a popup or a toast.
 
 ## 9. Not in this design
 
-Event images, payment screens, and the job-queue dashboard (later, admin only). The event page and dark theme are designed in [frontend/04-pages-and-components.md](frontend/04-pages-and-components.md).
+Event images, payment screens, and the job-queue dashboard (later, admin only). The event page and dark theme are designed in [frontend/pages-and-components.md](frontend/pages-and-components.md).

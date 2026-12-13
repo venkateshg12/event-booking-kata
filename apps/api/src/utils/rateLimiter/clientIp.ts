@@ -1,6 +1,6 @@
 import { isIPv6 } from 'node:net';
 
-// The key for a guest (platform/01 §4). Express's req.ip, after `trust proxy`
+// The key for a guest (backend/rate-limiting §4). Express's req.ip, after `trust proxy`
 // has picked the real address out of X-Forwarded-For.
 // - IPv4 written as IPv6 (::ffff:1.2.3.4) is plain IPv4 again.
 // - IPv6 is cut to its /64: one home or phone gets a whole /64, so counting

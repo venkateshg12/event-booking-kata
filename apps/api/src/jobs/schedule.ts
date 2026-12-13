@@ -1,4 +1,4 @@
-// The nightly cleanup (platform/03 J6): at 03:00 UTC, and once when the jobs
+// The nightly cleanup (backend/background-jobs J6): at 03:00 UTC, and once when the jobs
 // start, because a free host can be asleep at 03:00.
 export const CLEANUP_SCHEDULE = { pattern: '0 3 * * *', tz: 'UTC' } as const;
 export const CLEANUP_SCHEDULER_ID = 'maintenance.cleanup';

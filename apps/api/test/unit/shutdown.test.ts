@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createShutdown } from '../../src/utils/process/shutdown.js';
 
-// platform/03 §6 (J7): on SIGTERM, stop taking requests, stop the relay, let
+// backend/background-jobs §6 (J7): on SIGTERM, stop taking requests, stop the relay, let
 // running jobs finish, close the queues, then the database. In that order,
 // each step after the one before, and never longer than 10 seconds.
 const setup = (steps: [string, () => Promise<void>][], timeoutMs = 10_000) => {

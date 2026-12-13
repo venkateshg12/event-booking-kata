@@ -19,7 +19,7 @@ export function VerifyEmailPage() {
   const { mutate } = useVerifyEmail();
   // The link works once. StrictMode runs effects twice in development, and
   // a second call would fail and say "Link expired" to a user who just
-  // succeeded, so the ref makes sure it is sent once (02 §7).
+  // succeeded, so the ref makes sure it is sent once (routing-and-auth §7).
   const sent = useRef(false);
 
   useEffect(() => {

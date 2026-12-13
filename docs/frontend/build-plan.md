@@ -1,7 +1,7 @@
-# Frontend 5: Build order and testing
+# Frontend build order and testing
 
 The order we build in, as red/green groups like the backend, what each group tests, and when a group is done.
-Way of working ([TRACKER.md](../TRACKER.md)): **one red commit with a group's tests, then one green commit with the code**. Refactor only when really needed. You decide and commit.
+Way of working ([tracker.md](../tracker.md)): **one red commit with a group's tests, then one green commit with the code**. Refactor only when really needed. You decide and commit.
 
 _Written: 2026-12-12._
 
@@ -51,7 +51,7 @@ D0 docs ─► W0 scaffold ─► W1 foundation ─► W2 shell + guards ─► 
 
 **B1 comes before the events page (W4)**, as you asked: the events page is built public from its first line, so it never has a "login required" version to undo.
 
-Every backend group (B…) is its own red/green pair with its own DECISIONS.md entry, written out below for your review.
+Every backend group (B…) is its own red/green pair with its own decisions.md entry, written out below for your review.
 
 ---
 
@@ -59,7 +59,7 @@ Every backend group (B…) is its own red/green pair with its own DECISIONS.md e
 
 ### D0 — Doc fixes (you)
 
-Apply F1–F9 from [02-routing-and-auth.md](02-routing-and-auth.md) §9. One `docs:` commit. No code.
+Apply F1–F9 from [routing-and-auth.md](routing-and-auth.md) §9. One `docs:` commit. No code.
 
 ### W0 — Scaffold `apps/web`
 
@@ -108,7 +108,7 @@ Plus a **refactor commit first** (no behaviour change): move `ApiEnvelope` and `
 
 ### B1 — Public events change (backend)
 
-Full detail in [02-routing-and-auth.md](02-routing-and-auth.md) §8: tests (including "a started event is not in a logged-out list or search"), old test to change (`event.test.ts` lines 88–91), route change. E12 is added in B2.
+Full detail in [routing-and-auth.md](routing-and-auth.md) §8: tests (including "a started event is not in a logged-out list or search"), old test to change (`event.test.ts` lines 88–91), route change. E12 is added in B2.
 
 ### B2 — `GET /api/events/:id` (backend)
 
@@ -121,7 +121,7 @@ Full detail in [02-routing-and-auth.md](02-routing-and-auth.md) §8: tests (incl
 | API: a deleted event whose bookings were cancelled (E8) still 404s, even for the user who booked it               |                                                                                                       |
 | Unit: `get` returns `toPublicEvent` of a started event; throws 404 for a deleted one (fake clock, fake repo)      |                                                                                                       |
 
-DECISIONS entry: **E12** (text in [02](02-routing-and-auth.md) §8.6), added in this group's green commit. No separate entry: E12 covers this route, so **E13 is no longer used** (renumbering E14–E18 down is your call when you review them).
+DECISIONS entry: **E12** (text in [routing and auth](routing-and-auth.md) §8.6), added in this group's green commit. No separate entry: E12 covers this route, so **E13 is no longer used** (renumbering E14–E18 down is your call when you review them).
 
 ### W4 — Events list
 
@@ -324,10 +324,10 @@ Sort and quick filters survive a reload; share copies the link; dark mode passes
 - [ ] Every data screen touched has loading, empty, error and data states.
 - [ ] Works with the keyboard only; focus is visible; dialogs return focus.
 - [ ] Looks right at 375 px and 1280 px wide; nothing scrolls sideways.
-- [ ] New strings follow DESIGN.md wording; prices and dates go through `utils/format/`.
+- [ ] New strings follow design.md wording; prices and dates go through `utils/format/`.
 - [ ] Imports follow the two rules (lint passes).
-- [ ] Backend groups: DECISIONS.md entry added; shared package rebuilt; migration applied to dev **and** test DB.
-- [ ] TRACKER.md updated (you ask, I write).
+- [ ] Backend groups: decisions.md entry added; shared package rebuilt; migration applied to dev **and** test DB.
+- [ ] tracker.md updated (you ask, I write).
 - [ ] Commit command ready, adding only this group's files.
 
 ---
@@ -342,4 +342,4 @@ Sort and quick filters survive a reload; share copies the link; dark mode passes
 | Web extra  | W8–W17                        | 10    |
 | End-to-end | P1, P2                        | 2     |
 
-New DECISIONS.md entries: **E12, E14–E18, U1, B10** (E13 not used), plus the fixes F1–F9.
+New decisions.md entries: **E12, E14–E18, U1, B10** (E13 not used), plus the fixes F1–F9.

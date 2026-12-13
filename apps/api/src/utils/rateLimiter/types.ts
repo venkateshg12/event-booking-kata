@@ -1,4 +1,4 @@
-// platform/01 §4. The middleware knows only RateLimitStore; the memory, Redis
+// backend/rate-limiting §4. The middleware knows only RateLimitStore; the memory, Redis
 // and resilient stores all implement it.
 
 export type Policy = { name: string; limit: number; windowMs: number };

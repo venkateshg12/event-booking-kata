@@ -1,6 +1,6 @@
 // Repositories call notify() once a transaction that wrote outbox rows has
 // committed; the relay in the same process listens and runs at once, so it
-// can sleep long while nothing happens (platform/03 §3). In a separate
+// can sleep long while nothing happens (backend/background-jobs §3). In a separate
 // worker process nobody listens, and the relay's own timer finds the rows.
 export function createOutboxSignal() {
   const listeners: (() => unknown)[] = [];

@@ -5,7 +5,7 @@ import { createApp } from '../../src/app.js';
 import { prisma } from '../../src/config/db.js';
 import { createDeps } from '../../src/config/deps.js';
 
-// platform/03 §7 (J7): the job dashboard is for admins only. These tests run
+// backend/background-jobs §7 (J7): the job dashboard is for admins only. These tests run
 // without Redis, where there are no queues to show.
 const app = createApp({ ...createDeps(), mailer: { send: async () => {} } });
 

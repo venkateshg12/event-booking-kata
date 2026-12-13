@@ -32,7 +32,7 @@ export const passwordResetEmail = (to: string, link: string) =>
     link,
   );
 
-// The booking emails (platform/03 §1). Event names and venues are typed by
+// The booking emails (backend/background-jobs §1). Event names and venues are typed by
 // admins and names by users, so everything put into the HTML is escaped.
 
 const HTML_ESCAPES: Record<string, string> = {

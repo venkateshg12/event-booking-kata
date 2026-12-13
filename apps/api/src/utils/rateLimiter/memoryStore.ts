@@ -11,7 +11,7 @@ type Options = {
   sweepEveryMs?: number;
 };
 
-// The same algorithm in a Map, for one process (platform/01 §4). Used alone
+// The same algorithm in a Map, for one process (backend/rate-limiting §4). Used alone
 // when there is no Redis, and as the fallback while Redis is down.
 export function createMemoryStore({
   now = Date.now,

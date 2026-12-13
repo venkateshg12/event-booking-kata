@@ -52,7 +52,7 @@ async function render(reads: NotificationReads, job: EmailJob): Promise<Mail | n
 }
 
 // One email.send job delivers one email, at most once per job id as far as
-// the app can tell (platform/03 §5).
+// the app can tell (backend/background-jobs §5).
 export const processEmailSend =
   ({ reads, ...delivery }: Deps): Processor =>
   async (payload, job) => {

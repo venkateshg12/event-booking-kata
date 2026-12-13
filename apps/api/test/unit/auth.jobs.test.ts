@@ -4,7 +4,7 @@ import type { JobQueue } from '../../src/jobs/jobQueue.js';
 import { ACTIVATION_SENT, RESET_SENT, createAuthService } from '../../src/services/auth.service.js';
 import { createFakeDeps } from '../fakes/auth.fakes.js';
 
-// platform/03 §3 (J5): register, login, resend and forgot-password add a job
+// backend/background-jobs §3 (J5): register, login, resend and forgot-password add a job
 // with the user's id; the worker makes the link and sends it. The replies
 // don't change, even when the job can't be added.
 const input = {

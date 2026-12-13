@@ -12,7 +12,7 @@ import type { UserRecord } from '../../../src/repositories/user.repository.js';
 import { hashToken } from '../../../src/utils/auth/token.js';
 import { MailerError, type Mail } from '../../../src/utils/email/mailer.js';
 
-// platform/03 §3 (J5): the worker makes the link. The job holds only the
+// backend/background-jobs §3 (J5): the worker makes the link. The job holds only the
 // user's id, so no token ever reaches Redis or the dashboard.
 const now = new Date('2027-03-01T10:00:00.000Z');
 const TEN_MINUTES_MS = 10 * 60 * 1000;

@@ -32,7 +32,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-// platform/02 §2: the seats are read live, next to the cached events.
+// backend/caching §2: the seats are read live, next to the cached events.
 describe('seatsFor', () => {
   it('gives the seats available of each event asked for', async () => {
     const rock = await insert('ROCK-1', 48);

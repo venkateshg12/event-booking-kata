@@ -19,7 +19,7 @@ import { createRedisStore } from '../../src/utils/rateLimiter/redisStore.js';
 import { createResilientStore } from '../../src/utils/rateLimiter/resilientStore.js';
 import type { RateLimitStore } from '../../src/utils/rateLimiter/types.js';
 
-// platform/01 §2: every row of the policy table, on the real routes.
+// backend/rate-limiting §2: every row of the policy table, on the real routes.
 const PASSWORD = 'secret123';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const sent: unknown[] = [];

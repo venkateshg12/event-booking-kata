@@ -10,7 +10,7 @@ import {
 import { startJobs } from '../../../src/jobs/start.js';
 import { createFakeJobDeps } from '../../fakes/job.fakes.js';
 
-// platform/03 J6: every night at 03:00 UTC, and once when the jobs start,
+// backend/background-jobs J6: every night at 03:00 UTC, and once when the jobs start,
 // because a free host can be asleep at 03:00.
 const HOUR_MS = 60 * 60 * 1000;
 

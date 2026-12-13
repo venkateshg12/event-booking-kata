@@ -9,7 +9,7 @@ import {
   formatEmailPrice,
 } from '../../../src/utils/email/templates.js';
 
-// platform/03 §8: the booking emails. Text an admin typed (event names,
+// backend/background-jobs §8: the booking emails. Text an admin typed (event names,
 // venues) and a user's name go into the HTML, so all of it is escaped.
 const event = {
   name: 'Rock Night',

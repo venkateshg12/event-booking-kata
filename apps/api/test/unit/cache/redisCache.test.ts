@@ -114,7 +114,7 @@ describe('Redis cache: Redis failing is a miss, never an error', () => {
   });
 });
 
-// platform/02 §5: a burst of requests at start-up must not open the breaker.
+// backend/caching §5: a burst of requests at start-up must not open the breaker.
 describe('Redis cache: while the client is still connecting', () => {
   beforeEach(() => {
     client.status = 'connecting';

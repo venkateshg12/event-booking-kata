@@ -272,7 +272,7 @@ describe('My bookings: cancelling', () => {
     expect(api.cancels).toEqual(['b-jazz']);
   });
 
-  it('says in the toast that a confirmation has been emailed (platform/03 §9)', async () => {
+  it('says in the toast that a confirmation has been emailed (backend/background-jobs §9)', async () => {
     const { user, popup } = await askToCancel('Jazz Evening');
 
     await user.click(popup.getByRole('button', { name: 'Yes, cancel it' }));

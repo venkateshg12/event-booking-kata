@@ -2,7 +2,7 @@
 
 Sends every email outside the request, retries the ones that fail, and **never loses one**, even if Redis or the server goes down at the wrong moment.
 
-See the [overview](00-overview.md) for how this fits with rate limiting and caching. Built last, after [caching](02-caching.md).
+See the [overview](overview.md) for how this fits with rate limiting and caching. Built last, after [caching](caching.md).
 
 _Last updated: 2026-12-13_
 
@@ -227,7 +227,7 @@ Small text changes, no new screens:
 ### J8: Frontend text and docs
 
 - **Red:** web tests for the three new sentences.
-- **Green:** the text, each a separate line. DECISIONS.md: the outbox and at-least-once delivery. ARCHITECTURE.md: `jobs/`. The README (audit group 5) will cover `pnpm worker` and the dashboard.
+- **Green:** the text, each a separate line. decisions.md: the outbox and at-least-once delivery. architecture.md: `jobs/`. The README (audit group 5) will cover `pnpm worker` and the dashboard.
 
 **Done (2026-12-13):** J5 to J8. Checked by hand: with Redis stopped, a booking succeeded and its email arrived 16 s after Redis started again; a SIGTERM shut the API down in under 30 ms, with Redis up and with it stopped.
 

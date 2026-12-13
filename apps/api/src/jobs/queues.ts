@@ -1,6 +1,6 @@
 import type { JobName } from './payloads.js';
 
-// platform/03 §4. One queue decides who to email, another delivers one
+// backend/background-jobs §4. One queue decides who to email, another delivers one
 // email, so a slow Gmail never holds up the decisions; the third cleans up.
 export const QUEUES = {
   notifications: {

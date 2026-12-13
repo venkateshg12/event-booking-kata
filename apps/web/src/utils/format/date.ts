@@ -1,5 +1,5 @@
 // Dates arrive as ISO text in UTC and are shown in the user's own time zone
-// (DESIGN.md §3). This is the only place they become text.
+// (docs/design.md §3). This is the only place they become text.
 
 const name = (date: Date, part: 'weekday' | 'month', width: 'short' | 'long') =>
   new Intl.DateTimeFormat('en-US', { [part]: width }).format(date);

@@ -16,7 +16,7 @@ import { prismaOutboxRepository } from '../../src/repositories/outbox.repository
 import { prismaSentEmailRepository } from '../../src/repositories/sentEmail.repository.js';
 import type { Mail } from '../../src/utils/email/mailer.js';
 
-// The real queues and workers on the test Redis, database 4 (platform/03
+// The real queues and workers on the test Redis, database 4 (backend/background-jobs
 // §10). Retries wait 10 ms here instead of seconds.
 const url = new URL(process.env.TEST_REDIS_URL!);
 url.pathname = '/4';
@@ -206,7 +206,7 @@ describe('two relays at once', () => {
   });
 });
 
-// "Done when" (platform/03 §11): with Redis stopped, a booking still
+// "Done when" (backend/background-jobs §11): with Redis stopped, a booking still
 // succeeds, and its email arrives once Redis is back.
 describe('a booking while Redis is down', () => {
   it('still gets its confirmation email once Redis is back', async () => {

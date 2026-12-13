@@ -4,7 +4,7 @@ import { parsePayload } from '../../../src/jobs/payloads.js';
 import { PermanentJobError } from '../../../src/jobs/errors.js';
 
 // Payloads hold ids only, and are checked when a job starts: a malformed one
-// is a permanent failure, not five retries (platform/03 §8).
+// is a permanent failure, not five retries (backend/background-jobs §8).
 describe('parsePayload', () => {
   it('reads each job payload', () => {
     expect(parsePayload('booking.confirmed', { bookingId: 'b1' })).toEqual({ bookingId: 'b1' });

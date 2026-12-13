@@ -4,7 +4,7 @@ import { createEventService } from '../../src/services/event.service.js';
 import { noCache } from '../../src/utils/cache/noCache.js';
 import { createFakeEventDeps } from '../fakes/event.fakes.js';
 
-// platform/02: the event list, search and event page come from the cache;
+// backend/caching: the event list, search and event page come from the cache;
 // seat counts never do.
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SECOND = 1000;

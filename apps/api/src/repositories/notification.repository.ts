@@ -2,7 +2,7 @@ import type { BookingStatus } from '@event-booking/shared';
 
 import type { PrismaClient } from '../generated/prisma/client.js';
 
-// What the email jobs read, fresh, by id (platform/03 §3).
+// What the email jobs read, fresh, by id (backend/background-jobs §3).
 type Person = { name: string; email: string };
 type EventDetails = { name: string; venue: string; startsAt: Date };
 

@@ -7,7 +7,7 @@ import { createDeps } from '../../src/config/deps.js';
 import type { JobQueue } from '../../src/jobs/jobQueue.js';
 import type { Mail } from '../../src/utils/email/mailer.js';
 
-// platform/03 §3 (J5): the request only adds a job. The worker makes the
+// backend/background-jobs §3 (J5): the request only adds a job. The worker makes the
 // link later, so the request itself saves no link and sends no email.
 const account = {
   name: 'Asha Rao',

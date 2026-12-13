@@ -8,7 +8,7 @@ export type CleanupDeps = {
   log?: (line: string) => void;
 };
 
-// maintenance.cleanup (platform/03 J6): deletes what can never be used
+// maintenance.cleanup (backend/background-jobs J6): deletes what can never be used
 // again, and says how much.
 export const processCleanup =
   ({ maintenance, now, log = console.log }: CleanupDeps): Processor =>

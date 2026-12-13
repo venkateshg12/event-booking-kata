@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { formatPrice, formatTotal } from './price';
 
-// DESIGN.md §3. The API sends prices in paise.
+// docs/design.md §3. The API sends prices in paise.
 describe('formatPrice', () => {
   it.each([
     [50000, '₹500'],

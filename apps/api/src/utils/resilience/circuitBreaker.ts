@@ -1,5 +1,5 @@
 // Stops a dead or hanging dependency (Redis) from adding its failure to
-// every request (platform/01 §4). Written once; the rate limiter and the
+// every request (backend/rate-limiting §4). Written once; the rate limiter and the
 // cache both use it.
 //
 //   closed    every call goes to the operation; 5 failures in a row → open

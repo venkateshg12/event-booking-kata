@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { FEW_SEATS, formatSeats } from './seats';
 
-// DESIGN.md §3: "Only n left" (in amber) when 10 or fewer.
+// docs/design.md §3: "Only n left" (in amber) when 10 or fewer.
 describe('formatSeats', () => {
   it.each([
     [48, '48 seats left'],

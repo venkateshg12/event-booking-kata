@@ -181,7 +181,7 @@ describe('BookingDialog: booking', () => {
     expect(popup.getByText('1 ticket for City Marathon · Free')).toBeVisible();
   });
 
-  it('says the details have been emailed (platform/03 §9)', async () => {
+  it('says the details have been emailed (backend/background-jobs §9)', async () => {
     await book(2);
 
     const popup = within(await screen.findByRole('dialog', { name: 'Booking confirmed' }));

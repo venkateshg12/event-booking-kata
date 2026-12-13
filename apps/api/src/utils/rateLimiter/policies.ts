@@ -1,6 +1,6 @@
 import type { Policy } from './types.js';
 
-// Every limit, and nowhere else (platform/01 §2). Keys: IP for guests, user
+// Every limit, and nowhere else (backend/rate-limiting §2). Keys: IP for guests, user
 // id after login, a hash of the email where one is sent.
 const MIN = 60_000;
 const HOUR = 60 * MIN;

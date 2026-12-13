@@ -14,7 +14,7 @@ type Props<T> = {
   children: (data: T) => ReactNode;
 };
 
-// Every data screen has four states (04 §2): loading, empty, error, data.
+// Every data screen has four states (pages-and-components §2): loading, empty, error, data.
 // One place picks the right one, so no page forgets any.
 export function QueryState<T>({ query, isEmpty, loading, empty, errorTitle, children }: Props<T>) {
   if (query.isPending) return loading;

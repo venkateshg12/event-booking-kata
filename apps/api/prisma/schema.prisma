@@ -111,7 +111,7 @@ model Booking {
   @@index([eventId])
 }
 
-// Transactional outbox (platform/03 §3): a change that owes an email writes a
+// Transactional outbox (backend/background-jobs §3): a change that owes an email writes a
 // row in its own transaction; the relay moves the rows to the job queue.
 enum OutboxStatus {
   PENDING
@@ -134,7 +134,7 @@ model OutboxMessage {
 }
 
 // The emails sent, by job id, so a retried job doesn't send twice
-// (platform/03 §5). Cleaned up with the outbox.
+// (backend/background-jobs §5). Cleaned up with the outbox.
 model SentEmail {
   key    String   @id
   sentAt DateTime @default(now()) @db.Timestamptz

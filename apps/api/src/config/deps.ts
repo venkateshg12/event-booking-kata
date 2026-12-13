@@ -70,7 +70,7 @@ export type AppDeps = AuthDeps &
   };
 
 // Redis behind a circuit breaker, with memory as the fallback; memory alone
-// when there is no Redis (platform/01 §4).
+// when there is no Redis (backend/rate-limiting §4).
 const rateLimitStoreOn = (redis: Redis | null): RateLimitStore =>
   redis
     ? createResilientStore({
@@ -84,7 +84,7 @@ export const createRateLimitStore = (redisUrl: string): RateLimitStore =>
   rateLimitStoreOn(redisUrl ? createLimiterRedis(redisUrl) : null);
 
 // Redis behind its own circuit breaker; no cache at all when there is no
-// cache Redis (platform/02 §5).
+// cache Redis (backend/caching §5).
 const cacheOn = (redis: Redis | null): Cache =>
   redis ? createRedisCache({ redis, breaker: createCircuitBreaker({ name: 'cache' }) }) : noCache;
 

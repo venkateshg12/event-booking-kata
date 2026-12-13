@@ -1,7 +1,7 @@
 import type { PrismaClient } from '../generated/prisma/client.js';
 
 // Outbox rows and sent-email keys are kept this long: as long as BullMQ keeps
-// a failed job for an admin to retry (platform/03 §4).
+// a failed job for an admin to retry (backend/background-jobs §4).
 export const KEEP_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 

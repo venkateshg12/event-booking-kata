@@ -24,7 +24,7 @@ export type CacheHarness = {
   settle: () => Promise<void>;
 };
 
-// What every cache must do, whatever holds the entries (platform/02 §5-6).
+// What every cache must do, whatever holds the entries (backend/caching §5-6).
 // The memory cache and the Redis cache both run it.
 export function describeCache(name: string, makeHarness: () => Promise<CacheHarness>) {
   describe(`${name}: the cache contract`, () => {

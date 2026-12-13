@@ -10,7 +10,7 @@ import {
 } from '../../../src/jobs/processors/notifications.js';
 import type { NotificationReads } from '../../../src/repositories/notification.repository.js';
 
-// platform/03 §4 (J4): a notification job decides who to email and adds one
+// backend/background-jobs §4 (J4): a notification job decides who to email and adds one
 // email.send job per person. BullMQ ids can't hold ':', so the parts are
 // joined with '_' (ids are UUIDs, which already hold '-').
 let added: { name: string; payload: unknown; jobId: string }[];

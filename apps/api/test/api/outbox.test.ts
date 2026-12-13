@@ -8,7 +8,7 @@ import { createOutboxSignal } from '../../src/jobs/outbox/signal.js';
 import { prismaBookingRepository } from '../../src/repositories/booking.repository.js';
 import { prismaEventRepository } from '../../src/repositories/event.repository.js';
 
-// platform/03 §3 (J1): each change that owes an email writes an outbox row
+// backend/background-jobs §3 (J1): each change that owes an email writes an outbox row
 // in its own transaction, so the email request exists exactly when the
 // change does. Then it wakes the relay, after the commit.
 const PASSWORD = 'secret123';

@@ -1,4 +1,4 @@
-// /api/health/ready (platform/03 J7): what each dependency is doing.
+// /api/health/ready (backend/background-jobs J7): what each dependency is doing.
 export const READY_TIMEOUT_MS = 1_000;
 
 export const DEPENDENCIES = ['database', 'redis', 'cache', 'queue'] as const;

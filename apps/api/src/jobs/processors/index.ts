@@ -13,7 +13,7 @@ import {
 } from './notifications.js';
 
 // What a job does: plain functions of their dependencies, so tests call them
-// with fakes and no BullMQ (platform/03 §8).
+// with fakes and no BullMQ (backend/background-jobs §8).
 export type Processor = (payload: unknown, job: { id: string }) => Promise<void>;
 export type Processors = Partial<Record<JobName, Processor>>;
 

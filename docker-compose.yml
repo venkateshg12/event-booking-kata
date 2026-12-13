@@ -41,7 +41,7 @@ services:
       retries: 10
 
   # Redis for rate limit counters (and later job queues): it must never
-  # throw data away to make room, and keeps it on disk (platform/00).
+  # throw data away to make room, and keeps it on disk (backend/overview).
   redis:
     image: redis:8.12.2-alpine
     command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']

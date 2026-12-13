@@ -42,5 +42,5 @@ export function toApiError(error: unknown): ApiError {
   };
 }
 
-// The message alone, for popups (POPUPS.md).
+// The message alone, for popups (docs/design.md §6).
 export const errorMessage = (error: unknown) => toApiError(error).message;

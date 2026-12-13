@@ -5,7 +5,7 @@ import {
   type BreakerState,
 } from '../../src/utils/resilience/circuitBreaker.js';
 
-// platform/01 §4: closed → open after 5 failures in a row → half-open after
+// backend/rate-limiting §4: closed → open after 5 failures in a row → half-open after
 // 30 s → one probe → closed if it works, open again if not. The fallback
 // answers whenever Redis can't, so `run` never throws.
 let now: number;

@@ -2,7 +2,7 @@ import type { EventCategory } from '@event-booking/shared';
 
 import { whenRange, type When } from './quickFilters';
 
-// What the URL holds: readable values people can share (03 §8).
+// What the URL holds: readable values people can share (data-layer §8).
 export type EventFilters = {
   name?: string;
   venue?: string;

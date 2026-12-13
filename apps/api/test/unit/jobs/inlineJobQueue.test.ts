@@ -4,7 +4,7 @@ import { PermanentJobError } from '../../../src/jobs/errors.js';
 import { createInlineJobQueue } from '../../../src/jobs/jobQueue.js';
 import type { Processors } from '../../../src/jobs/processors/index.js';
 
-// Without REDIS_URL (platform/03 §6): a job runs in the same process, at
+// Without REDIS_URL (backend/background-jobs §6): a job runs in the same process, at
 // once. A temporary failure goes back to the caller (the relay retries the
 // outbox row); a permanent one is logged and dropped, as BullMQ would.
 const setup = (handle: (payload: unknown, job: { id: string }) => Promise<void>) => {

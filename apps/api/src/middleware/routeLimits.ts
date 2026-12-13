@@ -8,7 +8,7 @@ import type { Policies } from '../utils/rateLimiter/policies.js';
 import type { RateLimitStore } from '../utils/rateLimiter/types.js';
 import { createRateLimit, emailKey } from './rateLimit.js';
 
-// The policy table (platform/01 §2) as middleware, one entry per kind of route.
+// The policy table (backend/rate-limiting §2) as middleware, one entry per kind of route.
 export type RouteLimits = {
   api: RequestHandler;
   login: RequestHandler[];

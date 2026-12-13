@@ -13,7 +13,7 @@ type Options = {
   random?: () => number;
 };
 
-// The real cache (platform/02 §5). Redis failing, slow (the client gives up
+// The real cache (backend/caching §5). Redis failing, slow (the client gives up
 // after 100 ms) or behind an open breaker is a miss, never an error.
 export function createRedisCache({ redis, breaker, random = Math.random }: Options): Cache {
   const flight = createSingleFlight();
@@ -60,7 +60,7 @@ export function createRedisCache({ redis, breaker, random = Math.random }: Optio
       return entryKey(namespace, Number(version ?? 0), ...parts);
     },
 
-    // If this is lost, old entries live out their TTL (platform/02 §3).
+    // If this is lost, old entries live out their TTL (backend/caching §3).
     async bump(namespace) {
       await call(() => redis.incr(versionKey(namespace)), undefined);
     },

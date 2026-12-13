@@ -2,7 +2,7 @@
 
 Limits how often a client can call the API, with stricter limits where an attacker gains something: logging in, sending emails and booking.
 
-See the [overview](00-overview.md) for how this fits with caching and background jobs.
+See the [overview](overview.md) for how this fits with caching and background jobs.
 
 _Last updated: 2026-12-12_
 
@@ -173,7 +173,7 @@ Each phase is one red commit (tests) and one green commit (code), unless it is s
 
 ### RL0: Redis setup (setup only)
 
-- `redis`, `redis-cache` and `redis-test` in `docker-compose.yml` ([overview](00-overview.md)).
+- `redis`, `redis-cache` and `redis-test` in `docker-compose.yml` ([overview](overview.md)).
 - `ioredis` in `apps/api`. `REDIS_URL`, `REDIS_CACHE_URL` and `TRUST_PROXY` in `constants/env.ts` and `.env.example`.
 - `config/redis.ts`: one function per use (limiter, cache, queue), each with its own options.
 - CI: `redis-test` service in both jobs, `TEST_REDIS_URL` in the Vitest config.
@@ -216,7 +216,7 @@ Each phase is one red commit (tests) and one green commit (code), unless it is s
 
 ### RL8: Docs
 
-- DECISIONS.md: the policy table and the algorithm choice. ARCHITECTURE.md: the new folders. README: Redis in the setup steps.
+- decisions.md: the policy table and the algorithm choice. architecture.md: the new folders. README: Redis in the setup steps.
 
 **Done when:** all tests pass with and without Redis running, and a deployed login is limited by the user's real IP.
 

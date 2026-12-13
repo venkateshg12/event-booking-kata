@@ -8,7 +8,7 @@ type Parts = {
 };
 
 // Redis behind the circuit breaker, memory when Redis can't answer
-// (platform/01 §4). It always answers, so the middleware never fails because
+// (backend/rate-limiting §4). It always answers, so the middleware never fails because
 // of Redis. While Redis is down each process counts on its own (§8).
 export function createResilientStore({ primary, fallback, breaker }: Parts): RateLimitStore {
   return {

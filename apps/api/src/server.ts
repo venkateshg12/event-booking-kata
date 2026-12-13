@@ -18,7 +18,7 @@ try {
 
 const deps = createDeps();
 // The outbox relay, the email workers and the cleanup run here too, unless
-// `pnpm worker` runs them (platform/03 §6); then the API only adds jobs.
+// `pnpm worker` runs them (backend/background-jobs §6); then the API only adds jobs.
 const jobs = startJobs(deps, { runWorkers: START_WORKER_IN_API });
 
 const server = createApp({ ...deps, jobs }).listen(Number(PORT), (error) => {

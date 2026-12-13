@@ -5,7 +5,7 @@ import { eventQueries } from '../api/events.queries';
 import type { EventQuery } from '@/utils/events/filtersToQuery';
 
 // One page of events. When it arrives, the next page is fetched ahead of
-// time, so "Next" feels instant (03 §7).
+// time, so "Next" feels instant (data-layer §7).
 export function useEvents(query: EventQuery) {
   const queryClient = useQueryClient();
   const result = useQuery(eventQueries.list(query));

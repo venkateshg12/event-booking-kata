@@ -50,7 +50,7 @@ const onlyReadsAndRetries: RequestHandler = (req, _res, next) => {
   next();
 };
 
-// Bull Board at /api/admin/queues (platform/03 §7). Mount it after
+// Bull Board at /api/admin/queues (backend/background-jobs §7). Mount it after
 // authenticate and requireAdmin. Without Redis there are no queues to show.
 export function createDashboardRouter(queues: readonly Queue[] | undefined): Router {
   const router = Router();

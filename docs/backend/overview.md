@@ -2,9 +2,9 @@
 
 Three pieces that sit around the API, built in this order:
 
-1. [Rate limiting](01-rate-limiting.md): stops brute force on login, inbox flooding through "forgot password", and one client hogging the API.
-2. [Caching](02-caching.md): serves the public event list, search and event page from Redis, without ever showing a stale seat count.
-3. [Background jobs](03-background-jobs.md): sends email outside the request (booking confirmed, booking cancelled, event cancelled, activation, reset), with retries, and never loses one.
+1. [Rate limiting](rate-limiting.md): stops brute force on login, inbox flooding through "forgot password", and one client hogging the API.
+2. [Caching](caching.md): serves the public event list, search and event page from Redis, without ever showing a stale seat count.
+3. [Background jobs](background-jobs.md): sends email outside the request (booking confirmed, booking cancelled, event cancelled, activation, reset), with retries, and never loses one.
 
 Each one is built test-first in small red/green groups, like the rest of the project. The phases are listed at the end of each file.
 
@@ -77,7 +77,7 @@ All optional, so a fresh clone still runs with only Postgres.
 
 ## Where the code goes
 
-Following [ARCHITECTURE.md](../ARCHITECTURE.md): interfaces are passed in through `config/deps.ts`, so every test can use a fake.
+Following [architecture.md](../architecture.md): interfaces are passed in through `config/deps.ts`, so every test can use a fake.
 
 ```
 apps/api/src/
@@ -109,10 +109,10 @@ apps/api/src/
 
 ## Order of work
 
-| Step | Doc                                            | Why this order                                                                           |
-| ---- | ---------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| 1    | [01-rate-limiting.md](01-rate-limiting.md)     | Builds the Redis setup and the circuit breaker that the other two reuse. Security first. |
-| 2    | [02-caching.md](02-caching.md)                 | Reuses the breaker. Independent of jobs.                                                 |
-| 3    | [03-background-jobs.md](03-background-jobs.md) | Needs Redis and adds a database table. Changes the most code, so it comes last.          |
+| Step | Doc                                      | Why this order                                                                           |
+| ---- | ---------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 1    | [rate-limiting.md](rate-limiting.md)     | Builds the Redis setup and the circuit breaker that the other two reuse. Security first. |
+| 2    | [caching.md](caching.md)                 | Reuses the breaker. Independent of jobs.                                                 |
+| 3    | [background-jobs.md](background-jobs.md) | Needs Redis and adds a database table. Changes the most code, so it comes last.          |
 
-Each doc ends with its own phases and a "done when" list. After all three: update [ARCHITECTURE.md](../ARCHITECTURE.md), [DECISIONS.md](../DECISIONS.md), [TRACKER.md](../TRACKER.md) and the README.
+Each doc ends with its own phases and a "done when" list. After all three: update [architecture.md](../architecture.md), [decisions.md](../decisions.md), [tracker.md](../tracker.md) and the README.

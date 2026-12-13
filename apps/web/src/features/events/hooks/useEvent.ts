@@ -16,7 +16,7 @@ function findInLists(queryClient: QueryClient, id: string) {
 }
 
 // One event. If a list has it already, the page draws at once with that
-// copy, marked old (updatedAt 0), so the real one still loads (03 §3).
+// copy, marked old (updatedAt 0), so the real one still loads (data-layer §3).
 export function useEvent(id: string, { enabled = true }: { enabled?: boolean } = {}) {
   const queryClient = useQueryClient();
 

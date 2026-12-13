@@ -2,7 +2,7 @@ import type { OutboxRepository } from '../../repositories/outbox.repository.js';
 import type { JobQueue } from '../jobQueue.js';
 import type { JobName, JobPayloads } from '../payloads.js';
 
-// Moves outbox rows to the job queue (platform/03 §3). If Redis is down the
+// Moves outbox rows to the job queue (backend/background-jobs §3). If Redis is down the
 // rows wait in PostgreSQL and go out when it is back. The job id is the row
 // id, so a row added twice (a crash before it was marked) runs once.
 

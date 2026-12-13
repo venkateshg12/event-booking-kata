@@ -33,7 +33,7 @@ export type AuthDeps = {
   mailer: Mailer;
   google: GoogleVerifier;
   clock: Clock;
-  // Where the link emails go (platform/03 §3). Without one, a job runs here
+  // Where the link emails go (backend/background-jobs §3). Without one, a job runs here
   // and now, and the request waits for it: tests read the email right after
   // the reply. The server always passes its own (see startJobs).
   jobQueue?: JobQueue;

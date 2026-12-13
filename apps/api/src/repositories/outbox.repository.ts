@@ -1,6 +1,6 @@
 import type { PrismaClient } from '../generated/prisma/client.js';
 
-// The only code that touches the outbox table (platform/03 §3). Rows are
+// The only code that touches the outbox table (backend/background-jobs §3). Rows are
 // written by the booking and event repositories, inside their transactions.
 export type OutboxRow = { id: string; type: string; payload: unknown; attempts: number };
 

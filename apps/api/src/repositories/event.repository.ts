@@ -51,7 +51,7 @@ export interface EventRepository {
   ): Promise<{ events: EventRecord[]; total: number }>;
   /**
    * The seats available now, by id, for the events that are there and not
-   * deleted (platform/02 §2). Read next to the cached events, by primary key.
+   * deleted (backend/caching §2). Read next to the cached events, by primary key.
    */
   seatsFor(ids: string[]): Promise<Map<string, number>>;
 }
@@ -71,7 +71,7 @@ const contains = (text?: string) =>
 const changeable = (id: string, now: Date) => ({ id, deletedAt: null, startsAt: { gt: now } });
 
 // Deleting an event that had bookings owes their bookers an email: the
-// outbox row goes in with the delete (platform/03 §3).
+// outbox row goes in with the delete (backend/background-jobs §3).
 export const prismaEventRepository = (
   prisma: PrismaClient,
   signal?: OutboxSignal,

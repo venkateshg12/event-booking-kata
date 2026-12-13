@@ -5,7 +5,7 @@ import { resetData } from './support/data';
 import { emailWithSubject } from './support/mail';
 import { logIn } from './support/ui';
 
-// platform/03 (batch B): booking, cancelling and an admin's delete each send
+// backend/background-jobs (batch B): booking, cancelling and an admin's delete each send
 // an email, from the outbox through the queue, to the e2e mail folder.
 test.beforeAll(resetData);
 

@@ -42,7 +42,7 @@ export const createAuthController = (auth: AuthService): AuthController => ({
   login: async (req, res) => {
     const data = loginInSchema.parse({ ...req.body, userAgent: req.get('user-agent') });
     const { user, accessToken, refreshToken } = await auth.login(data);
-    await clearOnSuccess(res); // a user who mistyped starts fresh (platform/01 §2)
+    await clearOnSuccess(res); // a user who mistyped starts fresh (backend/rate-limiting §2)
     setAuthCookies(res, accessToken, refreshToken);
     res.status(OK).json(ok(user));
   },
