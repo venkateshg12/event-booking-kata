@@ -26,7 +26,7 @@ describe('gmailMailer', () => {
 
     const { raw } = JSON.parse(String(options?.body));
     const message = Buffer.from(raw, 'base64url').toString();
-    expect(message).toContain('From: sender@example.com');
+    expect(message).toContain('From: Seatwise <sender@example.com>');
     expect(message).toContain('To: asha@example.com');
     expect(message).toContain('Subject: Hello');
   });

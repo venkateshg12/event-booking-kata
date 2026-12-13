@@ -28,7 +28,7 @@ describe('icsFile', () => {
     expect(lines(file).slice(-2)).toEqual(['END:VCALENDAR', '']); // CRLF after every line
     expect(lines(file)).toEqual(
       expect.arrayContaining([
-        expect.stringMatching(/^PRODID:./),
+        'PRODID:-//Seatwise//EN',
         'BEGIN:VEVENT',
         expect.stringMatching(/^UID:.*evt-1/), // the same event replaces its old entry
         'DTSTAMP:20261213T080000Z',

@@ -8,7 +8,7 @@ describe('App', () => {
   it('shows the app name in the page header', async () => {
     render(<App />);
 
-    expect(await screen.findByRole('banner')).toHaveTextContent('Event Booking');
+    expect(await screen.findByRole('banner')).toHaveTextContent('Seatwise');
   });
 
   it('has one main area for the page content', async () => {

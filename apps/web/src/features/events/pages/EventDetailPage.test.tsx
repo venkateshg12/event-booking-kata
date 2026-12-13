@@ -40,7 +40,7 @@ describe('EventDetailPage: the event', () => {
     fakeEventApi(rock);
     await openEvent();
 
-    await waitFor(() => expect(document.title).toBe('Rock Night · Event Booking'));
+    await waitFor(() => expect(document.title).toBe('Rock Night · Seatwise'));
   });
 
   it('shows "Free" for a free event', async () => {

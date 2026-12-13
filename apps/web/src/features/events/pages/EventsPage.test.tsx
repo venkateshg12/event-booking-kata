@@ -723,7 +723,7 @@ describe('EventsPage: going somewhere else while still typing', () => {
     {
       way: 'the logo',
       from: '/events?category=concert',
-      go: ({ user }) => user.click(topBar().getByRole('link', { name: 'Event Booking' })),
+      go: ({ user }) => user.click(topBar().getByRole('link', { name: 'Seatwise' })),
       to: '/events',
     },
     {

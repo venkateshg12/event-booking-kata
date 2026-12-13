@@ -21,7 +21,7 @@ describe('top bar', () => {
     renderApp({ route: '/events' });
 
     await screen.findByRole('heading', { name: 'Upcoming events' });
-    expect(topBar().getByRole('link', { name: 'Event Booking' })).toHaveAttribute(
+    expect(topBar().getByRole('link', { name: 'Seatwise' })).toHaveAttribute(
       'href',
       '/events',
     );

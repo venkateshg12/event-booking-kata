@@ -102,6 +102,13 @@ describe('auth.activation', () => {
     expect(recorded.has('job-1')).toBe(true);
   });
 
+  it('welcomes the new user to Seatwise by name', async () => {
+    await activation({ userId: 'u1' }, { id: 'job-1' });
+
+    expect(sent[0]!.text).toContain('Welcome to Seatwise!');
+    expect(sent[0]!.html).toContain('Welcome to Seatwise!');
+  });
+
   it('sends nothing when the account is already active', async () => {
     users.set('u1', user({ verified: true }));
 
