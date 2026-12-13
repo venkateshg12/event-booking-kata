@@ -53,7 +53,10 @@ export function Component() {
         <p>
           You can change your name and password on your profile page. To have your account and
           everything above deleted, email{' '}
-          <a className="text-primary underline" href={`mailto:${CONTACT_EMAIL}`}>
+          <a
+            className="text-primary underline hover:text-primary-hover"
+            href={`mailto:${CONTACT_EMAIL}`}
+          >
             {CONTACT_EMAIL}
           </a>
           .

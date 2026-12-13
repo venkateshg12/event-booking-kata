@@ -78,7 +78,7 @@ export function RegisterPage() {
           Have an account?{' '}
           <Link
             to={paths.login({ redirect })}
-            className="font-medium text-indigo-600 dark:text-indigo-400"
+            className="font-medium text-indigo-600 underline-offset-4 hover:underline dark:text-indigo-400"
           >
             Log in
           </Link>

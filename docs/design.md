@@ -126,6 +126,7 @@ The API sends ISO dates and paise; formatting lives in `src/utils/` and nowhere 
 - The avatar shows the user's initials; its menu has the name, email and **Log out**.
 - The current page's link is `text-zinc-900 font-medium`, the others `text-zinc-500`.
 - On phones the links move into a menu button.
+- Everything clickable shows the hand cursor (a base rule in `styles/index.css`: buttons, selects, tabs, menu items); disabled controls show "not allowed" or the arrow. Every link and button has a hover state.
 - The **theme button** (☀ / ☾ / screen, for what is chosen) sits before the account area, for guests, users and admins, on every screen size. Its menu is **Light** (default), **Dark**, **System**. The auth pages follow the choice and have no button.
 
 ### Auth pages

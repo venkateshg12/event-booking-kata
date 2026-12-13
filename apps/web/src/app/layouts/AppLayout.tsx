@@ -127,7 +127,7 @@ export function AppLayout() {
           <PhoneMenu items={items} />
           <Link
             to={paths.events}
-            className="flex items-center gap-2 font-semibold text-foreground max-[379px]:gap-1.5 max-[379px]:text-sm"
+            className="flex items-center gap-2 font-semibold text-foreground transition-opacity hover:opacity-80 max-[379px]:gap-1.5 max-[379px]:text-sm"
           >
             <Brand />
           </Link>

@@ -65,7 +65,7 @@ export function LoginPage() {
           New here?{' '}
           <Link
             to={paths.register({ redirect })}
-            className="font-medium text-indigo-600 dark:text-indigo-400"
+            className="font-medium text-indigo-600 underline-offset-4 hover:underline dark:text-indigo-400"
           >
             Create an account
           </Link>
@@ -88,7 +88,7 @@ export function LoginPage() {
             labelAside={
               <Link
                 to={paths.forgotPassword}
-                className="text-sm text-indigo-600 dark:text-indigo-400"
+                className="text-sm text-indigo-600 underline-offset-4 hover:underline dark:text-indigo-400"
               >
                 Forgot password?
               </Link>

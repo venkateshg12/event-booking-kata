@@ -99,4 +99,24 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+  /* Tailwind 4 gives buttons the default arrow. Everything that can be
+     clicked shows the hand; what is turned off shows that it can't be. */
+  :is(
+    button,
+    select,
+    summary,
+    label[for],
+    [role='button'],
+    [role='tab'],
+    [role='menuitem'],
+    [role='menuitemradio'],
+    [role='menuitemcheckbox'],
+    [role='option']
+  ):not(:disabled, [aria-disabled='true'], [data-disabled]) {
+    @apply cursor-pointer;
+  }
+  :is(button, select):disabled,
+  :is([aria-disabled='true'], [data-disabled]) {
+    @apply cursor-not-allowed;
+  }
 }

@@ -82,7 +82,10 @@ export function ResetPasswordPage() {
           {expired && (
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">
               <span>This link is invalid or has expired</span>.{' '}
-              <Link to={paths.forgotPassword} className="font-medium underline">
+              <Link
+                to={paths.forgotPassword}
+                className="font-medium underline hover:text-foreground"
+              >
                 Request a new link
               </Link>
             </p>

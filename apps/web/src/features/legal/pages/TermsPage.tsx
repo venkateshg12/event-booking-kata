@@ -33,11 +33,14 @@ export function Component() {
       <LegalSection title="Your data">
         <p>
           What is kept about you and why is in the{' '}
-          <Link className="text-primary underline" to={paths.privacy}>
+          <Link className="text-primary underline hover:text-primary-hover" to={paths.privacy}>
             privacy policy
           </Link>
           . Questions:{' '}
-          <a className="text-primary underline" href={`mailto:${CONTACT_EMAIL}`}>
+          <a
+            className="text-primary underline hover:text-primary-hover"
+            href={`mailto:${CONTACT_EMAIL}`}
+          >
             {CONTACT_EMAIL}
           </a>
           .
