@@ -397,10 +397,6 @@ Chat history goes in [prompts/](prompts/). TODO(venkatesh): export the chats int
 - Events have no end time, so calendar entries last 2 hours.
 - Browser tests run in Chromium only, and there are no load tests.
 
-## Contributing
-
-Setup, commit conventions and the checks to run are in [CONTRIBUTING.md](CONTRIBUTING.md).
-
 ## Author
 
 TODO(venkatesh): your name, with GitHub, LinkedIn and portfolio links.
